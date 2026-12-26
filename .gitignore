@@ -1,0 +1,6 @@
+node_modules/
+*.sqlite*
+.dev.vars
+ozel/
+yayin/fonts/Suisse*
+.wrangler/

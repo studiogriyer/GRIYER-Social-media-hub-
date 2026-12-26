@@ -1,0 +1,113 @@
+// Cloudflare girişi: kimlik doğrulama + API + statik dosyalar. Pages (_worker.js) ve Workers (assets + cron) ile çalışır.
+import { istek, Hata } from './cekirdek.js';
+import { d1Depo } from './depo.js';
+import { uzantilar, zamanli } from './sunucu-ek.js';
+
+const json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...ek } });
+const enc = new TextEncoder();
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const b64y = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cerez = (r, ad) => (r.headers.get('cookie') || '').split(/;\s*/).map(x => x.split('=')).find(x => x[0] === ad)?.[1];
+
+let jwks = { zaman: 0, takim: '', keys: [] };
+async function accessKimligi(r, env) {
+  const jeton = r.headers.get('cf-access-jwt-assertion') || cerez(r, 'CF_Authorization');
+  if (!jeton || !env.ACCESS_TAKIM || !env.ACCESS_AUD) return null;
+  try {
+    const [h, g, i] = jeton.split('.'), baslik = JSON.parse(new TextDecoder().decode(b64(h))), veri = JSON.parse(new TextDecoder().decode(b64(g)));
+    const kok = `https://${env.ACCESS_TAKIM}.cloudflareaccess.com`;
+    if (baslik.alg !== 'RS256' || veri.iss !== kok || ![].concat(veri.aud).includes(env.ACCESS_AUD) || !(veri.exp * 1000 > Date.now())) return null;
+    if (Date.now() - jwks.zaman > 36e5 || jwks.takim !== kok || !jwks.keys.some(k => k.kid === baslik.kid)) jwks = { zaman: Date.now(), takim: kok, keys: (await (await fetch(kok + '/cdn-cgi/access/certs')).json()).keys };
+    const k = jwks.keys.find(x => x.kid === baslik.kid); if (!k) return null;
+    const anahtar = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', anahtar, b64(i), enc.encode(h + '.' + g))) return null;
+    const ad = String(veri.email || 'Ekip').split('@')[0];
+    return { rol: 'ekip', ad: ad.charAt(0).toLocaleUpperCase('tr') + ad.slice(1) };
+  } catch { return null; }
+}
+
+// Access kurulmadan önce kullanılabilen ekip şifresi: imzalı, 30 günlük çerez.
+const hmac = async (env, ne) => crypto.subtle.importKey('raw', enc.encode('hub-oturum:' + env.EKIP_SIFRE), { name: 'HMAC', hash: 'SHA-256' }, false, [ne]);
+async function oturumYap(env, ad) {
+  const g = b64y(enc.encode(JSON.stringify({ ad, son: Date.now() + 30 * 864e5 })));
+  return g + '.' + b64y(await crypto.subtle.sign('HMAC', await hmac(env, 'sign'), enc.encode(g)));
+}
+async function oturumOku(r, env) {
+  const c = cerez(r, 'hub_ekip'); if (!c || !sifreVar(env)) return null;
+  try {
+    const [g, i] = c.split('.');
+    if (!await crypto.subtle.verify('HMAC', await hmac(env, 'verify'), b64(i), enc.encode(g))) return null;
+    const v = JSON.parse(new TextDecoder().decode(b64(g)));
+    return v.son > Date.now() ? { rol: 'ekip', ad: v.ad } : null;
+  } catch { return null; }
+}
+const sifreVar = env => typeof env.EKIP_SIFRE === 'string' && env.EKIP_SIFRE.length >= 12;
+async function esitMi(a, b) {
+  const [x, y] = (await Promise.all([a, b].map(s => crypto.subtle.digest('SHA-256', enc.encode(s))))).map(z => new Uint8Array(z));
+  let f = 0; for (let i = 0; i < 32; i++) f |= x[i] ^ y[i]; return f === 0;
+}
+
+async function musteriKimligi(r, depo, env) {
+  const a = r.headers.get('x-hub-anahtar'); if (!a || !/^[\w-]{32}$/.test(a)) return null;
+  const s = await env.DB.prepare("SELECT veri FROM kayit WHERE tur='baglanti' AND json_extract(veri,'$.anahtar')=?").bind(a).first();
+  if (!s) return null;
+  const k = JSON.parse(s.veri), m = await depo.al('marka', k.marka);
+  return m && !m.arsiv ? { rol: k.rol, ad: k.ad, marka: k.marka, baglanti: k.id } : null;
+}
+
+/** Linki müşterinin göreceği gibi, oturumsuz yoklar. Yalnız bilinen adreslere gider. */
+export async function erisimDene(c) {
+  const hedef = { drive: c.kucuk, 'google-presentation': c.kucuk, 'google-document': c.kucuk, 'google-spreadsheets': c.kucuk, 'drive-klasor': c.cerceve, youtube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + c.id)}`, vimeo: `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(c.url)}`, figma: `https://www.figma.com/api/oembed?url=${encodeURIComponent(c.url)}` }[c.tur];
+  if (!hedef) return 'bilinmiyor';
+  try {
+    const y = await fetch(hedef, { redirect: 'manual', signal: AbortSignal.timeout(6000) });
+    if (y.status >= 300 && y.status < 400) return /accounts\.google|ServiceLogin|\/login/.test(y.headers.get('location') || '') ? 'kapali' : 'acik';
+    return y.ok ? 'acik' : [401, 403, 404].includes(y.status) ? 'kapali' : 'bilinmiyor';
+  } catch { return 'bilinmiyor'; }
+}
+
+const CERCEVE = 'https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com';
+const GUVENLIK = {
+  'content-security-policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  'referrer-policy': 'strict-origin-when-cross-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY'
+};
+
+async function api(r, env, url, ctx) {
+  if (!env.DB) return json({ hata: 'Veritabanı bağlı değil. Kurulum belgesindeki D1 adımını tamamlayın.' }, 503);
+  const depo = d1Depo(env.DB), yol = url.pathname.slice(5);
+  if (r.method !== 'GET' && r.headers.get('x-hub') !== '1') return json({ hata: 'Geçersiz istek' }, 403);
+  if (Number(r.headers.get('content-length') || 0) > 6e6) return json({ hata: 'Dosya çok büyük' }, 413);
+  let govde = {};
+  if (r.method !== 'GET') { try { govde = JSON.parse(await r.text() || '{}'); } catch { return json({ hata: 'Geçersiz istek' }, 400); } }
+
+  if (yol === 'giris' && r.method === 'POST') {
+    if (!sifreVar(env)) return json({ hata: 'Şifreyle giriş kapalı.' }, 403);
+    if (!await esitMi(String(govde.sifre || ''), env.EKIP_SIFRE)) { await new Promise(t => setTimeout(t, 700)); return json({ hata: 'Şifre yanlış.' }, 401); }
+    const ad = String(govde.ad || '').trim().slice(0, 40) || 'Ekip';
+    return json({ rol: 'ekip', ad }, 200, { 'set-cookie': `hub_ekip=${await oturumYap(env, ad)}; Path=/; HttpOnly; ${url.protocol === 'https:' ? 'Secure; ' : ''}SameSite=Lax; Max-Age=2592000` });
+  }
+  if (yol === 'cikis' && r.method === 'POST') return json({ tamam: true }, 200, { 'set-cookie': 'hub_ekip=; Path=/; HttpOnly; Max-Age=0' });
+
+  // Müşteri linki varsa her zaman müşteri olarak davranılır (ekip, müşterinin gördüğünü aynen görür).
+  const kim = r.headers.has('x-hub-anahtar') ? await musteriKimligi(r, depo, env) : (await accessKimligi(r, env)) || (await oturumOku(r, env));
+  if (!kim) return json({ hata: r.headers.has('x-hub-anahtar') ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Giriş gerekli', sifreyle: sifreVar(env) }, 401);
+  try { return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) })); }
+  catch (e) {
+    if (e instanceof Hata) return json({ hata: e.message }, e.kod);
+    console.error(e); return json({ hata: 'Beklenmeyen bir sorun oldu. Tekrar deneyin.' }, 500);
+  }
+}
+
+export default {
+  async fetch(r, env, ctx) {
+    const url = new URL(r.url);
+    if (url.pathname.startsWith('/api/')) return api(r, env, url, ctx);
+    let y = await env.ASSETS.fetch(r);
+    // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.
+    if (y.status === 404 && r.method === 'GET' && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL('/', url), { headers: r.headers }));
+    y = new Response(y.body, y);
+    for (const [k, v] of Object.entries(GUVENLIK)) y.headers.set(k, v);
+    return y;
+  },
+  async scheduled(olay, env, ctx) { ctx.waitUntil(zamanli(env)); }
+};

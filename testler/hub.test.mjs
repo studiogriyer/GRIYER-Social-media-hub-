@@ -1,0 +1,56 @@
+// Aynı senaryo gerçek Worker (D1 yerine sqlite) üzerinden koşar: kimlik, gizlilik, onay kuralları.
+import test from 'node:test'; import a from 'node:assert/strict';
+import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
+const env = { DB: d1(), ASSETS: varliklar, EKIP_SIFRE: 'cok-gizli-ekip-sifresi' };
+let cerez = '';
+const cagir = async (y, yol, g, h = {}) => { const r = await worker.fetch(new Request('https://hub.test/api/' + yol, { method: y, headers: { 'x-hub': '1', ...h }, body: y === 'GET' ? undefined : JSON.stringify(g || {}) }), env, {}); return { kod: r.status, v: await r.json(), h: r.headers }; };
+const ekip = (y, yol, g) => cagir(y, yol, g, { cookie: cerez }), mus = k => (y, yol, g) => cagir(y, yol, g, { 'x-hub-anahtar': k });
+let A, B, ma, mb, i1;
+
+test('girişsiz ve yanlış şifreyle erişim yok', async () => {
+  a.equal((await cagir('GET', 'markalar')).kod, 401); a.equal((await cagir('POST', 'giris', { sifre: 'x' })).kod, 401);
+  a.equal((await cagir('GET', 'markalar', null, { cookie: 'hub_ekip=e30.AAAA' })).kod, 401);
+  a.equal((await cagir('GET', 'markalar', null, { 'cf-access-jwt-assertion': 'a.b.c' })).kod, 401);
+  const g = await cagir('POST', 'giris', { ad: 'Test', sifre: env.EKIP_SIFRE }); a.equal(g.kod, 200); cerez = g.h.get('set-cookie').split(';')[0]; a.match(g.h.get('set-cookie'), /HttpOnly; Secure/);
+});
+test('CSRF başlığı olmadan yazma reddedilir', async () => { const r = await worker.fetch(new Request('https://hub.test/api/marka', { method: 'POST', headers: { cookie: cerez }, body: '{"ad":"X"}' }), env, {}); a.equal(r.status, 403); });
+test('marka, link ve içerik kurulur', async () => {
+  A = (await ekip('POST', 'marka', { ad: 'A', kisi: 'Ayşe' })).v; B = (await ekip('POST', 'marka', { ad: 'B' })).v;
+  const p = (await ekip('GET', 'marka/' + A.id)).v; a.match(p.baglantilar[0].anahtar, /^[\w-]{32}$/); ma = mus(p.baglantilar[0].anahtar); mb = mus((await ekip('GET', 'marka/' + B.id)).v.baglantilar[0].anahtar);
+  const t = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ ay: '2027-01', baslik: 'Bir', metin: 'm', icNot: 'GİZLİ', linkler: ['https://a.com/1.jpg'] }, { ay: '2027-01', baslik: 'TASLAK-İKİ' }] })).v; i1 = t.icerikler[0]; a.equal(t.teslimler.length, 1);
+});
+test('müşteri taslağı, iç notu, anahtarı ve başka markayı göremez', async () => {
+  let r = await ma('GET', 'marka/' + A.id); a.equal(r.v.icerikler.length, 0); a.equal(r.v.teslimler.length, 0);
+  a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'x' })).kod, 404);
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'İÇ-YORUM', ic: true });
+  await ekip('POST', `marka/${A.id}/gonder`, { idler: [i1.id] });
+  r = await ma('GET', 'marka/' + A.id); const s = JSON.stringify(r.v); a.equal(r.v.icerikler.length, 1);
+  for (const g of ['GİZLİ', 'İÇ-YORUM', 'TASLAK-İKİ', 'anahtar']) a.ok(!s.includes(g), g);
+  a.equal((await mb('GET', 'marka/' + A.id)).kod, 403); a.equal((await mb('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 1 })).kod, 403);
+  for (const [y, yol] of [['GET', 'markalar'], ['GET', 'yedek'], ['PUT', 'icerik/' + i1.id], ['DELETE', 'icerik/' + i1.id], ['POST', 'marka'], ['PUT', 'marka/' + A.id], ['POST', 'baglanti']]) a.equal((await ma(y, yol, {})).kod, 404, yol);
+});
+test('onay sürüme bağlıdır; değişen içerik yeniden onaya döner', async () => {
+  a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1 })).kod, 400);
+  let r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1, metin: 'daha açık' }); a.equal(r.v.icerik.durum, 'revizyon'); a.equal(r.v.icerik.revizyonSayisi, 1);
+  await ekip('POST', 'teslim', { marka: A.id, icerik: i1.id, url: 'https://a.com/2.jpg', yeniSurum: true });
+  let p = (await ma('GET', 'marka/' + A.id)).v; a.equal(p.icerikler[0].durum, 'onayda');
+  a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 1 })).kod, 409);
+  r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2, guncel: p.icerikler[0].guncel }); a.equal(r.v.icerik.durum, 'onayli'); a.equal(r.v.olay.kim, 'Ayşe');
+  a.equal((await ekip('PUT', 'icerik/' + i1.id, { sorumlu: 'x' })).v.durum, 'onayli');
+  a.equal((await ekip('PUT', 'icerik/' + i1.id, { metin: 'yeni metin' })).v.durum, 'onayda');
+  a.equal((await ekip('POST', `icerik/${i1.id}/durum`, { durum: 'onayli' })).kod, 400);
+});
+test('izleyen karar veremez; yenilenen link kapanır; arşivli marka kapanır', async () => {
+  const k = (await ekip('POST', 'baglanti', { marka: A.id, ad: 'İzleyen', rol: 'izle' })).v, iz = mus(k.anahtar);
+  a.equal((await iz('GET', 'marka/' + A.id)).kod, 200); a.equal((await iz('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2 })).kod, 403); a.equal((await iz('PUT', `donem/${A.id}/2027-02`, { brief: 'x' })).kod, 403);
+  await ekip('POST', `baglanti/${k.id}/yenile`); a.equal((await iz('GET', 'ben')).kod, 401);
+  a.equal((await ma('PUT', `donem/${A.id}/2027-02`, { brief: 'lansman', odak: 'ele geçirme' })).v.odak, undefined);
+  await ekip('PUT', 'marka/' + B.id, { arsiv: true }); a.equal((await mb('GET', 'ben')).kod, 401);
+});
+test('geçersiz girdiler', async () => {
+  a.equal((await ekip('POST', 'teslim', { marka: A.id, url: 'javascript:alert(1)' })).kod, 400);
+  a.equal((await ekip('POST', 'icerik', { marka: A.id, baslik: 'x', ay: '2027-13' })).kod, 400);
+  a.equal((await ekip('POST', 'icerik', { marka: 'yok', baslik: 'x', ay: '2027-01' })).kod, 404);
+  a.equal((await ekip('DELETE', 'marka/' + A.id, { onay: 'yanlış' })).kod, 400);
+});
+test('uygulama yolları ve güvenlik başlıkları', async () => { const r = await worker.fetch(new Request('https://hub.test/m/abc'), env, {}); a.equal(r.status, 200); a.match(await r.text(), /uygulama\.js/); a.match(r.headers.get('content-security-policy'), /frame-ancestors 'none'/); a.match(r.headers.get('x-robots-tag'), /noindex/); });
