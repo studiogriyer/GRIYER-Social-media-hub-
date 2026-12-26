@@ -19,8 +19,8 @@
 
 ## 3. Ekip girişi
 Başlangıçta `/ekip` adresine ad ve ekip şifresiyle girilir. Şifre yerine e-posta ile giriş isterseniz:
-1. Zero Trust → Access → Applications → Self-hosted. Adres: hub alan adı, **yollar: `ekip` ve `api/ekip-giris`**. Müşteri yolu `/m/*` ve `/api/*` Access'in dışında kalmalı; yoksa müşteriler giriş ekranı görür.
-2. `ACCESS_TAKIM` (örn. `takim-adi`) ve `ACCESS_AUD` (uygulamanın AUD etiketi) değişkenlerini ekleyin. Worker imzayı kendisi doğrular; Access çerezi yoksa şifreye düşer. Yalnız Access isterseniz `EKIP_SIFRE`yi silin.
+1. Zero Trust → Access → Applications → Self-hosted. Adres: hub alan adı, **yol: `ekip`**. Müşteri yolu `/m/*` ve `/api/*` Access'in dışında kalmalı; yoksa müşteriler giriş ekranı görür.
+2. `ACCESS_TAKIM` (örn. `takim-adi`) ve `ACCESS_AUD` (uygulamanın AUD etiketi) değişkenlerini ekleyin. `/ekip` açıldığında oluşan Access çerezi API isteklerinde de gelir, Worker imzasını kendisi doğrular; Access çerezi yoksa şifreye düşer. Yalnız Access isterseniz `EKIP_SIFRE`yi silin.
 
 ## 4. Font
 `griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını yüklemeden önce `yayin/fonts/` içine kopyalayın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.

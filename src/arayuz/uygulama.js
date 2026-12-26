@@ -39,11 +39,13 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       : e === 'takvim' ? E.takvim(s) : e === 'strateji' ? E.strateji(s) : e === 'dosyalar' ? E.dosyalar(s) : e === 'raporlar' ? raporEkrani(s, id) : s.ekip ? E.ekipSimdi(s) : E.simdi(s);
     const aktif = e === 'karar' ? 'simdi' : e, bas = s.ekip && s.marka ? s.marka.id + '.' : '';
     const kay = document.querySelector('.moduller')?.scrollLeft || 0, taslak = document.getElementById('yorum')?.value;
+    const yer = yeni ? [] : ['.panel', '.kuyu'].map(x => document.querySelector(x)?.scrollTop || 0);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? 'markalar' : 'simdi'}" aria-label="Ana sayfa">GRIYER</a>
       ${pano ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.map(([k, ad], n) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ''}><span>0${n}</span> ${ad}${k === 'simdi' && bek ? html`<em>${bek}</em>` : ''}</a>`)}</nav>`}
       <span class="bosluk"></span>${s.ekip && s.marka ? html`<label class="gizli" for="marka-sec">Marka</label><select id="marka-sec" data-degis="marka">${(s.markalar || []).filter(m => !m.arsiv || m.id === s.marka.id).map(m => html`<option value="${m.id}" ${m.id === s.marka.id ? ham('selected') : ''}>${m.ad}</option>`)}</select>` : pano ? '' : html`<span class="musteri-adi">${s.marka.ad}</span>`}
       ${demo || ''}${s.ekip && pano && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ''}</header><main class="e-${e}">${ekran}</main>`.s;
     const n = document.querySelector('.moduller'); if (n) { n.scrollLeft = kay; if (yeni) { const a = n.querySelector('[aria-current]'); if (a) n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } }
+    yer.forEach((y, k) => { const x = document.querySelector(['.panel', '.kuyu'][k]); if (x) x.scrollTop = y; });
     if (yeni) scrollTo(0, 0); else if (taslak && document.getElementById('yorum')) document.getElementById('yorum').value = taslak;
     document.title = (pano ? 'Sosyal Medya' : s.marka.ad) + ' · GRIYER';
     kok.querySelectorAll('.serit').forEach(x => x.addEventListener('scroll', () => sayacGuncelle(x), { passive: true }));
@@ -146,7 +148,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         async kaydet(v) { await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: oku(v.metin) }); await yenile(); bildir('Taslaklar eklendi'); } });
     },
     teslimEkle(b) { teslimFormu({ icerik: bul('icerikler', b.dataset.id), yeniSurum: !!b.dataset.yeni }); }, teslimDuzenle(b) { teslimFormu({ t: bul('teslimler', b.dataset.id) }); }, dosyaEkle() { teslimFormu({}); },
-    dosyaAc(b) { const t = bul('teslimler', b.dataset.id); pencere(html`<div class="dosya-pencere"><header><h2>${t.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>${sahne([t], '')}</div>`, { sinif: 'genis' }); },
+    dosyaAc(b) { const t = bul('teslimler', b.dataset.id); if (s.yol[0] === 'dosyalar' && matchMedia('(min-width:961px)').matches) { s.dosya = t.id; return ciz(); } pencere(html`<div class="dosya-pencere"><header><h2>${t.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>${sahne([t], '')}</div>`, { sinif: 'genis' }); },
     odak() { const d = s.donemler.find(x => x.ay === s.ay) || {}; form({ baslik: ayAdi(s.ay), alanlar: [{ ad: 'odak', etiket: 'Ayın odağı', tip: 'metin', satir: 3, deger: d.odak }, { ad: 'klasor', etiket: 'Drive plan klasörü', tip: 'url', deger: d.klasor, ipucu: 'İsteğe bağlı. Klasörün içi sayfada açılır.' }], async kaydet(v) { koy('donemler', await cagir('PUT', `donem/${s.marka.id}/${s.ay}`, v)); ciz(); } }); },
     brief(b) { const d = s.donemler.find(x => x.ay === b.dataset.ay) || {}; form({ baslik: `${ayAdi(b.dataset.ay)} öncelikleri`, alanlar: [{ ad: 'brief', etiket: 'Bu ay neyi öne çıkaralım?', tip: 'metin', satir: 6, deger: d.brief, ornek: 'Lansman, fuar, ürün, duyuru, kaçınılacak konular…' }], async kaydet(v) { koy('donemler', await cagir('PUT', `donem/${s.marka.id}/${b.dataset.ay}`, v)); ciz(); bildir('Kaydedildi'); } }); },
     etkinlikEkle() { IS.etkinlikDuzenle({ dataset: {} }); },
@@ -183,6 +185,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('change', e => { if (e.target.dataset.degis === 'marka') location.hash = '#' + e.target.value + '.' + (s.yol[0] || 'simdi').replace('karar', 'simdi'); });
   document.addEventListener('error', gorselHatasi, true);
   document.addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } });
+  document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
   addEventListener('hashchange', yonlendir);
   // Sekmeye dönünce veri tazelenir; yazı yazılıyorsa dokunulmaz.
   document.addEventListener('visibilitychange', async () => { if (document.hidden || !s.marka || document.querySelector('dialog[open]') || document.getElementById('yorum')?.value || document.fullscreenElement) return; try { await yenile(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });

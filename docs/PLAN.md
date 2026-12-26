@@ -21,3 +21,6 @@
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)
 - E-posta bildirimi (Cloudflare Email / Resend)
 - Teklif sistemindeki kapsamın marka hedeflerine otomatik gelmesi
+
+## Görsel yön (kullanıcı düzeltmesi)
+Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468 px beyaz panel, "1 · Başlık" biçiminde açılır bölümler ve sağda soluk özet; sağda etiketli önizleme alanı; küçük rozetler; siyah etkin sekme; lime yalnız "sıra sizde" ve ana eylem. Numaralı belge, dikey çizgili değer sütunu ve kalın tarih kullanılmaz.
