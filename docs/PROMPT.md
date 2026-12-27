@@ -39,7 +39,7 @@ Müşteri çoğunlukla telefonda, mesajdaki linkten gelir. Telefon ana senaryodu
 ### 3.2 Aylık içerik
 - Ay seçici ve numaralı liste (1.1, 1.2…): küçük görsel, başlık, format (post, carousel, reels, story), yayın tarihi, durum.
 - İki görünüm: liste ve Instagram ızgarası.
-- Durumlar: Taslak → Onayda → Revizyonda → Onaylandı → Yayında. Başka durum yok.
+- Durumlar: Taslak → Onayda → Revizyonda → Onaylı → Yayında. Başka durum yok.
 - Taslak müşteriye hiçbir zaman, API yanıtında dahi gitmez.
 
 ### 3.3 Teslim detayı, onay ve revizyon

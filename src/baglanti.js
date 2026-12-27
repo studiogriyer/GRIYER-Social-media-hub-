@@ -12,7 +12,7 @@ const adindan = s => { try { return decodeURIComponent(s || '').replace(/\.\w{2,
 /** Sayfa içinde açılmayan ama stüdyoda sık gelen kaynaklar. neden: herkese; not: yalnız ekibe. */
 const KART = [
   [['frame.io', 'f.io'], 'Frame.io', 'Video, Frame.io’da izleniyor ve notlar orada kalıyor.', 'Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar.'],
-  [['wetransfer.com', 'we.tl'], 'WeTransfer', 'Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.', 'WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun.'],
+  [['wetransfer.com', 'we.tl'], 'WeTransfer', 'Dosyalar WeTransfer’dan indiriliyor; link bir süre sonra kapanır.', 'WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun.'],
   [['onedrive.live.com', '1drv.ms', 'sharepoint.com'], 'OneDrive', 'Dosya kurum hesabıyla OneDrive’da açılıyor.', 'Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür.'],
   [['canva.com', 'canva.link'], 'Canva', 'Tasarım Canva’da açılıyor.', 'Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun.']];
 
@@ -84,14 +84,14 @@ export function baglantiCoz(ham) {
   const oneri = adindan(p.at(-1));
   if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: 'gorsel', ad: 'Görsel', url, oneri, gorsel: url, kucuk: url };
   if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: 'video', ad: 'Video', url, oneri, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url, oneri, neden: 'PDF ayrı sekmede açılıyor.', not: 'PDF’in sayfa içinde açılması için Drive linki kullanın.' };
-  return { tur: 'baglanti', ad: ev, url, neden: 'Bu kaynak sayfa içinde açılmıyor.' };
+  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url, oneri, neden: 'PDF ayrı sekmede açılıyor.', not: 'PDF’in sayfanın içinde açılması için Drive linki kullanın.' };
+  return { tur: 'baglanti', ad: ev, url, neden: 'Bu link sayfanın içinde açılmıyor. Kaynağında açıp bakın.' };
 }
 
 const AY = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
 const AY_AD = '(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)';
 const GUN = '(?:pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar|pzt|sal|çar|per|cum|cmt|paz)';
-const TUR = { reel: 'reels?|video', carousel: 'carousel|kaydırmalı', story: 'story|hikâye|hikaye', post: 'post|tek görsel' };
+const TUR = { reel: 'reels?|video', carousel: 'carousel|kaydırmalı', story: 'story|hikâye|hikaye', post: 'post|tekli gönderi|tek görsel' };
 const SON = '(?=$|[\\s,;:|)\\]–-])', ON = '(?:^|(?<=[\\s,;:|(\\[–-]))';
 const TARIH = `(?:${GUN}[\\s,]+)?(?:(?<y1>\\d{4})-(?<a1>\\d{2})-(?<g1>\\d{2})|(?<g2>\\d{1,2})[./](?<a2>\\d{1,2})(?:[./](?<y2>\\d{4}|\\d{2}))?\\.?|(?<g3>\\d{1,2})\\s+(?<ad>${AY_AD})(?:\\s+(?<y3>\\d{4}))?)(?:[\\s,]+${GUN})?`;
 const kalip = (s, uc) => new RegExp(uc === 'bas' ? `^[(\\[]?(?:${s})[)\\]]?${SON}` : `${ON}[(\\[]?(?:${s})[)\\]]?$`, 'iu');

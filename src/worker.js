@@ -84,14 +84,14 @@ const GUVENLIK = {
 async function api(r, env, url, ctx) {
   if (!env.DB) return json({ hata: 'Veritabanı bağlı değil. Kurulum belgesindeki D1 adımını tamamlayın.' }, 503);
   const depo = d1Depo(env.DB), yol = url.pathname.slice(5);
-  if (r.method !== 'GET' && r.headers.get('x-hub') !== '1') return json({ hata: 'Geçersiz istek' }, 403);
-  if (Number(r.headers.get('content-length') || 0) > 6e6) return json({ hata: 'Dosya çok büyük' }, 413);
+  if (r.method !== 'GET' && r.headers.get('x-hub') !== '1') return json({ hata: 'Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.' }, 403);
+  if (Number(r.headers.get('content-length') || 0) > 6e6) return json({ hata: 'Dosya çok büyük. Bölerek yükleyin.' }, 413);
   let govde = {};
-  if (r.method !== 'GET') { try { govde = JSON.parse(await r.text() || '{}'); } catch { return json({ hata: 'Geçersiz istek' }, 400); } if (!govde || typeof govde !== 'object') govde = {}; }
+  if (r.method !== 'GET') { try { govde = JSON.parse(await r.text() || '{}'); } catch { return json({ hata: 'Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.' }, 400); } if (!govde || typeof govde !== 'object') govde = {}; }
 
   if (yol === 'giris' && r.method === 'POST') {
     if (!sifreVar(env)) return json({ hata: 'Şifreyle giriş kapalı.' }, 403);
-    if (!await esitMi(String(govde.sifre || ''), env.EKIP_SIFRE)) { await new Promise(t => setTimeout(t, 700)); return json({ hata: 'Şifre yanlış.' }, 401); }
+    if (!await esitMi(String(govde.sifre || ''), env.EKIP_SIFRE)) { await new Promise(t => setTimeout(t, 700)); return json({ hata: 'Şifre yanlış. Tekrar deneyin.' }, 401); }
     const ad = String(govde.ad || '').trim().slice(0, 40) || 'Ekip';
     return json({ rol: 'ekip', ad }, 200, { 'set-cookie': `hub_ekip=${await oturumYap(env, ad)}; Path=/; HttpOnly; ${url.protocol === 'https:' ? 'Secure; ' : ''}SameSite=Lax; Max-Age=2592000` });
   }
@@ -104,7 +104,7 @@ async function api(r, env, url, ctx) {
     kim = linkli ? await musteriKimligi(r, depo, env) : ekipKim;
     if (linkli && kim && ekipKim) kim.onizleme = true;
   } catch (e) { console.error(e); return json({ hata: 'Veritabanı okunamadı. Kurulum belgesindeki tablo adımını kontrol edin.' }, 503); }
-  if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Giriş gerekli', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
+  if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try { return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) })); }
   catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);

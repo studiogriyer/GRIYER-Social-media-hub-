@@ -12,7 +12,7 @@ const kapakOf = t => t.kapak || t.onKapak;
 
 export function kucuk(t, sinif = '') {
   if (!t) return html`<span class="kucuk bos ${sinif}"><b>Görsel bekleniyor</b></span>`;
-  const c = baglantiCoz(t.url) || { ad: 'Bağlantı' }, g = kapakOf(t) || c.kucuk;
+  const c = baglantiCoz(t.url) || { ad: 'Link' }, g = kapakOf(t) || c.kucuk;
   return html`<span class="kucuk ${sinif}"><b>${c.ad}</b>${g ? img(g, '', t.baslik) : ''}</span>`;
 }
 
@@ -21,15 +21,16 @@ const kaynakta = (t, c) => html`<a class="dugme" href="${t.url}" target="_blank"
 /** Gömülü çerçeve: adresi ancak ekrana girince yüklenir. Altında kapak ve durum yazısı bekler; yanıt gelmezse yardım görünür. */
 function cerceve(t, c, dikey) {
   const oran = t.oran || (dikey ? '9/16' : c.oran), k = kapakOf(t) || c.kucuk;
-  return html`<div class="kare cerceve ${oran ? 'oranli' : ''}" style="${oran ? '--oran:' + oran : ''}"><div class="bekle">${k ? img(k, 'fon') : ''}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Yeniden dene</button></span></div></div>
+  return html`<div class="kare cerceve ${oran ? 'oranli' : ''}" style="${oran ? '--oran:' + oran : ''}"><div class="bekle">${k ? img(k, 'fon') : ''}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Tekrar dene</button></span></div></div>
     <iframe data-src="${c.cerceve}" title="${t.baslik || c.ad}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${c.kaydirir && !dikey ? html`<button class="kalkan" data-is="buyut" data-id="${t.id}"><span>Büyütüp gezin</span></button>` : ''}</div>`;
 }
 const kart = (t, c) => html`<div class="kare kart"><b>${c.ad}</b>${gomulebilir || !c.cerceve ? c.neden ? html`<p>${c.neden}</p>` : '' : html`<p>Canlı sistemde burada açılır.</p>`}${kaynakta(t, c)}</div>`;
 
 export function buyuk(t, tip, isaret = []) {
-  const c = baglantiCoz(t.url); if (!c) return html`<div class="kare kart"><p>Bağlantı okunamadı.</p></div>`;
+  const c = baglantiCoz(t.url); if (!c) return html`<div class="kare kart"><p>Link okunamadı.</p></div>`;
   const dikey = tip === 'reel' || tip === 'story', kapak = kapakOf(t); acik.set(String(t.id), t);
-  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ''}></video></div>`;
+  // #t: iPhone kapağı olmayan videoda ilk kareyi ancak böyle gösterir.
+  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}${kapak || c.video.includes('#') ? '' : '#t=0.001'}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ''}></video></div>`;
   // Durağan görsellerde Drive oynatıcısı yerine görselin kendisi gösterilir; açılmazsa çerçeveye düşülür.
   const duragan = !dikey && (tip === 'post' || tip === 'carousel');
   const g = !gomulebilir && kapak ? kapak : c.tur === 'gorsel' ? (t.kapak || c.gorsel) : duragan && c.tur === 'drive' ? c.gorsel : (!gomulebilir || !c.cerceve) ? kapak : null;

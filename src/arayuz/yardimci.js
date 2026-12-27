@@ -17,8 +17,8 @@ export const haftaGunu = t => (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7;
 export const gunFarki = (a, b) => Math.round((Date.parse(gun(b)) - Date.parse(gun(a))) / 864e5);
 export const yakin = (t, bugun) => { const f = gunFarki(bugun, t); return f === 0 ? 'bugün' : f === 1 ? 'yarın' : f === -1 ? 'dün' : f > 0 ? f + ' gün sonra' : -f + ' gün önce'; };
 export const saat = z => new Date(z).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-export const DURUM = { taslak: 'Taslak', onayda: 'Onayda', revizyon: 'Revizyonda', onayli: 'Onaylandı', yayinda: 'Yayında' };
-export const TIP = { post: 'Post', carousel: 'Kaydırmalı', reel: 'Reels', story: 'Hikâye' };
+export const DURUM = { taslak: 'Taslak', onayda: 'Onayda', revizyon: 'Revizyonda', onayli: 'Onaylı', yayinda: 'Yayında' };
+export const TIP = { post: 'Tekli', carousel: 'Kaydırmalı', reel: 'Reels', story: 'Hikâye' };
 export const durumEt = d => html`<span class="durum d-${d}"><i></i>${DURUM[d]}</span>`;
 
 const depo = (() => { try { localStorage.setItem('hub.d', '1'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
@@ -37,16 +37,24 @@ if (globalThis.window) {
   addEventListener('popstate', () => { if (location.href !== adres || !eklendi) return; eklendi = false; if (geriKarsila() && document.querySelector('dialog[open]')) geriYeri(); });
 }
 
-let zam;
+let zam, tusla = false; const MAC = /Mac|iP(hone|ad)/.test(globalThis.navigator?.platform || '');
+if (globalThis.window) {
+  for (const [ad, v] of [['keydown', true], ['pointerdown', false]]) document.addEventListener(ad, () => { tusla = v; }, true);
+  // Bildirim görünürken Ctrl+Z (Mac'te ⌘Z) “Geri al”a basar; yazı kutusunda tarayıcının kendi geri alması çalışır.
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || e.target.closest?.('input,textarea,select') || document.querySelector('dialog[open]')) return;
+    const b = document.querySelector('#bildirim.acik button'); if (b) { e.preventDefault(); b.click(); }
+  });
+}
 // Kapanan bildirim boşaltılır; görünmeyen “Geri al” klavyeyle basılamaz.
 const sustur = e => { clearTimeout(zam); e.className = ''; zam = setTimeout(() => e.replaceChildren(), 260); };
 export function bildir(metin, hata = false, geri) {
-  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al'; b.onclick = () => { sustur(e); geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
+  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al' + (tusla ? MAC ? ' (⌘Z)' : ' (Ctrl+Z)' : ''); b.setAttribute('aria-keyshortcuts', MAC ? 'Meta+Z' : 'Control+Z'); b.onclick = () => { sustur(e); geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
   const sure = geri ? 10000 : hata ? 6000 : 3200, bitir = () => { if (e.contains(document.activeElement)) zam = setTimeout(bitir, sure); else sustur(e); }; clearTimeout(zam); zam = setTimeout(bitir, sure);
 }
 export async function kopyala(metin) {
   try { await navigator.clipboard.writeText(metin); bildir('Kopyalandı'); }
-  catch { const t = document.createElement('textarea'); t.value = metin; (document.querySelector('dialog[open]') || document.body).append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); bildir(ok ? 'Kopyalandı' : 'Kopyalanamadı; metni seçip kopyalayın', !ok); }
+  catch { const t = document.createElement('textarea'); t.value = metin; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; (document.querySelector('dialog[open]') || document.body).append(t); t.select(); t.setSelectionRange(0, metin.length); const ok = document.execCommand('copy'); t.remove(); bildir(ok ? 'Kopyalandı' : 'Kopyalanamadı; metni seçip kopyalayın', !ok); }
 }
 
 /** Pencere: içeriği verir, kapanınca çözülür. Kaydedilmemiş metin yanlışlıkla kapanmaz. */
@@ -74,7 +82,7 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
     const o = { id: 'f-' + a.ad, name: a.ad }, zor = a.zorunlu ? ham('required') : '';
     const g = a.tip === 'satirlar' ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...(a.deger || []), {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === 'secim' ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? '') ? ham('selected') : ''}>${t}</option>`)}</select>`
       : a.tip === 'metin' ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ''}" ${zor}>${a.deger ?? ''}</textarea>`
-      : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || 'text'}" value="${a.deger ?? ''}" placeholder="${a.ornek || ''}" ${zor} ${a.tip === 'number' ? ham('min="0" step="any"') : ''} ${a.tip === 'url' ? ham('inputmode="url" autocapitalize="off"') : ''}>`;
+      : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || 'text'}" value="${a.deger ?? ''}" placeholder="${a.ornek || (a.tip === 'month' ? 'Örneğin 2026-11' : '')}" ${zor} ${a.tip === 'number' ? ham('min="0" step="any"') : ''} ${a.tip === 'url' ? ham('inputmode="url" autocapitalize="off"') : ''}>`;
     return html`<div class="alan ${a.yarim ? 'yarim' : ''}">${a.tip === 'satirlar' ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ''}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>

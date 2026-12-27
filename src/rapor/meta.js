@@ -1,5 +1,5 @@
 // Instagram API (Instagram Login, graph.instagram.com). Resmî belgeye göre yazıldı; gerçek hesapla denenmedi. Ayrıntı: docs/RAPOR.md
-import { ayEkle, aySiniri, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
+import { HESAP, ayEkle, aySiniri, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
 
 const KOK = 'https://graph.instagram.com/', GUN30 = 30 * 86400;
 const HESAP_M = { reach: 'erisim', views: 'goruntulenme', accounts_engaged: 'etkilesen', total_interactions: 'etkilesim', likes: 'begeni', comments: 'yorum', saves: 'kaydetme', shares: 'paylasim', profile_links_taps: 'linkTik' };
@@ -19,10 +19,10 @@ export function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { 
     let y, v;
     // Adres anahtarı taşır; hata iletisine ve günlüğe hiçbir zaman yazılmaz.
     try { y = await getir(KOK + (surumlu ? surum + '/' : '') + yol + '?' + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(20000) }); v = await y.json(); }
-    catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra yeniden deneyin.', 0); }
+    catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra tekrar deneyin.', 0); }
     if (y.ok && !v.error) return v;
     const k = v.error?.code;
-    throw new MetaHata(k === 190 ? 'Instagram bağlantısı geçersiz ya da süresi dolmuş. Yeni anahtarla yeniden bağlayın.' : k === 10 || (k >= 200 && k < 300) ? 'Bağlantının istatistik izni yok ya da bu veri için yeterli görüntüleyen yok.' : [4, 17, 32, 613].includes(k) ? 'Instagram istek sınırına ulaşıldı. Bir saat sonra yeniden deneyin.' : `Instagram isteği reddetti (kod ${k ?? y.status}).`, k ?? y.status);
+    throw new MetaHata(k === 190 ? 'Instagram bağlantısı geçersiz ya da süresi dolmuş. Yeni anahtarla yeniden bağlayın.' : k === 10 || (k >= 200 && k < 300) ? 'Instagram bu sayıları vermedi. Bağlantıda istatistik izni eksik olabilir ya da görüntüleyen sayısı çok az.' : [4, 17, 32, 613].includes(k) ? 'Instagram istek sınırına ulaşıldı. Bir saat sonra tekrar deneyin.' : `Instagram isteği reddetti (kod ${k ?? y.status}). Biraz sonra tekrar deneyin; sürerse hesabı yeniden bağlayın.`, k ?? y.status);
   };
 }
 /** Bu hatalarda tek tek denemenin anlamı yoktur. */
@@ -36,7 +36,7 @@ const kirilim = d => Object.fromEntries((d?.total_value?.breakdowns?.[0]?.result
 /** Desteklenmeyen tek bir metrik bütün isteği düşürür; o zaman ikiye bölünerek denenir. */
 async function metrikler(al, yol, adlar, p, uyari) {
   try { return (await al(yol, { ...p, metric: adlar.join(',') })).data || []; }
-  catch (e) { if (ciddi(e)) throw e; if (adlar.length === 1) { uyari.push(`Instagram “${adlar[0]}” değerini vermedi.`); return []; } const n = adlar.length >> 1; return [...await metrikler(al, yol, adlar.slice(0, n), p, uyari), ...await metrikler(al, yol, adlar.slice(n), p, uyari)]; }
+  catch (e) { if (ciddi(e)) throw e; if (adlar.length === 1) { uyari.push(`Instagram “${HESAP[HESAP_M[adlar[0]] || ICERIK_M[adlar[0]]]?.ad || adlar[0]}” sayısını vermedi.`); return []; } const n = adlar.length >> 1; return [...await metrikler(al, yol, adlar.slice(0, n), p, uyari), ...await metrikler(al, yol, adlar.slice(n), p, uyari)]; }
 }
 
 /** Hesap toplamları. Tek istek en çok 30 gün kapsar; 31 günlük ayda toplanabilenler eklenir, tekil olanlar ilk 30 günden okunur. */

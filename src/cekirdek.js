@@ -15,6 +15,7 @@ const EKIP_TURLERI = {
 export const gunu = z => new Date(z).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 
 export class Hata extends Error { constructor(kod, mesaj) { super(mesaj); this.kod = kod; } }
+const TAZELE = 'Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.', LINK_YOK = 'Geçerli bir link yapıştırın (https://…)', AY_YOK = 'Ayı 2026-11 gibi yazın', ICERIK_YOK = 'İçerik bulunamadı; geri çekilmiş ya da silinmiş olabilir.', IZLEYEN = 'Bu linkle yalnız bakabilirsiniz. Karar ve not için GRIYER’e yazın.';
 const LISTE = ['platform', 'odak', 'sutunlar', 'hesaplar'];
 const yok = (k, m, kod = 400) => { if (!k) throw new Hata(kod, m); };
 
@@ -30,15 +31,15 @@ function temizle(tur, g) {
     const v = g[k];
     if (v === null || v === '') { c[k] = null; continue; }
     if (typeof t === 'number') c[k] = String(v).slice(0, t);
-    else if (t === 'sayi') { c[k] = Number(v); yok(Number.isFinite(c[k]), k + ' sayı olmalı'); }
+    else if (t === 'sayi') { c[k] = Number(v); yok(Number.isFinite(c[k]), 'Bu alana yalnız sayı yazın'); }
     else if (t === 'mantik') c[k] = !!v;
-    else if (t === 'url') { const u = guvenliUrl(v); yok(u, 'Geçerli bir bağlantı yapıştırın (https://…)'); c[k] = u.href; }
-    else { yok(!LISTE.includes(k) || Array.isArray(v), k + ' liste olmalı'); yok(JSON.stringify(v).length < 20000, k + ' çok uzun'); c[k] = v; }
+    else if (t === 'url') { const u = guvenliUrl(v); yok(u, LINK_YOK); c[k] = u.href; }
+    else { yok(!LISTE.includes(k) || Array.isArray(v), TAZELE); yok(JSON.stringify(v).length < 20000, 'Yazdıklarınız çok uzun. Kısaltıp tekrar deneyin.'); c[k] = v; }
   }
-  if (c.ay) yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.ay), 'Ay YYYY-AA biçiminde olmalı');
-  for (const k of ['tarih', 'bitis']) if (c[k]) yok(/^\d{4}-\d{2}-\d{2}$/.test(c[k]) && !isNaN(Date.parse(c[k])) && new Date(c[k] + 'T00:00:00Z').toISOString().startsWith(c[k]), 'Tarih geçersiz');
-  if (c.tip) yok(TIPLER.includes(c.tip), 'Bilinmeyen içerik türü');
-  if (c.rol) yok(['onay', 'izle'].includes(c.rol), 'Bilinmeyen rol');
+  if (c.ay) yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.ay), AY_YOK);
+  for (const k of ['tarih', 'bitis']) if (c[k]) yok(/^\d{4}-\d{2}-\d{2}$/.test(c[k]) && !isNaN(Date.parse(c[k])) && new Date(c[k] + 'T00:00:00Z').toISOString().startsWith(c[k]), 'Böyle bir tarih yok. Tarihi kontrol edin.');
+  if (c.tip) yok(TIPLER.includes(c.tip), TAZELE);
+  if (c.rol) yok(['onay', 'izle'].includes(c.rol), TAZELE);
   return c;
 }
 
@@ -117,7 +118,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   // İçerik yalnız okunduğu hâlin üstüne yazılır; arada başkası yazdıysa hiçbir şey kaybolmaz, 409 döner.
   const icerikYaz = async (e, y) => { const v = { ...y, rv: (e.rv || 0) + 1 }; yok(await depo.yazKosullu('icerik', v, e.rv), 'Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.', 409); return v; };
   yok(!kim.onizleme || yontem === 'GET', 'Önizlemedesiniz: ekip oturumu açıkken müşteri adına işlem yapılamaz.', 403);
-  const markaDenetle = async id => { yok(ekip || kim.marka === id, 'Bu markaya erişiminiz yok', 403); const m = await depo.al('marka', id); yok(m, 'Marka bulunamadı', 404); return m; };
+  const markaDenetle = async id => { yok(ekip || kim.marka === id, 'Bu markaya erişiminiz yok', 403); const m = await depo.al('marka', id); yok(m, 'Marka bulunamadı; silinmiş olabilir.', 404); return m; };
 
   for (const u of ek.uzantilar || []) { const s = await u({ depo, kim, yontem, p, govde, simdi, bugun, ekip, markaDenetle, olayYaz, paket }); if (s !== undefined) return s; }
 
@@ -134,14 +135,14 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   }
 
   if (yontem === 'POST' && p[0] === 'icerik' && p[2] === 'olay') {
-    const i = await depo.al('icerik', p[1]); yok(i, 'İçerik bulunamadı', 404);
+    const i = await depo.al('icerik', p[1]); yok(i, ICERIK_YOK, 404);
     await markaDenetle(i.marka);
-    yok(ekip || i.durum !== 'taslak', 'İçerik bulunamadı', 404);
+    yok(ekip || i.durum !== 'taslak', ICERIK_YOK, 404);
     const { tur } = govde, metin = String(govde.metin || '').trim().slice(0, 4000);
     const teslimler = (await depo.liste('teslim', { marka: i.marka })), surum = guncelSurum(teslimler, i.id);
     if (tur === 'yorum') {
-      yok(kim.rol !== 'izle', 'Bu link yalnız görüntüleme içindir', 403);
-      yok(metin, 'Not boş olamaz');
+      yok(kim.rol !== 'izle', IZLEYEN, 403);
+      yok(metin, 'Önce notunuzu yazın');
       let nokta; if (govde.nokta) {
         const n = govde.nokta, sayi = x => typeof x === 'number' && x >= 0 && x <= 100;
         yok(sayi(n.x) && sayi(n.y) && teslimler.some(t => t.icerik === i.id && t.id === n.t && (t.surum || 1) === surum), 'Siz bakarken görsel değişti. Yeni sürümde işaretleyin.', 409);
@@ -150,8 +151,8 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin, surum, ic: ekip && !!govde.ic, ...(nokta ? { nokta } : {}) }), icerik: sun(i) };
     }
     if (tur === 'cozuldu' && ekip) return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum, ic: true }), icerik: i };
-    yok(['onay', 'revizyon', 'geriAl'].includes(tur), 'Bilinmeyen işlem');
-    yok(kim.rol !== 'izle', 'Bu link yalnız görüntüleme içindir', 403);
+    yok(['onay', 'revizyon', 'geriAl'].includes(tur), TAZELE);
+    yok(kim.rol !== 'izle', IZLEYEN, 403);
     // Kişi yalnız kendi son kararını, 15 dakika içinde ve içerik o günden beri değişmediyse geri alır.
     if (tur === 'geriAl') {
       const son = (await depo.liste('olay', { marka: i.marka })).filter(o => o.icerik === i.id && ['onay', 'revizyon'].includes(o.tur) && o.zaman === i.karar).pop();
@@ -159,7 +160,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       const yeni = await icerikYaz(i, { ...i, durum: i.oncekiDurum || 'onayda', karar: i.oncekiKarar || null, oncekiDurum: null, oncekiKarar: null, guncel: simdi, revizyonSayisi: Math.max(0, (i.revizyonSayisi || 0) - (son.tur === 'revizyon' ? 1 : 0)) });
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum }), icerik: sun(yeni) };
     }
-    yok(['onayda', 'onayli', 'revizyon'].includes(i.durum), 'Bu içerik karar beklemiyor', 409);
+    yok(['onayda', 'onayli', 'revizyon'].includes(i.durum), 'Bu içerik şu an karar beklemiyor. Sayfayı yenileyip son hâline bakın.', 409);
     if (tur === 'revizyon') yok(metin, 'Neyin değişmesini istediğinizi kısaca yazın');
     // Karar, ekranda görülen sürüme aittir.
     yok(Number(govde.surum || 0) === surum, 'Siz bakarken yeni bir sürüm eklendi. Yenisini görüp tekrar karar verin.', 409);
@@ -174,24 +175,24 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
 
   // Ayın briefi: müşteri yazar; odak ve plan klasörü ekiptedir.
   if (yontem === 'PUT' && p[0] === 'donem' && p[1]) {
-    const [marka, ay] = [p[1], p[2]]; await markaDenetle(marka); yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ''), 'Ay geçersiz');
-    yok(kim.rol !== 'izle', 'Bu link yalnız görüntüleme içindir', 403);
+    const [marka, ay] = [p[1], p[2]]; await markaDenetle(marka); yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ''), AY_YOK);
+    yok(kim.rol !== 'izle', IZLEYEN, 403);
     const id = marka + ':' + ay, e = (await depo.al('donem', id)) || { id, marka, ay }, y = { ...e };
     if ('brief' in govde) { y.brief = String(govde.brief || '').slice(0, 6000); y.briefKim = kim.ad; y.briefRol = ekip ? 'ekip' : 'musteri'; y.briefZaman = simdi; }
     if (ekip && 'odak' in govde) y.odak = String(govde.odak || '').slice(0, 1000);
-    if (ekip && 'klasor' in govde) { const u = govde.klasor ? guvenliUrl(govde.klasor) : null; yok(!govde.klasor || u, 'Geçerli bir bağlantı yapıştırın (https://…)'); y.klasor = u ? u.href : null; }
+    if (ekip && 'klasor' in govde) { const u = govde.klasor ? guvenliUrl(govde.klasor) : null; yok(!govde.klasor || u, LINK_YOK); y.klasor = u ? u.href : null; }
     return depo.yaz('donem', y);
   }
 
   // Müşteri "önizleme açılmıyor" der; ekip ekranında işaretlenir.
   if (yontem === 'POST' && p[0] === 'teslim' && p[2] === 'kirik') {
-    const t = await depo.al('teslim', p[1]); yok(t, 'Teslim bulunamadı', 404); await markaDenetle(t.marka);
-    if (t.icerik && !ekip) yok((await depo.al('icerik', t.icerik))?.durum !== 'taslak', 'Teslim bulunamadı', 404);
+    const t = await depo.al('teslim', p[1]); yok(t, 'Dosya bulunamadı; silinmiş olabilir.', 404); await markaDenetle(t.marka);
+    if (t.icerik && !ekip) yok((await depo.al('icerik', t.icerik))?.durum !== 'taslak', 'Dosya bulunamadı; silinmiş olabilir.', 404);
     await depo.yaz('teslim', { ...t, kirik: simdi }); return { tamam: true };
   }
 
   // ---- buradan sonrası yalnız ekip ----
-  yok(ekip, 'Bulunamadı', 404);
+  yok(ekip, 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.', 404);
 
   if (yontem === 'GET' && p[0] === 'markalar') {
     const gecenAy = new Date(Date.UTC(+bugun.slice(0, 4), +bugun.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
@@ -207,17 +208,17 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   if (yontem === 'GET' && p[0] === 'yedek') return { surum: 1, zaman: simdi, kayitlar: Object.fromEntries(await Promise.all(['marka', ...TOPLULUK, 'raporveri'].map(async t => [t, await depo.liste(t)]))) };
 
   if (yontem === 'POST' && p[0] === 'erisim') {
-    const c = baglantiCoz(govde.url); yok(c, 'Geçerli bir bağlantı yapıştırın (https://…)');
+    const c = baglantiCoz(govde.url); yok(c, LINK_YOK);
     return ek.erisimDene ? ek.erisimDene(c) : { erisim: 'bilinmiyor' };
   }
 
   if (yontem === 'POST' && p[0] === 'marka' && !p[1]) {
-    const v = temizle('marka', govde); yok(v.ad, 'Marka adı gerekli');
+    const v = temizle('marka', govde); yok(v.ad, 'Marka adını yazın');
     const m = await depo.yaz('marka', { id: kimlik(), revizyonHakki: 2, ...v, olusturma: simdi });
     await depo.yaz('baglanti', { id: kimlik(), marka: m.id, ad: v.kisi || 'Onaylayan', rol: 'onay', anahtar: kimlik(24), olusturma: simdi });
     return m;
   }
-  if (yontem === 'PUT' && p[0] === 'marka' && p[1]) { const m = await markaDenetle(p[1]), v = temizle('marka', govde); yok(!('ad' in v) || v.ad, 'Marka adı gerekli'); return depo.yaz('marka', { ...m, ...v }); }
+  if (yontem === 'PUT' && p[0] === 'marka' && p[1]) { const m = await markaDenetle(p[1]), v = temizle('marka', govde); yok(!('ad' in v) || v.ad, 'Marka adını yazın'); return depo.yaz('marka', { ...m, ...v }); }
   if (yontem === 'DELETE' && p[0] === 'marka' && p[1]) {
     const m = await markaDenetle(p[1]); yok(govde.onay === m.ad, 'Silmek için marka adını yazın');
     await depo.markaSil(m.id); await depo.sil('marka', m.id); return { tamam: true };
@@ -233,10 +234,10 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   // Bir ayı toplu kurar: satır başına bir içerik, varsa linkleriyle.
   if (yontem === 'POST' && p[0] === 'marka' && p[2] === 'toplu') {
     await markaDenetle(p[1]); const s = [], t = [];
-    const satirlar = [].concat(govde.satirlar || []); yok(satirlar.length && satirlar.length <= 100, '1–100 satır ekleyebilirsiniz');
+    const satirlar = [].concat(govde.satirlar || []); yok(satirlar.length && satirlar.length <= 100, 'Bir seferde 1 ile 100 arasında satır ekleyebilirsiniz');
     const hazir = satirlar.map((x, n) => ({ v: temizle('icerik', { ...x, ...(x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}), sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((url, k) => temizle('teslim', { url, sira: k })) }));
     for (const { v, l } of hazir) {
-      yok(v.ay, 'Ay gerekli');
+      yok(v.ay, 'Ayı seçin');
       const i = { id: kimlik(), marka: p[1], tip: 'post', ...v, durum: 'taslak', olusturma: simdi, guncel: simdi }; s.push(i);
       for (const k of l) t.push({ id: kimlik(), marka: p[1], ...k, icerik: i.id, surum: 1, olusturma: simdi });
     }
@@ -245,8 +246,8 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   }
 
   if (yontem === 'POST' && p[0] === 'icerik' && p[2] === 'durum') {
-    const i = await depo.al('icerik', p[1]); yok(i, 'İçerik bulunamadı', 404); yok(DURUMLAR.includes(govde.durum), 'Bilinmeyen durum');
-    yok(govde.durum !== 'onayli', 'Onay, "Onayı kaydet" ile kimin verdiği yazılarak işlenir');
+    const i = await depo.al('icerik', p[1]); yok(i, ICERIK_YOK, 404); yok(DURUMLAR.includes(govde.durum), TAZELE);
+    yok(govde.durum !== 'onayli', 'Müşterinin onayını “Dışarıdan gelen kararı kaydet” ile, kimin verdiğini yazarak kaydedin');
     if (govde.durum === i.durum) return i;
     yok(govde.rv === undefined || (govde.rv || 0) === (i.rv || 0), 'Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.', 409);
     const y = await icerikYaz(i, { ...i, durum: govde.durum, guncel: simdi, ...(govde.durum === 'onayda' ? { gonderim: simdi } : {}) });
@@ -259,14 +260,14 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     if (yontem === 'POST' && !p[1]) {
       await markaDenetle(govde.marka); const v = temizle(tur, govde);
       let yeni = { id: kimlik(), marka: govde.marka, ...v, olusturma: simdi };
-      if (tur === 'icerik') { yok(v.ay, 'Ay gerekli'); yok(v.baslik, 'Başlık gerekli'); yeni = { tip: 'post', ...yeni, durum: 'taslak', guncel: simdi }; }
-      if (tur === 'etkinlik') yok(v.ad && (v.tarih || v.belirsiz), 'Ad ve tarih (ya da "tahmini zaman") gerekli');
-      if (tur === 'baglanti') { yok(v.ad, 'Kişi adı gerekli'); yeni = { rol: 'onay', ...yeni, anahtar: kimlik(24) }; }
+      if (tur === 'icerik') { yok(v.ay, 'Ayı seçin'); yok(v.baslik, 'Başlığı yazın'); yeni = { tip: 'post', ...yeni, durum: 'taslak', guncel: simdi }; }
+      if (tur === 'etkinlik') yok(v.ad && (v.tarih || v.belirsiz), 'Adını ve tarihini yazın. Tarih belli değilse yaklaşık zamanı yazın.');
+      if (tur === 'baglanti') { yok(v.ad, 'Kişinin adını yazın'); yeni = { rol: 'onay', ...yeni, anahtar: kimlik(24) }; }
       if (tur === 'teslim') {
         const L = [].concat(govde.linkler || []).slice(0, 20).map(u => temizle('teslim', { url: u }).url); if (L.length) yeni.url = L[0];
-        yok(yeni.url, 'Bağlantı gerekli');
+        yok(yeni.url, 'Linki yapıştırın');
         if (v.icerik) {
-          const i = await depo.al('icerik', v.icerik); yok(i && i.marka === govde.marka, 'İçerik bulunamadı', 404);
+          const i = await depo.al('icerik', v.icerik); yok(i && i.marka === govde.marka, ICERIK_YOK, 404);
           const T = await depo.liste('teslim', { marka: i.marka }), mevcut = guncelSurum(T, i.id);
           yeni.surum = govde.yeniSurum ? mevcut + 1 : Math.max(mevcut, 1);
           const bas = T.filter(x => x.icerik === i.id && (x.surum || 1) === yeni.surum).length;
@@ -280,19 +281,19 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       }
       return depo.yaz(tur, yeni);
     }
-    const e = p[1] && await depo.al(tur, p[1]); yok(e, 'Kayıt bulunamadı', 404);
+    const e = p[1] && await depo.al(tur, p[1]); yok(e, 'Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.', 404);
     // Müşterinin bu dosyayı açıp açamadığına yeniden bakar.
     if (yontem === 'POST' && tur === 'teslim' && p[2] === 'denetle') {
       const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: 'bilinmiyor' }, son = await depo.al(tur, e.id);
       // Yoklama sürerken link değiştiyse sonuç eskidir; kayda dokunulmaz.
-      yok(son, 'Kayıt bulunamadı', 404); if (son.url !== e.url) return son;
+      yok(son, 'Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.', 404); if (son.url !== e.url) return son;
       return depo.yaz(tur, { ...son, erisim, ...(onKapak ? { onKapak } : {}), ...(oran ? { oran } : {}), ...(erisim === 'acik' ? { kirik: null } : {}) });
     }
     if (yontem === 'PUT') {
-      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Bağlantı gerekli'); v.kirik = null; if (v.url !== e.url) { v.onKapak = null; v.oran = null; } } }
+      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Linki yapıştırın'); v.kirik = null; if (v.url !== e.url) { v.onKapak = null; v.oran = null; } } }
       if (tur === 'icerik') {
         yok(govde.rv === undefined || (govde.rv || 0) === (e.rv || 0), 'Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.', 409);
-        yok(!('baslik' in v) || v.baslik, 'Başlık gerekli'); yok(!('ay' in v) || v.ay, 'Ay gerekli');
+        yok(!('baslik' in v) || v.baslik, 'Başlığı yazın'); yok(!('ay' in v) || v.ay, 'Ayı seçin');
         // Onaylanmış metin sessizce değişmez: değişirse yeniden onaya döner.
         const metinDegisti = ['metin', 'metin2'].some(k => k in v && (v[k] || '') !== (e[k] || ''));
         // Tarih başka aya taşınırsa içerik de o ayın planına geçer.
@@ -317,7 +318,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       return { tamam: true };
     }
   }
-  throw new Hata(404, 'Bulunamadı');
+  throw new Hata(404, 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.');
 }
 
 /** Görsel değişince eski onay geçersizdir; revizyon da kendiliğinden yeniden onaya döner. */

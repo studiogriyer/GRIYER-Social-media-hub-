@@ -9,7 +9,9 @@
 @font-face{font-family:Suisse;src:local("SuisseIntl-Regular");font-weight:400;font-display:swap}
 @font-face{font-family:Suisse;src:local("SuisseIntl-Medium");font-weight:500;font-display:swap}
 @font-face{font-family:Suisse;src:local("SuisseIntl-SemiBold");font-weight:600 700;font-display:swap}
-:root{--zemin:#edeee9;--kuyu:#eff0eb;--yuzey:#e9eae5;--yuzey-2:#f7f7f4;--panel:#fff;--nav:#fafaf8;--kara:#0b0c07;--metin:#1e1e1c;--metin2:#4b4c47;--soluk:#6a6c65;--no:#6b6e67;--cizgi:#e1e2dd;--cizgi-ic:#eeeeea;--cizgi2:#c9cac4;--lime:#d9e94f;--uyari:#a3370f;--r:16px;--r-kart:12px;--r2:10px;--golge:0 1px 2px rgba(11,12,7,.04);--ust:58px;--alt:222px;color-scheme:light}
+:root{--zemin:#edeee9;--kuyu:#eff0eb;--yuzey:#e9eae5;--yuzey-2:#f7f7f4;--panel:#fff;--nav:#fafaf8;--kara:#0b0c07;--metin:#1e1e1c;--metin2:#4b4c47;--soluk:#6a6c65;--no:#6b6e67;--cizgi:#e1e2dd;--cizgi-ic:#eeeeea;--cizgi2:#c9cac4;--lime:#d9e94f;--uyari:#a3370f;--r:16px;--r-kart:12px;--r2:10px;--golge:0 1px 2px rgba(11,12,7,.04);--ust:58px;--alt:222px;--ekran:100vh;color-scheme:light}
+/* Adres çubuğuyla değişen gerçek yükseklik; eski tarayıcıda 100vh kalır. */
+@supports(height:1dvh){:root{--ekran:100dvh}}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
 body{margin:0;background:var(--zemin);color:var(--metin);font:400 14px/1.5 Suisse,Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.008em;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -21,10 +23,10 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 
 /* düğmeler */
 .dugme,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 13px;border:1px solid var(--cizgi);border-radius:var(--r2);background:var(--panel);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
-.dugme:hover,select:hover{border-color:var(--cizgi2);background:var(--nav)}.dugme:active{background:var(--yuzey)}.dugme:disabled{opacity:.5;cursor:progress}
-.dugme.ana{background:var(--lime);border-color:var(--lime);color:var(--kara)}.dugme.ana:hover{background:#cede3f;border-color:#cede3f}
-.dugme.iri{min-height:44px;padding:0 20px;font-size:15px;border-radius:12px}.dugme.simge,.simge{width:36px;padding:0}.simge{height:36px;border:0;background:none;border-radius:var(--r2);font-size:18px;line-height:1}button.simge:hover{background:var(--yuzey)}
-.yazi{border:0;background:none;padding:6px 0;font-size:13px;color:var(--metin2);text-decoration:underline;text-decoration-color:var(--cizgi2);text-underline-offset:3px;white-space:nowrap}.yazi:hover{text-decoration-color:currentColor}
+@media(hover:hover){.dugme:hover,select:hover{border-color:var(--cizgi2);background:var(--nav)}}.dugme:active{background:var(--yuzey)}.dugme:disabled{opacity:.5;cursor:progress}
+.dugme.ana{background:var(--lime);border-color:var(--lime);color:var(--kara)}@media(hover:hover){.dugme.ana:hover{background:#cede3f;border-color:#cede3f}}
+.dugme.iri{min-height:44px;padding:0 20px;font-size:15px;border-radius:12px}.dugme.simge,.simge{width:36px;padding:0}.simge{height:36px;border:0;background:none;border-radius:var(--r2);font-size:18px;line-height:1}@media(hover:hover){button.simge:hover{background:var(--yuzey)}}
+.yazi{border:0;background:none;padding:6px 0;font-size:13px;color:var(--metin2);text-decoration:underline;text-decoration-color:var(--cizgi2);text-underline-offset:3px;white-space:nowrap}@media(hover:hover){.yazi:hover{text-decoration-color:currentColor}}
 .parcali{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--cizgi);border-radius:var(--r2);background:var(--nav)}
 .parcali button{border:0;background:none;border-radius:7px;min-height:28px;padding:0 11px;font-size:13px;font-weight:500;color:var(--metin2)}.parcali button[aria-pressed=true]{background:var(--kara);color:#fff}
 
@@ -32,7 +34,7 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .ust{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 18px;max-width:1720px;margin:auto;background:var(--zemin)}
 .marka{font-weight:500;font-size:18px;letter-spacing:.005em;text-decoration:none;padding-right:8px}
 .moduller{display:flex;gap:2px;padding:3px;border:1px solid var(--cizgi);border-radius:12px;background:var(--nav);overflow-x:auto;scrollbar-width:none}
-.moduller a{flex:none;display:flex;align-items:center;gap:7px;min-height:32px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;color:var(--metin2);text-decoration:none;white-space:nowrap}.moduller a>*{flex:none;min-width:auto}.moduller a:not([aria-current]):hover{color:var(--kara)}
+.moduller a{flex:none;display:flex;align-items:center;gap:7px;min-height:32px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;color:var(--metin2);text-decoration:none;white-space:nowrap}.moduller a>*{flex:none;min-width:auto}@media(hover:hover){.moduller a:not([aria-current]):hover{color:var(--kara)}}
 .moduller span,.modul-adi span{color:var(--no);font-variant-numeric:tabular-nums}.moduller [aria-current]{background:var(--kara);color:#fff}.moduller [aria-current] span{color:var(--lime)}
 .moduller em{font-style:normal;font-size:12px;font-weight:600;min-width:19px;height:19px;line-height:19px;padding:0 5px;text-align:center;border-radius:10px;background:var(--lime);color:var(--kara)}
 .modul-adi{display:flex;gap:7px;align-items:center;height:38px;padding:0 14px;border-radius:12px;background:var(--kara);color:#fff;font-size:14px;font-weight:500}.modul-adi span{color:var(--lime)}
@@ -41,14 +43,14 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 /* panel ve önizleme alanı */
 .sayfa{background:var(--panel);border:1px solid var(--cizgi);border-radius:var(--r);box-shadow:var(--golge);padding-bottom:8px}
 .sayfa h1{font-size:18px;line-height:1.3;letter-spacing:-.015em}.sayfa-ust{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 22px;border-bottom:1px solid var(--cizgi-ic)}.sayfa-sag{display:flex;gap:8px;align-items:center}
-.iki{display:grid;grid-template-columns:468px minmax(0,1fr);gap:10px;height:calc(100dvh - var(--ust) - 10px)}
+.iki{display:grid;grid-template-columns:468px minmax(0,1fr);gap:10px;height:calc(var(--ekran) - var(--ust) - 10px)}
 .panel,.kuyu{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--cizgi2) transparent}
 .kuyu{border:1px solid var(--cizgi);border-radius:var(--r);background:var(--kuyu);padding:18px 26px 26px}.kuyu-bos{display:grid;place-items:center;height:100%;color:var(--soluk);text-align:center}
 .panel-ust{display:grid;gap:12px;padding:18px 22px;border-bottom:1px solid var(--cizgi-ic);justify-items:start}.panel-ad{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.araclar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rozetcik{flex:none;padding:2px 9px;border-radius:8px;background:var(--yuzey);color:var(--metin2);font-size:12px;font-weight:500;white-space:nowrap}
-.bolum{border-bottom:1px solid var(--cizgi-ic)}.bolum:last-of-type{border-bottom:0}.bolum summary{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:16px 22px;list-style:none;cursor:pointer;border-radius:12px;transition:background .15s}.bolum summary::-webkit-details-marker{display:none}.bolum summary:hover{background:var(--yuzey-2)}.bolum summary:focus-visible{outline-offset:-3px}
+.bolum{border-bottom:1px solid var(--cizgi-ic)}.bolum:last-of-type{border-bottom:0}.bolum summary{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:16px 22px;list-style:none;cursor:pointer;border-radius:12px;transition:background .15s}.bolum summary::-webkit-details-marker{display:none}@media(hover:hover){.bolum summary:hover{background:var(--yuzey-2)}}.bolum summary:focus-visible{outline-offset:-3px}
 .bolum h2{font-size:14.5px;letter-spacing:-.005em}.ozet{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--soluk)}.govde{padding:0 22px 20px;display:grid;gap:4px;justify-items:start}.govde>*{max-width:100%}
-.satir{display:flex;align-items:center;gap:12px;width:calc(100% + 20px);max-width:none!important;margin:0 -10px;padding:7px 10px;border-radius:var(--r-kart);text-decoration:none;transition:background .15s}a.satir:hover,.satir:has(button.ic):hover,.satir.secili{background:var(--yuzey-2)}.satir.secili{box-shadow:inset 0 0 0 1px var(--cizgi)}
+.satir{display:flex;align-items:center;gap:12px;width:calc(100% + 20px);max-width:none!important;margin:0 -10px;padding:7px 10px;border-radius:var(--r-kart);text-decoration:none;transition:background .15s}@media(hover:hover){a.satir:hover{background:var(--yuzey-2)}.satir:has(button.ic):hover{background:var(--yuzey-2)}}.satir.secili{background:var(--yuzey-2)}.satir.secili{box-shadow:inset 0 0 0 1px var(--cizgi)}
 .satir>.ic{display:flex;align-items:center;gap:12px;flex:1;padding:0;text-align:left;border:0;background:none}.satir>.deger{flex:none;max-width:44%;display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-size:13px;color:var(--metin2)}.deger b{color:var(--metin)}
 .yazi-kol{display:flex;flex-direction:column;flex:1}.yazi-kol b{line-height:1.35}.alinti{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .oku{max-width:68ch;white-space:pre-line;color:var(--metin2)}.brief{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
@@ -58,27 +60,27 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .olcek{position:relative;display:block;height:6px;margin:4px 0;border-radius:3px;background:var(--yuzey)}.olcek i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--kara)}.olcek u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--metin2);box-shadow:0 0 0 1.5px #fff}
 .levhalar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px 18px}.levha{text-decoration:none;max-width:420px}
 .levha-ad{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px;font-size:13px;color:var(--soluk)}.levha-ad b{color:var(--metin2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.levha-ad span{flex:none}
-.levha-g{position:relative;display:block;box-shadow:0 6px 22px rgba(11,12,7,.08)}.levha-g .kucuk{width:100%;height:auto;aspect-ratio:4/5;border-radius:2px;background:var(--panel);font-size:13px}.levha-g .kucuk.bos{background:none}.levha-g em{position:absolute;right:9px;top:9px;padding:2px 8px;border-radius:8px;background:rgba(11,12,7,.78);color:#fff;font-style:normal;font-size:12px}.levha:hover .levha-g{box-shadow:0 0 0 2px var(--kara)}.levha-alt{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:var(--soluk)}
-.kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:10px;margin-bottom:26px}.kart-k{display:grid;gap:10px;align-content:start;padding:16px 18px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel);text-decoration:none;box-shadow:var(--golge)}a.kart-k:hover{border-color:var(--cizgi2)}.kart-bas{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.kart-bas strong{font-weight:500;font-size:20px;letter-spacing:-.02em}.kart-k p{color:var(--metin2);font-size:13px}
+.levha-g{position:relative;display:block;box-shadow:0 6px 22px rgba(11,12,7,.08)}.levha-g .kucuk{width:100%;height:auto;aspect-ratio:4/5;border-radius:2px;background:var(--panel);font-size:13px}.levha-g .kucuk.bos{background:none}.levha-g em{position:absolute;right:9px;top:9px;padding:2px 8px;border-radius:8px;background:rgba(11,12,7,.78);color:#fff;font-style:normal;font-size:12px}@media(hover:hover){.levha:hover .levha-g{box-shadow:0 0 0 2px var(--kara)}}.levha-alt{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:var(--soluk)}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:10px;margin-bottom:26px}.kart-k{display:grid;gap:10px;align-content:start;padding:16px 18px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel);text-decoration:none;box-shadow:var(--golge)}@media(hover:hover){a.kart-k:hover{border-color:var(--cizgi2)}}.kart-bas{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.kart-bas strong{font-weight:500;font-size:20px;letter-spacing:-.02em}.kart-k p{color:var(--metin2);font-size:13px}
 .levhalar+.klasor{margin-top:26px}
 
 /* küçük görseller */
 .kucuk{position:relative;flex:none;display:grid;place-items:center;width:48px;height:60px;overflow:hidden;background:var(--yuzey);border-radius:6px;color:var(--metin2);font-size:11px;text-align:center;line-height:1.2;padding:4px}.kucuk b{font-weight:500}.kucuk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kucuk.bos{background:none;border:1.5px dashed var(--cizgi2)}
 
 /* tek mesajlık ekran */
-.karsila{display:grid;place-items:center;min-height:calc(100dvh - var(--ust) - 10px);padding:24px;background:var(--panel);border:1px solid var(--cizgi);border-radius:var(--r);text-align:center}.karsila p{max-width:44ch;color:var(--metin2)}.karsila .buyuk{margin-bottom:6px;color:var(--metin);font-size:22px;font-weight:500;letter-spacing:-.02em}.karsila .dugme{margin-top:18px}
+.karsila{display:grid;place-items:center;min-height:calc(var(--ekran) - var(--ust) - 10px);padding:24px;background:var(--panel);border:1px solid var(--cizgi);border-radius:var(--r);text-align:center}.karsila p{max-width:44ch;color:var(--metin2)}.karsila .buyuk{margin-bottom:6px;color:var(--metin);font-size:22px;font-weight:500;letter-spacing:-.02em}.karsila .dugme{margin-top:18px}
 .ay-sec{display:inline-flex;align-items:center;gap:2px}.ay-sec b{min-width:104px;text-align:center}
 
 /* detay */
 .detay-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:10px;font-size:14px}.sahne{position:relative;display:grid}.serit{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.yaprak{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center}
-.kare{position:relative;display:grid;place-items:center;width:100%;height:calc(100dvh - var(--alt));min-height:340px}.kare img.tam,.kare video{max-width:100%;max-height:calc(100dvh - var(--alt));object-fit:contain;border-radius:4px}.kare.cerceve{--boy:calc(100dvh - var(--alt));height:var(--boy);border-radius:4px;background:var(--panel)}.kare.oranli{width:min(100%,calc(var(--boy)*var(--oran)));height:auto;min-height:0;aspect-ratio:var(--oran)}
+.kare{position:relative;display:grid;place-items:center;width:100%;height:calc(var(--ekran) - var(--alt));min-height:340px}.kare img.tam,.kare video{max-width:100%;max-height:calc(var(--ekran) - var(--alt));object-fit:contain;border-radius:4px}.kare.cerceve{--boy:calc(var(--ekran) - var(--alt));height:var(--boy);border-radius:4px;background:var(--panel)}.kare.oranli{width:min(100%,calc(var(--boy)*var(--oran)));height:auto;min-height:0;aspect-ratio:var(--oran)}
 .kare iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}.kare.acildi iframe{opacity:1;background:var(--panel)}
 .bekle{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}.bekle .fon{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.bekle p,.bekle-gec{position:relative}.bekle-ilk{padding:5px 12px;border-radius:8px;background:var(--yuzey);color:var(--metin2);font-size:13px}.bekle-gec{display:none;gap:12px;max-width:420px;padding:18px 20px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel);color:var(--metin2)}.bekle-gec span{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.kare.gec .bekle-ilk,.kare.acildi .bekle{display:none}.kare.gec .bekle-gec{display:grid}.kare.gec iframe{pointer-events:none}
 .kalkan{display:none;position:absolute;inset:0;border:0;background:none}.kalkan span{position:absolute;left:50%;bottom:12px;translate:-50%;padding:9px 15px;border-radius:var(--r2);background:rgba(11,12,7,.86);color:#fff;font-size:14px;font-weight:500;white-space:nowrap}
-.kare.kart{align-content:center;gap:14px;background:var(--nav);border-radius:8px;color:var(--metin2);padding:20px;text-align:center}.kare.kart{height:min(var(--boy,60dvh),420px)}.kare.kart p{max-width:44ch}.sahne:has(.kart):not(:has(.kare:not(.kart)))+.sahne-alt{display:none}
+.kare.kart{align-content:center;gap:14px;background:var(--nav);border-radius:8px;color:var(--metin2);padding:20px;text-align:center}.kare.kart{height:min(var(--boy,calc(.6*var(--ekran))),420px)}.kare.kart p{max-width:44ch}.sahne:has(.kart):not(:has(.kare:not(.kart)))+.sahne-alt{display:none}
 .rozet{position:absolute;left:50%;bottom:14px;translate:-50%;padding:5px 11px;border-radius:8px;background:rgba(11,12,7,.82);color:#fff;font-size:13px;white-space:nowrap}
 .ok{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border:0;border-radius:50%;background:var(--panel);font-size:18px;box-shadow:0 2px 12px rgba(0,0,0,.16)}.ok.sol{left:10px}.ok.sag{right:10px}.sayac{position:absolute;right:12px;top:12px;padding:3px 9px;border-radius:12px;background:rgba(11,12,7,.75);color:#fff;font-size:13px}
-.sahne-alt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;font-size:13px}.sahne:fullscreen,.sahte-tam{background:var(--kara);border-radius:0;align-content:center}.sahte-tam{position:fixed;inset:0;z-index:99}:is(.sahne:fullscreen,.sahte-tam) .kare{--boy:100dvh!important;border-radius:0}:is(.sahne:fullscreen,.sahte-tam) .kare:not(.oranli){height:100dvh}:is(.sahne:fullscreen,.sahte-tam) .yaprak{justify-items:center}:is(.sahne:fullscreen,.sahte-tam) :is(img.tam,video){max-height:100dvh;border-radius:0}
+.sahne-alt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;font-size:13px}.sahne:fullscreen{background:var(--kara);border-radius:0;align-content:center}.sahte-tam{position:fixed;inset:0;z-index:99;background:var(--kara);border-radius:0;align-content:center}:is(.sahne:fullscreen,.sahte-tam) .kare{--boy:var(--ekran)!important;border-radius:0}:is(.sahne:fullscreen,.sahte-tam) .kare:not(.oranli){height:var(--ekran)}:is(.sahne:fullscreen,.sahte-tam) .yaprak{justify-items:center}:is(.sahne:fullscreen,.sahte-tam) :is(img.tam,video){max-height:var(--ekran);border-radius:0}
 .ekip-dosya,.ekip-eylem{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:12px;margin-top:10px;border-top:1px solid var(--cizgi2)}.ekip-eylem{border:0;padding:0;margin:0}
 .bilgi{width:100%}.bilgi div{display:grid;grid-template-columns:110px 1fr;padding:6px 0;font-size:13px}.bilgi dt{color:var(--soluk)}.bilgi dd{font-weight:500}
 .metin{display:grid;gap:8px;justify-items:start}.metin h3{font-size:13px;margin-top:8px}.metin p{white-space:pre-line;overflow-wrap:anywhere;color:var(--metin2)}.metin-ust{display:flex;justify-content:space-between;align-items:center}.ic-not{margin-top:8px;padding:12px 14px;background:var(--zemin);border-radius:8px;font-size:14px}
@@ -92,11 +94,11 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .izgara-sar{max-width:600px;margin:auto;padding:22px;background:var(--panel);border-radius:var(--r-kart);box-shadow:0 6px 22px rgba(11,12,7,.06)}.izgara-ust{display:flex;gap:14px;align-items:center;margin-bottom:20px}.izgara-ust>i{flex:none;width:52px;height:52px;font-size:20px}.izgara-ust div{display:grid}.izgara{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.izgara a{position:relative}.izgara .kucuk{width:100%;height:auto;aspect-ratio:3/4;border-radius:0}.izgara a>span:last-child{position:absolute;left:7px;bottom:7px;padding:2px 8px;border-radius:6px;background:rgba(11,12,7,.78);color:#fff;font-size:12px}.izgara .planli>span:last-child{background:var(--lime);color:var(--kara)}
 
 /* takvim */
-.takvim{padding:18px 22px}.gun-ad,.gunler{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.gun-ad span{padding:0 8px 8px;font-size:13px;color:var(--soluk)}.gunler{border-top:1px solid var(--cizgi);border-left:1px solid var(--cizgi)}.gun{min-height:112px;padding:7px;border-right:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi);display:flex;flex-direction:column;gap:5px}.gun>b{font-size:13px;font-weight:500;color:var(--metin2)}.gun em,.gun-no i{display:none}.gun-no{align-self:flex-start;border:0;background:none;padding:0 6px;margin-left:-6px;border-radius:7px;font-size:13px;font-weight:500;color:var(--metin2)}.gun-no:hover{background:var(--lime);color:var(--kara)}.gun-no:hover i{display:inline;font-style:normal;margin-left:4px}.gun.bugun .gun-no{background:var(--kara);color:#fff}.gun.dis{background:var(--nav)}.gun.bugun>b{align-self:flex-start;padding:0 7px;margin-left:-3px;border-radius:7px;background:var(--kara);color:#fff}
+.takvim{padding:18px 22px}.gun-ad,.gunler{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.gun-ad span{padding:0 8px 8px;font-size:13px;color:var(--soluk)}.gunler{border-top:1px solid var(--cizgi);border-left:1px solid var(--cizgi)}.gun{min-height:112px;padding:7px;border-right:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi);display:flex;flex-direction:column;gap:5px}.gun>b{font-size:13px;font-weight:500;color:var(--metin2)}.gun em,.gun-no i{display:none}.gun-no{align-self:flex-start;border:0;background:none;padding:0 6px;margin-left:-6px;border-radius:7px;font-size:13px;font-weight:500;color:var(--metin2)}@media(hover:hover){.gun-no:hover{background:var(--lime);color:var(--kara)}.gun-no:hover i{display:inline;font-style:normal;margin-left:4px}}.gun.bugun .gun-no{background:var(--kara);color:#fff}.gun.dis{background:var(--nav)}.gun.bugun>b{align-self:flex-start;padding:0 7px;margin-left:-3px;border-radius:7px;background:var(--kara);color:#fff}
 .gun .etk{border:0;padding:3px 7px;border-radius:5px;background:var(--yuzey);font-size:12.5px;line-height:1.3;text-align:left}.gun a.ic{display:grid;gap:4px;text-decoration:none;font-size:12.5px;line-height:1.3}.gun a.ic>span:nth-child(2){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gun .kucuk{width:100%;height:58px}.gun a.onayda .kucuk::after{content:"";position:absolute;inset:0;border:3px solid var(--lime);border-radius:inherit}.gun a.ic .durum,.takvim .gecen{display:none}.bos-ay{padding-top:14px}
 
 /* pencere ve form */
-dialog{border:0;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border-radius:var(--r);background:var(--panel);color:inherit;overflow:auto;overscroll-behavior:contain}dialog.genis{width:min(1400px,calc(100vw - 20px))}dialog::backdrop{background:rgba(11,12,7,.5)}
+dialog{border:0;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(var(--ekran) - 20px);border-radius:var(--r);background:var(--panel);color:inherit;overflow:auto;overscroll-behavior:contain}dialog.genis{width:min(1400px,calc(100vw - 20px))}dialog::backdrop{background:rgba(11,12,7,.5)}
 .form{display:grid;gap:18px;padding:24px}.form header{display:flex;justify-content:space-between;align-items:center;gap:12px}.form h2{font-size:21px;letter-spacing:-.022em;line-height:1.2}.dosya-pencere{--alt:170px;padding:14px 18px 18px}.dosya-bar{display:flex;align-items:center;gap:4px 10px;min-height:36px;margin-bottom:9px;font-size:13px;scroll-margin-top:18px}.dosya-bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.dosya-bar span{flex:none}.dosya-bar .bosluk{flex:1}.adimlar{display:grid;gap:10px;margin:0;padding-left:20px;color:var(--metin2)}
 .alanlar{display:flex;flex-wrap:wrap;gap:16px 12px}.alan{display:grid;gap:6px;flex:1 1 100%;align-content:start}.alan.yarim{flex:1 1 calc(50% - 6px);min-width:180px}label{font-size:14px;font-weight:500}
 input:not([type=checkbox]),textarea,.alan select{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--cizgi2);border-radius:var(--r2);background:var(--panel);font-size:16px;font-weight:400}textarea{resize:vertical;line-height:1.45}::placeholder{color:#7a7c75}
@@ -104,14 +106,14 @@ input:not([type=checkbox]),textarea,.alan select{width:100%;min-height:42px;padd
 .deneme{margin:4px 0 8px;border-radius:8px;overflow:hidden;background:var(--yuzey)}.deneme .kare{--boy:220px;height:220px;min-height:0;max-height:220px;margin:auto}.deneme .kare.oranli{height:auto}.deneme .kalkan{display:none}.deneme img.tam,.deneme video{max-height:220px}.on-liste{display:grid;gap:6px;list-style:none;font-size:14px}.on-liste span{color:var(--soluk)}
 .kutu{display:flex;align-items:center;gap:9px;font-weight:400;font-size:14px}.kutu input{width:18px;height:18px;accent-color:var(--kara);flex:none}.kutu small{display:block}.secimler{display:grid;gap:12px}
 .linkler>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--cizgi)}.yeni-link{display:flex;gap:8px;flex-wrap:wrap}.yeni-link input{flex:1 1 180px;width:auto!important}
-.giris{display:grid;place-items:center;min-height:100dvh}.giris .form{width:min(400px,100%);padding:32px}
+.giris{display:grid;place-items:center;min-height:var(--ekran)}.giris .form{width:min(400px,100%);padding:32px}
 #bildirim{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:100;translate:-50% 90px;opacity:0;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:12px;background:var(--kara);color:#fff;font-weight:500;font-size:14px;transition:translate .25s,opacity .25s;pointer-events:none}#bildirim.acik{translate:-50% 0;opacity:1}#bildirim.hata{background:var(--uyari)}
 
 @media(max-width:1200px){.iki{grid-template-columns:400px minmax(0,1fr)}.kuyu{padding-inline:18px}}
 @media(max-width:960px){.iki{display:flex;flex-direction:column;height:auto}.panel,.kuyu{overflow:visible}.iki:not(.detay,.acik,.izgarada)>.kuyu{display:none}.iki.izgarada .bolum{display:none}.kuyu{padding:14px}.detay>.kuyu{order:-1}.detay{padding-bottom:76px}
-.kare{height:auto;min-height:0}.kare.cerceve{--boy:62dvh}.kalkan{display:block}
+.kare{height:auto;min-height:0}.kare.cerceve{--boy:calc(.62*var(--ekran))}.kalkan{display:block}
 /* telefonda dosya penceresi ekranı kaplar: yalnız dosyanın içi kayar, sayfa kıpırdamaz */
-dialog.genis{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:hidden}.dosya-pencere{--alt:128px;padding:8px 10px}.dosya-pencere .kare.cerceve{--boy:calc(100dvh - var(--alt) - env(safe-area-inset-bottom))}.dosya-pencere .kalkan,:is(.sahne:fullscreen,.sahte-tam) .kalkan{display:none}.kare img.tam,.kare video{max-height:72vh;width:auto}.kare.kart{min-height:240px}.karar-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0}}
+dialog.genis{width:100vw;max-width:none;height:var(--ekran);max-height:none;border-radius:0;overflow:hidden}.dosya-pencere{--alt:128px;padding:8px 10px}.dosya-pencere .kare.cerceve{--boy:calc(var(--ekran) - var(--alt) - env(safe-area-inset-bottom))}.dosya-pencere .kalkan,:is(.sahne:fullscreen,.sahte-tam) .kalkan{display:none}.kare img.tam,.kare video{max-height:72vh;width:auto}.kare.kart{min-height:240px}.karar-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0}}
 @media(max-width:720px){main{padding:0 8px 8px}.ust{flex-wrap:wrap;gap:8px;padding:9px 10px 8px}.ust .moduller{order:5;flex:1 0 100%}.moduller a{min-height:38px}.dugme,select{min-height:40px}.parcali button{min-height:34px}.panel-ust,.sayfa-ust{padding:16px}.bolum summary{padding:15px 16px}.govde{padding:0 16px 16px}.panel-ust .iri{width:100%}body{font-size:15px}
 .detay-bar{gap:4px}.detay-bar .parcali button{padding:0 8px}.detay-bar .dugme{padding:0 9px}.detay-bar .simge{width:34px;padding:0}.gun-ad,.gun.dis,.gun.bosgun{display:none}.takvim{padding:0 16px}.gunler{grid-template-columns:1fr;border:0}.gun{min-height:0;border:0;border-bottom:1px solid var(--cizgi-ic);padding:12px 0}.gun em{display:inline;font-style:normal;font-weight:400;margin-left:6px}.gun a.ic{grid-template-columns:auto 1fr;align-items:center;font-size:15px;gap:12px}.gun .kucuk{width:48px;height:60px}.gun .etk{font-size:14px;padding:7px 10px}.izgara-sar{padding:14px 0}.izgara-ust{padding:0 12px}.form{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -121,14 +123,14 @@ dialog.genis{width:100vw;max-width:none;height:100dvh;max-height:none;border-rad
 
 /* ay tablosu */
 .ay-tablo{display:grid;gap:8px}.ay-satir{display:grid;grid-template-columns:auto minmax(230px,300px) minmax(0,1fr);gap:12px;padding:10px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel)}.ay-satir>a .kucuk{width:80px;height:100px}.ay-kunye{display:grid;gap:6px;align-content:start}.ay-kunye>div{display:flex;gap:6px;align-items:center}
-.ay-satir :is(input:not([type=checkbox]),select,textarea){min-height:32px;padding:5px 8px;font-size:13px;border-color:var(--cizgi);border-radius:8px}.ay-satir input[type=text]{font-weight:500}.ay-satir input[type=date]{flex:1.5}.ay-satir input[type=time]{flex:1}.ay-satir select{flex:1;font-weight:400}.ay-satir :is(input,select,textarea):hover{border-color:var(--cizgi2)}
+.ay-satir :is(input:not([type=checkbox]),select,textarea){min-height:32px;padding:5px 8px;font-size:13px;border-color:var(--cizgi);border-radius:8px}.ay-satir input[type=text]{font-weight:500}.ay-satir input[type=date]{flex:1.5}.ay-satir input[type=time]{flex:1}.ay-satir select{flex:1;font-weight:400}@media(hover:hover){.ay-satir :is(input,select,textarea):hover{border-color:var(--cizgi2)}}
 .satir .kucuk{padding:2px;font-size:9.5px;letter-spacing:-.02em}.satir .kucuk.bos b{display:none}
 @media(max-width:720px){.ay-satir{grid-template-columns:auto minmax(0,1fr)}.ay-satir textarea{grid-column:1/-1}.ay-satir :is(input:not([type=checkbox]),select,textarea){font-size:16px;min-height:40px}.ay-satir>a .kucuk{width:52px;height:65px}.ay-kunye>div{flex-wrap:wrap}}
 
 h1:focus{outline:0}#bildirim button{white-space:nowrap;flex:none;margin-left:10px;padding:6px 10px;border:0;border-radius:8px;background:var(--lime);color:var(--kara);font-weight:500}#bildirim.acik button{pointer-events:auto}
 .tam-kapat{display:none;position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--kara);font-size:22px}:is(.sahne:fullscreen,.sahte-tam) .tam-kapat{display:block}:is(.sahne:fullscreen,.sahte-tam) .sayac{right:70px;top:24px}
 .tel-gorsel .serit{position:absolute;inset:0}.tel-gorsel .yaprak{position:relative}.telefon .devam{border:0;background:none;padding:4px 0;color:var(--soluk)}
-@media(max-width:960px){#bildirim{bottom:calc(14px + env(safe-area-inset-bottom))}body:has(.karar-bar) #bildirim{bottom:calc(84px + env(safe-area-inset-bottom))}.detay .kare:not(.cerceve) :is(img.tam,video){max-height:42vh}.sahne-alt{flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}.sahne-alt>*{flex:none}.sahne-alt .dugme{padding:0 10px;font-size:13px}}
+@media(max-width:960px){#bildirim{bottom:calc(14px + env(safe-area-inset-bottom))}body.kararli #bildirim{bottom:calc(84px + env(safe-area-inset-bottom))}.detay .kare:not(.cerceve) :is(img.tam,video){max-height:42vh}.sahne-alt{flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}.sahne-alt>*{flex:none}.sahne-alt .dugme{padding:0 10px;font-size:13px}}
 @media(max-width:720px){.dosya-bar>b+.soluk{display:none}#bildirim{width:calc(100vw - 20px);max-width:none;display:flex;align-items:center;justify-content:space-between}.geri-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.detay-bar>.dugme:first-child{width:44px;height:44px;padding:0}.detay .panel-ust{gap:6px;padding:13px 16px}.detay .bolum summary{padding:11px 16px 8px}.simge,.detay-bar .simge{width:44px;height:44px}.parcali button{min-height:38px}.yazi{padding:12px 0}.takvim.kisa .gecmis{display:none}.takvim .gecen{display:inline-flex;margin:14px 0 4px}.gun a.ic{grid-template-columns:auto 1fr auto!important}.gun a.ic .durum{display:inline-flex}.gun.bugun.bosgun{display:block}.gun a.ic>span:nth-child(2){display:-webkit-box}.detay-bar .soluk{font-size:13px}}
 .gun.uzerinde{box-shadow:inset 0 0 0 2px var(--kara)}.gun a.ic[draggable=true]{cursor:grab}
 .resim{position:relative;display:block;width:fit-content;max-width:100%}.resim img{display:block}.isaret-kip .resim{cursor:crosshair;outline:3px solid var(--lime);outline-offset:-3px}.nokta{position:absolute;translate:-50% -50%;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--kara);color:#fff;font-size:13px;font-weight:500;box-shadow:0 2px 8px #0005}.nokta::after{content:"";position:absolute;inset:-9px}.nokta-no{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-right:4px;border:0;border-radius:50%;background:var(--kara);color:#fff;font-size:12px}.nokta.parla{background:var(--lime);color:var(--kara)}.olay.parla{background:var(--yuzey);border-radius:8px}.detay-sol:not(:has(img.tam)) [data-is=isaretle]{display:none}
@@ -136,11 +138,19 @@ h1:focus{outline:0}#bildirim button{white-space:nowrap;flex:none;margin-left:10p
 .detay.ekipli{--alt:290px}.devami{width:100%;display:grid;gap:4px}.devami summary{width:fit-content;padding:7px 0;list-style:none;cursor:pointer;font-size:13px;color:var(--metin2);text-decoration:underline;text-decoration-color:var(--cizgi2);text-underline-offset:3px}.devami summary::-webkit-details-marker{display:none}.devami[open]>summary{display:none}
 .etiket{font-size:14px}.satir-kutular{display:grid;gap:8px}.satir-kutu{display:flex;gap:6px}.satir-kutu input{flex:1 1 0;width:auto!important}@media(max-width:720px){.satir-kutu{flex-wrap:wrap}.satir-kutu input{flex-basis:40%}}
 main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-taslak{background:none;box-shadow:none;outline:1px dashed var(--cizgi2);outline-offset:-1px}main.ekip .gun a.onayda .kucuk::after{display:none}
-.bekliyor main{opacity:.55;transition:opacity .2s .25s}.aciliyor{display:grid;place-items:center;min-height:90dvh;color:var(--soluk)}
+.bekliyor main{opacity:.55;transition:opacity .2s .25s}.aciliyor{display:grid;place-items:center;min-height:calc(.9*var(--ekran));color:var(--soluk)}
 #marka-sec{max-width:240px;text-overflow:ellipsis}
 @media(max-width:720px){.ust [data-is=yedek]{display:none}}
 /* klavye ve dokunma: sabit karar çubuğu odağı örtmez, küçük düğmeler basılabilir boydadır */
 .panel:has(.karar-bar){scroll-padding-bottom:84px}.gun-no,.yazi{min-width:24px;min-height:24px}@media(max-width:960px){html:has(.karar-bar){scroll-padding-bottom:96px}}@media(max-width:720px){.gun-no{min-height:36px}.ay-kunye input[type=date]{flex:1 0 100%}}
+
+/* telefon tarayıcıları: hızlı dokunuş sayfayı büyütmez; 16 pikselden küçük kutu iPhone'da odaklanınca sayfayı yakınlaştırır */
+a,button,summary,label,select{touch-action:manipulation}
+@media(max-width:960px) and (pointer:coarse){select,.ay-satir :is(input:not([type=checkbox]),select,textarea){font-size:16px}.ay-kunye>div{flex-wrap:wrap}.ay-kunye input[type=date]{flex:1 0 100%}.yeni-link{gap:6px}.yeni-link select{padding-left:10px}}
+/* iPhone tarih kutusu: verilen ene uyar, değeri sola yaslar */
+@supports(-webkit-touch-callout:none){input:is([type=date],[type=month],[type=time]){-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}}
+/* translate özelliğini bilmeyen tarayıcı (Chrome 104 öncesi) */
+@supports not (translate:0){.ok{transform:translateY(-50%)}.nokta{transform:translate(-50%,-50%)}.rozet,.kalkan span{transform:translateX(-50%)}#bildirim{transform:translate(-50%,90px)}#bildirim.acik{transform:translateX(-50%)}}
 
 /* Aylık rapor. Slayt ölçüleri slayt genişliğinin yüzdesidir (--u); telefonda slayt dikey akar ve yazılar sabit boydadır. */
 .rp-liste{display:grid;gap:30px;max-width:1080px;margin:auto}.rp-levha{scroll-margin-top:12px}.rp .levha-ad{margin:0 0 9px}
@@ -178,11 +188,11 @@ main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-tasl
 .rp-ay{display:grid;grid-template-columns:repeat(var(--c),calc(var(--u)*var(--w)));gap:calc(var(--u)*.9);justify-content:end;align-content:center}.rp-ay .kucuk{width:100%;height:auto;aspect-ratio:4/5;border-radius:calc(var(--u)*.5);font-size:calc(var(--u)*1.3)}
 .rp-turler{margin-top:calc(var(--u)*.8);display:grid;gap:.35em}.rp-turler div{display:flex;justify-content:space-between;gap:1em}.rp-turler dt{color:var(--metin2)}.rp-turler dd{font-weight:500;font-variant-numeric:tabular-nums}.rp-turler i{font-style:normal;font-weight:400;color:var(--soluk)}
 /* eğilim */
-.rp-grafikler{display:grid;gap:calc(var(--u)*1.6)}.rp-grafik{margin:0}.rp-grafik figcaption{color:var(--soluk);margin-bottom:.3em}.rp-egri{display:block;width:100%;height:auto;overflow:visible}.rp-egri.dar{display:none}.rp-egri .taban{stroke:var(--cizgi2)}.rp-egri .sutun{fill:#c3c5bd}.rp-egri .sutun.son{fill:var(--kara)}.rp-egri .kismi{fill-opacity:.45}.rp-egri .cizgi{fill:none;stroke:var(--kara);stroke-width:2.5;stroke-linejoin:round}.rp-egri .rp-nokta{fill:#fff;stroke:var(--kara);stroke-width:2}.rp-egri .rp-nokta.son{fill:var(--kara);stroke:#fff}.rp-egri text{font-size:18px;fill:var(--soluk)}.rp-egri .deg,.rp-egri .ay.son{fill:var(--kara);font-weight:500}.rp-egri g:hover rect{fill:rgba(11,12,7,.05)}
+.rp-grafikler{display:grid;gap:calc(var(--u)*1.6)}.rp-grafik{margin:0}.rp-grafik figcaption{color:var(--soluk);margin-bottom:.3em}.rp-egri{display:block;width:100%;height:auto;overflow:visible}.rp-egri.dar{display:none}.rp-egri .taban{stroke:var(--cizgi2)}.rp-egri .sutun{fill:#c3c5bd}.rp-egri .sutun.son{fill:var(--kara)}.rp-egri .kismi{fill-opacity:.45}.rp-egri .cizgi{fill:none;stroke:var(--kara);stroke-width:2.5;stroke-linejoin:round}.rp-egri .rp-nokta{fill:#fff;stroke:var(--kara);stroke-width:2}.rp-egri .rp-nokta.son{fill:var(--kara);stroke:#fff}.rp-egri text{font-size:18px;fill:var(--soluk)}.rp-egri .deg,.rp-egri .ay.son{fill:var(--kara);font-weight:500}@media(hover:hover){.rp-egri g:hover rect{fill:rgba(11,12,7,.05)}}
 /* öne çıkanlar */
-.rp-iyiler{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*1.6)}.rp-iyiler li>a{text-decoration:none}.rp-iyiler li>a,.rp-iyiler li:not(:has(>a)){display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.3)}.rp-iyiler .kucuk{width:calc(var(--u)*11);height:calc(var(--u)*13.75);border-radius:calc(var(--u)*.6);font-size:calc(var(--u)*1.4)}.rp-iyiler:is(.n3,.n4) .kucuk{width:calc(var(--u)*8.4);height:calc(var(--u)*10.5)}
+.rp-iyiler{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*1.6)}.rp-iyiler li>a{text-decoration:none}.rp-iyiler li>a{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.3)}.rp-iyiler li:not(:has(>a)){display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.3)}.rp-iyiler .kucuk{width:calc(var(--u)*11);height:calc(var(--u)*13.75);border-radius:calc(var(--u)*.6);font-size:calc(var(--u)*1.4)}.rp-iyiler:is(.n3,.n4) .kucuk{width:calc(var(--u)*8.4);height:calc(var(--u)*10.5)}
 .rp-iyiler .yazi{display:flex;flex-direction:column;justify-content:flex-end;gap:.25em;padding:0;white-space:normal;text-decoration:none;font-size:inherit;color:inherit}.rp-iyiler .yazi b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.22;margin-bottom:auto}.rp-iyiler small{color:var(--soluk)}.rp-iyiler strong{font-weight:500;font-size:calc(var(--u)*2.8);letter-spacing:-.03em;line-height:1.05}.rp-iyiler strong i{margin-left:.35em;font-style:normal;font-weight:400;font-size:.6em;letter-spacing:0;color:var(--soluk)}
-.rp-iyiler.yazili li>a,.rp-iyiler.yazili li:not(:has(>a)){grid-template-columns:1fr;height:100%}.rp-iyiler.yazili li{padding:calc(var(--u)*1.6);border-radius:calc(var(--u)*1.2);background:var(--yuzey-2);min-height:calc(var(--u)*13)}.rp-t-iyiler h2{font-size:calc(var(--u)*4)}
+.rp-iyiler.yazili li>a{grid-template-columns:1fr;height:100%}.rp-iyiler.yazili li:not(:has(>a)){grid-template-columns:1fr;height:100%}.rp-iyiler.yazili li{padding:calc(var(--u)*1.6);border-radius:calc(var(--u)*1.2);background:var(--yuzey-2);min-height:calc(var(--u)*13)}.rp-t-iyiler h2{font-size:calc(var(--u)*4)}
 /* geçen ayın önerileri */
 .rp-takip{list-style:none;flex:1 0 auto;display:grid;grid-auto-rows:1fr;gap:calc(var(--u)*1.1)}.rp-takip li{display:grid;grid-template-columns:calc(var(--u)*14) 1fr;align-content:center;align-items:center;gap:.25em calc(var(--u)*1.6);padding:calc(var(--u)*1.4) calc(var(--u)*1.7);border-radius:calc(var(--u)*1.2);background:var(--yuzey-2)}.rp-takip b{font-size:calc(var(--u)*2.2);line-height:1.22;letter-spacing:-.018em}.rp-takip small{grid-column:2;color:var(--soluk)}.rp-durum{grid-row:1/3;justify-self:start;padding:.22em .75em;border-radius:.6em;font-weight:500;font-size:calc(var(--u)*1.6);box-shadow:inset 0 0 0 1px var(--cizgi2)}.rp-durum.yapildi{background:var(--kara);color:#fff;box-shadow:none}
 /* plan ve gelecek ay */
@@ -198,8 +208,8 @@ main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-tasl
 .rp-csv{display:grid;gap:12px}.rp-dosya{display:grid;gap:6px;padding:14px 16px;border-radius:var(--r-kart);background:var(--yuzey-2);font-size:14px;overflow-wrap:anywhere}.rp-dosya summary{cursor:pointer;padding:6px 0;font-weight:500}.rp-dosya label{display:grid;gap:5px;font-weight:400;font-size:13px}.rp-dosya select{white-space:normal}
 
 /* sunum */
-.rp-sunum{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--kara);overflow:hidden}.rp-sahne{position:relative;display:grid;place-items:center;height:100%;background:#000;outline:0}.rp-film{width:min(100vw,177.78dvh)}.rp-film .rp-s{display:none;border-radius:0;box-shadow:none}.rp-film .rp-s.acik{display:block}
-.rp-sahne nav{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:rgba(11,12,7,.82);color:#fff;font-size:13px;opacity:.65;transition:opacity .2s}.rp-sahne nav:hover,.rp-sahne nav:focus-within{opacity:1}.rp-sahne nav button{width:38px;height:36px;border:0;border-radius:9px;background:none;color:inherit;font-size:17px}.rp-sahne nav button:hover{background:#2c2d27}.rp-sahne nav :focus-visible{outline-color:var(--lime)}.rp-sayac{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.rp-sunum{position:fixed;inset:0;width:100vw;height:var(--ekran);max-width:none;max-height:none;border-radius:0;background:var(--kara);overflow:hidden}.rp-sahne{position:relative;display:grid;place-items:center;height:100%;background:#000;outline:0}.rp-film{width:min(100vw,1.7778*var(--ekran))}.rp-film .rp-s{display:none;border-radius:0;box-shadow:none}.rp-film .rp-s.acik{display:block}
+.rp-sahne nav{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:rgba(11,12,7,.82);color:#fff;font-size:13px;opacity:.65;transition:opacity .2s}.rp-sahne nav:hover,.rp-sahne nav:focus-within{opacity:1}.rp-sahne nav button{width:38px;height:36px;border:0;border-radius:9px;background:none;color:inherit;font-size:17px}@media(hover:hover){.rp-sahne nav button:hover{background:#2c2d27}}.rp-sahne nav :focus-visible{outline-color:var(--lime)}.rp-sayac{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
 .rp-sahne nav.uyku:not(:hover):not(:focus-within){opacity:0}
 .rp-baski{display:none}
 .rp-konus{display:grid;gap:4px;max-width:75ch;margin-top:10px;font-size:14px;line-height:1.5;color:var(--metin2);text-wrap:pretty}.rp-konus b{font-weight:500;color:var(--metin)}
@@ -209,13 +219,16 @@ main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-tasl
 .rp-levha .levha-ad span{display:none}.rp-s{--u:9px;container-type:normal;aspect-ratio:auto}.rp-ic,.yan .rp-ic,.resimli .rp-ic,.rp-t-kapak.resimli .rp-ic,.rp-t-ogrendik.resimli .rp-ic{height:auto;margin:0;display:flex;flex-direction:column;gap:20px;padding:20px 18px 24px;font-size:15px}
 .rp-s h2,.rp-s h2.uzun,.yan h2,.yan h2.uzun{font-size:26px;max-width:none;line-height:1.14}.rp-s small,.rp-dip,.rp-ust{font-size:13px}.rp-bas{gap:10px}.rp-govde{gap:16px}
 .rp-t-kapak .rp-ic{min-height:420px}.rp-t-kapak.resimli .rp-ic{min-height:300px}.rp-resim,.rp-t-kapak .rp-resim{position:static;width:100%;aspect-ratio:4/5}.rp-t-ogrendik .rp-resim{aspect-ratio:4/3}.rp-resim .kucuk{font-size:13px}.rp-resim.n4 .kucuk{height:auto;aspect-ratio:4/5}.rp-resim.rakam{aspect-ratio:auto;padding:22px 18px}.rakam strong{font-size:58px}.rakam span{font-size:16px}.rp-t-kapak h2{font-size:52px}.rp-kapak-alt{font-size:22px}.rp-imza{font-size:18px}.rp-kapak-dip{flex-wrap:wrap;gap:10px;font-size:13px}
-.rp-sayilar{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:8px;max-height:none}.rp-sayilar>div:only-child{grid-column:1/-1}.rp-sayilar>div{padding:14px;border-radius:12px}.rp-sayilar strong{font-size:27px}.rp-notlar,.rp-notlar.satirda,.rp-notlar.satirda:has(li:nth-child(2):last-child),.rp-notlar.izgara,.rp-notlar.izgara.n3,.rp-cift,.rp-gelecek,.rp-kapsam{grid-template-columns:1fr;gap:14px}.rp-notlar.izgara li{min-height:0;padding:16px;border-radius:12px;gap:8px}.rp-notlar.izgara b,.rp-adimlar b,.rp-takip b{font-size:17px}.rp-notlar.izgara .kucuk{width:64px;height:80px;border-radius:6px}.rp-dip.saga{text-align:left}.rp-ay{grid-template-columns:repeat(3,1fr);gap:4px;justify-content:stretch}.rp-ay .kucuk{border-radius:4px}.rp-ay:has(.kucuk:only-child){grid-template-columns:1fr}.rp-takip li{grid-template-columns:1fr;gap:8px;padding:14px;border-radius:12px}.rp-takip small{grid-column:1}.rp-durum{grid-row:auto;font-size:13px}
+.rp-sayilar{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:8px;max-height:none}.rp-sayilar>div:only-child{grid-column:1/-1}.rp-sayilar>div{padding:14px;border-radius:12px}.rp-sayilar strong{font-size:27px}.rp-notlar.satirda:has(li:nth-child(2):last-child){grid-template-columns:1fr;gap:14px}.rp-notlar,.rp-notlar.satirda,.rp-notlar.izgara,.rp-notlar.izgara.n3,.rp-cift,.rp-gelecek,.rp-kapsam{grid-template-columns:1fr;gap:14px}.rp-notlar.izgara li{min-height:0;padding:16px;border-radius:12px;gap:8px}.rp-notlar.izgara b,.rp-adimlar b,.rp-takip b{font-size:17px}.rp-notlar.izgara .kucuk{width:64px;height:80px;border-radius:6px}.rp-dip.saga{text-align:left}.rp-ay{grid-template-columns:repeat(3,1fr);gap:4px;justify-content:stretch}.rp-ay .kucuk{border-radius:4px}.rp-ay:has(.kucuk:only-child){grid-template-columns:1fr}.rp-takip li{grid-template-columns:1fr;gap:8px;padding:14px;border-radius:12px}.rp-takip small{grid-column:1}.rp-durum{grid-row:auto;font-size:13px}
 .rp-tablo{gap:16px}.rp-sira{gap:6px 12px}.rp-sira>b{font-size:19px}.uc :is(.rp-tablo-ad,.rp-sira){grid-template-columns:1fr 84px 76px;column-gap:8px}.rp-tablo-ad{font-size:12px}.rp-cubuk,.rp-t-gun .rp-cubuk{height:10px}.rp-t-gun .rp-sira>b{font-size:16px}.rp-cift{gap:26px}.rp-egri.genis{display:none}.rp-egri.dar{display:block}
-.rp-iyiler{grid-template-columns:1fr;gap:16px}.rp-iyiler li>a,.rp-iyiler li:not(:has(>a)){gap:14px}.rp-iyiler .kucuk,.rp-iyiler:is(.n3,.n4) .kucuk{width:92px;height:115px;border-radius:8px;font-size:12px}.rp-iyiler strong{font-size:21px}.rp-iyiler strong i{font-size:13px}.rp-iyiler.yazili li{min-height:0;padding:14px;border-radius:12px}
+.rp-iyiler{grid-template-columns:1fr;gap:16px}.rp-iyiler li>a{gap:14px}.rp-iyiler li:not(:has(>a)){gap:14px}.rp-iyiler .kucuk,.rp-iyiler:is(.n3,.n4) .kucuk{width:92px;height:115px;border-radius:8px;font-size:12px}.rp-iyiler strong{font-size:21px}.rp-iyiler strong i{font-size:13px}.rp-iyiler.yazili li{min-height:0;padding:14px;border-radius:12px}
 .rp-kapsam .kara{flex-direction:row;justify-content:flex-start;align-items:baseline;gap:10px;padding:16px;border-radius:12px}.rp-kapsam strong{font-size:52px}.rp-adimlar{gap:8px;grid-auto-rows:auto}.rp-adimlar li{align-items:flex-start;gap:12px;padding:14px;border-radius:12px}.rp-adimlar li{flex-wrap:wrap}.rp-adimlar li>span{flex:1 0 calc(100% - 50px)}.rp-adimlar em{margin-left:38px;min-width:0;text-align:left;font-size:13px}.rp-adimlar em{display:flex;gap:8px}.rp-adimlar li:only-child b,.rp-notlar.izgara.n1 b{font-size:19px}.rp-adimlar i{width:26px;height:26px;font-size:14px}.rp-takvim{padding:16px;border-radius:12px;gap:16px}.rp-takvim span{font-size:13px}.rp-takvim p,.rp-takvim div:only-child>p:only-of-type{font-size:15px}.rp-yorum{padding:12px 14px;border-radius:10px}
 .rp .araclar .dugme{min-height:44px}.rp-duzen .satir{flex-wrap:wrap}.rp-duzen .satir>.ic{flex:1 0 100%}.rp-eylem{gap:14px}.rp-eylem .simge{width:36px;height:40px}
 .rp-sahne{display:block}.rp-film{width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;padding:10px 10px 76px}.rp-film .rp-s{display:block;border-radius:14px;margin-bottom:10px;scroll-margin-top:10px}.rp-sahne nav,.rp-sahne nav.uyku:not(:hover):not(:focus-within){opacity:1}.rp-sahne nav{left:50%;right:auto;translate:-50%}.rp-sahne nav button{width:44px;height:44px}
 }
+/* Slayt enine göre ölçü (cqw) ya da translate bilmeyen eski tarayıcı */
+@supports not (width:1cqw){.rp-s{--u:calc(9px*var(--k,1))}@media(min-width:721px){.rp-film .rp-s{--u:calc(min(1vw,1.7778vh)*var(--k,1))}}}
+@supports not (translate:0){@media(max-width:720px){.rp-sahne nav{transform:translateX(-50%)}}}
 /* PDF: her slayt bir 16:9 sayfa */
 @page rapor{size:13.333in 7.5in;margin:0}
 @media print{.rp-basiliyor,.rp-basiliyor body{background:#fff;margin:0}.rp-basiliyor body>:not(.rp-baski){display:none!important}.rp-basiliyor .rp-baski{display:block}
@@ -241,7 +254,7 @@ var adindan = (s) => {
 };
 var KART = [
   [["frame.io", "f.io"], "Frame.io", "Video, Frame.io’da izleniyor ve notlar orada kalıyor.", "Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar."],
-  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
+  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan indiriliyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
   [["onedrive.live.com", "1drv.ms", "sharepoint.com"], "OneDrive", "Dosya kurum hesabıyla OneDrive’da açılıyor.", "Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür."],
   [["canva.com", "canva.link"], "Canva", "Tasarım Canva’da açılıyor.", "Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun."]
 ];
@@ -335,13 +348,13 @@ function baglantiCoz(ham2) {
   const oneri = adindan(p.at(-1));
   if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, oneri, gorsel: url, kucuk: url };
   if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, oneri, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfa içinde açılması için Drive linki kullanın." };
-  return { tur: "baglanti", ad: ev, url, neden: "Bu kaynak sayfa içinde açılmıyor." };
+  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfanın içinde açılması için Drive linki kullanın." };
+  return { tur: "baglanti", ad: ev, url, neden: "Bu link sayfanın içinde açılmıyor. Kaynağında açıp bakın." };
 }
 var AY = ["oca", "şub", "mar", "nis", "may", "haz", "tem", "ağu", "eyl", "eki", "kas", "ara"];
 var AY_AD = "(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)";
 var GUN = "(?:pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar|pzt|sal|çar|per|cum|cmt|paz)";
-var TUR = { reel: "reels?|video", carousel: "carousel|kaydırmalı", story: "story|hikâye|hikaye", post: "post|tek görsel" };
+var TUR = { reel: "reels?|video", carousel: "carousel|kaydırmalı", story: "story|hikâye|hikaye", post: "post|tekli gönderi|tek görsel" };
 var SON = "(?=$|[\\s,;:|)\\]–-])";
 var ON = "(?:^|(?<=[\\s,;:|(\\[–-]))";
 var TARIH = `(?:${GUN}[\\s,]+)?(?:(?<y1>\\d{4})-(?<a1>\\d{2})-(?<g1>\\d{2})|(?<g2>\\d{1,2})[./](?<a2>\\d{1,2})(?:[./](?<y2>\\d{4}|\\d{2}))?\\.?|(?<g3>\\d{1,2})\\s+(?<ad>${AY_AD})(?:\\s+(?<y3>\\d{4}))?)(?:[\\s,]+${GUN})?`;
@@ -431,8 +444,8 @@ var yakin = (t, bugun2) => {
   return f === 0 ? "bugün" : f === 1 ? "yarın" : f === -1 ? "dün" : f > 0 ? f + " gün sonra" : -f + " gün önce";
 };
 var saat = (z) => new Date(z).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-var DURUM = { taslak: "Taslak", onayda: "Onayda", revizyon: "Revizyonda", onayli: "Onaylandı", yayinda: "Yayında" };
-var TIP = { post: "Post", carousel: "Kaydırmalı", reel: "Reels", story: "Hikâye" };
+var DURUM = { taslak: "Taslak", onayda: "Onayda", revizyon: "Revizyonda", onayli: "Onaylı", yayinda: "Yayında" };
+var TIP = { post: "Tekli", carousel: "Kaydırmalı", reel: "Reels", story: "Hikâye" };
 var durumEt = (d2) => html`<span class="durum d-${d2}"><i></i>${DURUM[d2]}</span>`;
 var depo = (() => {
   try {
@@ -478,6 +491,21 @@ if (globalThis.window) {
   });
 }
 var zam;
+var tusla = false;
+var MAC = /Mac|iP(hone|ad)/.test(globalThis.navigator?.platform || "");
+if (globalThis.window) {
+  for (const [ad2, v] of [["keydown", true], ["pointerdown", false]]) document.addEventListener(ad2, () => {
+    tusla = v;
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || e.target.closest?.("input,textarea,select") || document.querySelector("dialog[open]")) return;
+    const b = document.querySelector("#bildirim.acik button");
+    if (b) {
+      e.preventDefault();
+      b.click();
+    }
+  });
+}
 var sustur = (e) => {
   clearTimeout(zam);
   e.className = "";
@@ -488,7 +516,8 @@ function bildir(metin, hata = false, geri) {
   e.textContent = metin;
   if (geri) {
     const b = document.createElement("button");
-    b.textContent = "Geri al";
+    b.textContent = "Geri al" + (tusla ? MAC ? " (⌘Z)" : " (Ctrl+Z)" : "");
+    b.setAttribute("aria-keyshortcuts", MAC ? "Meta+Z" : "Control+Z");
     b.onclick = () => {
       sustur(e);
       geri();
@@ -510,8 +539,11 @@ async function kopyala(metin) {
   } catch {
     const t = document.createElement("textarea");
     t.value = metin;
+    t.readOnly = true;
+    t.style.cssText = "position:fixed;top:0;opacity:0";
     (document.querySelector("dialog[open]") || document.body).append(t);
     t.select();
+    t.setSelectionRange(0, metin.length);
     const ok = document.execCommand("copy");
     t.remove();
     bildir(ok ? "Kopyalandı" : "Kopyalanamadı; metni seçip kopyalayın", !ok);
@@ -571,7 +603,7 @@ var satirTopla = (v, ad2) => {
 function form({ baslik, alanlar, dugme = "Kaydet", not, kaydet, sil, degisti, sakla }) {
   const alan = (a) => {
     const o = { id: "f-" + a.ad, name: a.ad }, zor = a.zorunlu ? ham("required") : "";
-    const g = a.tip === "satirlar" ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...a.deger || [], {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === "secim" ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? "") ? ham("selected") : ""}>${t}</option>`)}</select>` : a.tip === "metin" ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ""}" ${zor}>${a.deger ?? ""}</textarea>` : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || "text"}" value="${a.deger ?? ""}" placeholder="${a.ornek || ""}" ${zor} ${a.tip === "number" ? ham('min="0" step="any"') : ""} ${a.tip === "url" ? ham('inputmode="url" autocapitalize="off"') : ""}>`;
+    const g = a.tip === "satirlar" ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...a.deger || [], {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === "secim" ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? "") ? ham("selected") : ""}>${t}</option>`)}</select>` : a.tip === "metin" ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ""}" ${zor}>${a.deger ?? ""}</textarea>` : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || "text"}" value="${a.deger ?? ""}" placeholder="${a.ornek || (a.tip === "month" ? "Örneğin 2026-11" : "")}" ${zor} ${a.tip === "number" ? ham('min="0" step="any"') : ""} ${a.tip === "url" ? ham('inputmode="url" autocapitalize="off"') : ""}>`;
     return html`<div class="alan ${a.yarim ? "yarim" : ""}">${a.tip === "satirlar" ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ""}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>
@@ -660,22 +692,22 @@ var acik = /* @__PURE__ */ new Map();
 var kapakOf = (t) => t.kapak || t.onKapak;
 function kucuk(t, sinif = "") {
   if (!t) return html`<span class="kucuk bos ${sinif}"><b>Görsel bekleniyor</b></span>`;
-  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = kapakOf(t) || c.kucuk;
+  const c = baglantiCoz(t.url) || { ad: "Link" }, g = kapakOf(t) || c.kucuk;
   return html`<span class="kucuk ${sinif}"><b>${c.ad}</b>${g ? img(g, "", t.baslik) : ""}</span>`;
 }
 var kaynakta = (t, c) => html`<a class="dugme" href="${t.url}" target="_blank" rel="noopener">Kaynağında aç</a>`;
 function cerceve(t, c, dikey) {
   const oran = t.oran || (dikey ? "9/16" : c.oran), k = kapakOf(t) || c.kucuk;
-  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Yeniden dene</button></span></div></div>
+  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Tekrar dene</button></span></div></div>
     <iframe data-src="${c.cerceve}" title="${t.baslik || c.ad}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${c.kaydirir && !dikey ? html`<button class="kalkan" data-is="buyut" data-id="${t.id}"><span>Büyütüp gezin</span></button>` : ""}</div>`;
 }
 var kart = (t, c) => html`<div class="kare kart"><b>${c.ad}</b>${gomulebilir || !c.cerceve ? c.neden ? html`<p>${c.neden}</p>` : "" : html`<p>Canlı sistemde burada açılır.</p>`}${kaynakta(t, c)}</div>`;
 function buyuk(t, tip, isaret = []) {
   const c = baglantiCoz(t.url);
-  if (!c) return html`<div class="kare kart"><p>Bağlantı okunamadı.</p></div>`;
+  if (!c) return html`<div class="kare kart"><p>Link okunamadı.</p></div>`;
   const dikey = tip === "reel" || tip === "story", kapak = kapakOf(t);
   acik.set(String(t.id), t);
-  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
+  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}${kapak || c.video.includes("#") ? "" : "#t=0.001"}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
   const duragan = !dikey && (tip === "post" || tip === "carousel");
   const g = !gomulebilir && kapak ? kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? kapak : null;
   if (g) return html`<div class="kare" data-t="${t.id}"><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada ${c.kaydirir ? "açılır" : "oynar"}</span>` : c.neden ? html`<a class="rozet" href="${t.url}" target="_blank" rel="noopener">${c.ad} · ayrı sekmede aç</a>` : ""}</div>`;
@@ -749,6 +781,11 @@ var Hata = class extends Error {
     this.kod = kod;
   }
 };
+var TAZELE = "Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.";
+var LINK_YOK = "Geçerli bir link yapıştırın (https://…)";
+var AY_YOK = "Ayı 2026-11 gibi yazın";
+var ICERIK_YOK = "İçerik bulunamadı; geri çekilmiş ya da silinmiş olabilir.";
+var IZLEYEN = "Bu linkle yalnız bakabilirsiniz. Karar ve not için GRIYER’e yazın.";
 var LISTE = ["platform", "odak", "sutunlar", "hesaplar"];
 var yok = (k, m, kod = 400) => {
   if (!k) throw new Hata(kod, m);
@@ -769,22 +806,22 @@ function temizle(tur, g) {
     if (typeof t === "number") c[k] = String(v).slice(0, t);
     else if (t === "sayi") {
       c[k] = Number(v);
-      yok(Number.isFinite(c[k]), k + " sayı olmalı");
+      yok(Number.isFinite(c[k]), "Bu alana yalnız sayı yazın");
     } else if (t === "mantik") c[k] = !!v;
     else if (t === "url") {
       const u = guvenliUrl(v);
-      yok(u, "Geçerli bir bağlantı yapıştırın (https://…)");
+      yok(u, LINK_YOK);
       c[k] = u.href;
     } else {
-      yok(!LISTE.includes(k) || Array.isArray(v), k + " liste olmalı");
-      yok(JSON.stringify(v).length < 2e4, k + " çok uzun");
+      yok(!LISTE.includes(k) || Array.isArray(v), TAZELE);
+      yok(JSON.stringify(v).length < 2e4, "Yazdıklarınız çok uzun. Kısaltıp tekrar deneyin.");
       c[k] = v;
     }
   }
-  if (c.ay) yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.ay), "Ay YYYY-AA biçiminde olmalı");
-  for (const k of ["tarih", "bitis"]) if (c[k]) yok(/^\d{4}-\d{2}-\d{2}$/.test(c[k]) && !isNaN(Date.parse(c[k])) && (/* @__PURE__ */ new Date(c[k] + "T00:00:00Z")).toISOString().startsWith(c[k]), "Tarih geçersiz");
-  if (c.tip) yok(TIPLER.includes(c.tip), "Bilinmeyen içerik türü");
-  if (c.rol) yok(["onay", "izle"].includes(c.rol), "Bilinmeyen rol");
+  if (c.ay) yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.ay), AY_YOK);
+  for (const k of ["tarih", "bitis"]) if (c[k]) yok(/^\d{4}-\d{2}-\d{2}$/.test(c[k]) && !isNaN(Date.parse(c[k])) && (/* @__PURE__ */ new Date(c[k] + "T00:00:00Z")).toISOString().startsWith(c[k]), "Böyle bir tarih yok. Tarihi kontrol edin.");
+  if (c.tip) yok(TIPLER.includes(c.tip), TAZELE);
+  if (c.rol) yok(["onay", "izle"].includes(c.rol), TAZELE);
   return c;
 }
 var guncelSurum = (teslimler, icerikId) => teslimler.reduce((m, t) => t.icerik === icerikId && (t.surum || 1) > m ? t.surum || 1 : m, 0);
@@ -865,7 +902,7 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   const markaDenetle = async (id) => {
     yok(ekip || kim2.marka === id, "Bu markaya erişiminiz yok", 403);
     const m = await depo3.al("marka", id);
-    yok(m, "Marka bulunamadı", 404);
+    yok(m, "Marka bulunamadı; silinmiş olabilir.", 404);
     return m;
   };
   for (const u of ek.uzantilar || []) {
@@ -884,14 +921,14 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   }
   if (yontem === "POST" && p[0] === "icerik" && p[2] === "olay") {
     const i = await depo3.al("icerik", p[1]);
-    yok(i, "İçerik bulunamadı", 404);
+    yok(i, ICERIK_YOK, 404);
     await markaDenetle(i.marka);
-    yok(ekip || i.durum !== "taslak", "İçerik bulunamadı", 404);
+    yok(ekip || i.durum !== "taslak", ICERIK_YOK, 404);
     const { tur: tur2 } = govde, metin = String(govde.metin || "").trim().slice(0, 4e3);
     const teslimler = await depo3.liste("teslim", { marka: i.marka }), surum = guncelSurum(teslimler, i.id);
     if (tur2 === "yorum") {
-      yok(kim2.rol !== "izle", "Bu link yalnız görüntüleme içindir", 403);
-      yok(metin, "Not boş olamaz");
+      yok(kim2.rol !== "izle", IZLEYEN, 403);
+      yok(metin, "Önce notunuzu yazın");
       let nokta;
       if (govde.nokta) {
         const n = govde.nokta, sayi2 = (x) => typeof x === "number" && x >= 0 && x <= 100;
@@ -901,15 +938,15 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur: tur2, metin, surum, ic: ekip && !!govde.ic, ...nokta ? { nokta } : {} }), icerik: sun2(i) };
     }
     if (tur2 === "cozuldu" && ekip) return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur: tur2, metin: "", surum, ic: true }), icerik: i };
-    yok(["onay", "revizyon", "geriAl"].includes(tur2), "Bilinmeyen işlem");
-    yok(kim2.rol !== "izle", "Bu link yalnız görüntüleme içindir", 403);
+    yok(["onay", "revizyon", "geriAl"].includes(tur2), TAZELE);
+    yok(kim2.rol !== "izle", IZLEYEN, 403);
     if (tur2 === "geriAl") {
       const son = (await depo3.liste("olay", { marka: i.marka })).filter((o2) => o2.icerik === i.id && ["onay", "revizyon"].includes(o2.tur) && o2.zaman === i.karar).pop();
       yok(son && son.kim === kim2.ad && (son.bag || null) === (kim2.baglanti || null) && son.rol === (ekip ? "ekip" : "musteri") && i.guncel === i.karar && Date.parse(simdi2) - Date.parse(i.karar) < 9e5, "Bu karar artık geri alınamıyor. Not yazarak bize iletebilirsiniz.", 409);
       const yeni2 = await icerikYaz(i, { ...i, durum: i.oncekiDurum || "onayda", karar: i.oncekiKarar || null, oncekiDurum: null, oncekiKarar: null, guncel: simdi2, revizyonSayisi: Math.max(0, (i.revizyonSayisi || 0) - (son.tur === "revizyon" ? 1 : 0)) });
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur: tur2, metin: "", surum }), icerik: sun2(yeni2) };
     }
-    yok(["onayda", "onayli", "revizyon"].includes(i.durum), "Bu içerik karar beklemiyor", 409);
+    yok(["onayda", "onayli", "revizyon"].includes(i.durum), "Bu içerik şu an karar beklemiyor. Sayfayı yenileyip son hâline bakın.", 409);
     if (tur2 === "revizyon") yok(metin, "Neyin değişmesini istediğinizi kısaca yazın");
     yok(Number(govde.surum || 0) === surum, "Siz bakarken yeni bir sürüm eklendi. Yenisini görüp tekrar karar verin.", 409);
     yok(ekip && !govde.guncel || govde.guncel === i.guncel, "Siz bakarken içerik güncellendi. Son hâlini görüp tekrar karar verin.", 409);
@@ -923,8 +960,8 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   if (yontem === "PUT" && p[0] === "donem" && p[1]) {
     const [marka, ay] = [p[1], p[2]];
     await markaDenetle(marka);
-    yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ""), "Ay geçersiz");
-    yok(kim2.rol !== "izle", "Bu link yalnız görüntüleme içindir", 403);
+    yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ""), AY_YOK);
+    yok(kim2.rol !== "izle", IZLEYEN, 403);
     const id = marka + ":" + ay, e = await depo3.al("donem", id) || { id, marka, ay }, y = { ...e };
     if ("brief" in govde) {
       y.brief = String(govde.brief || "").slice(0, 6e3);
@@ -935,20 +972,20 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
     if (ekip && "odak" in govde) y.odak = String(govde.odak || "").slice(0, 1e3);
     if (ekip && "klasor" in govde) {
       const u = govde.klasor ? guvenliUrl(govde.klasor) : null;
-      yok(!govde.klasor || u, "Geçerli bir bağlantı yapıştırın (https://…)");
+      yok(!govde.klasor || u, LINK_YOK);
       y.klasor = u ? u.href : null;
     }
     return depo3.yaz("donem", y);
   }
   if (yontem === "POST" && p[0] === "teslim" && p[2] === "kirik") {
     const t = await depo3.al("teslim", p[1]);
-    yok(t, "Teslim bulunamadı", 404);
+    yok(t, "Dosya bulunamadı; silinmiş olabilir.", 404);
     await markaDenetle(t.marka);
-    if (t.icerik && !ekip) yok((await depo3.al("icerik", t.icerik))?.durum !== "taslak", "Teslim bulunamadı", 404);
+    if (t.icerik && !ekip) yok((await depo3.al("icerik", t.icerik))?.durum !== "taslak", "Dosya bulunamadı; silinmiş olabilir.", 404);
     await depo3.yaz("teslim", { ...t, kirik: simdi2 });
     return { tamam: true };
   }
-  yok(ekip, "Bulunamadı", 404);
+  yok(ekip, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.", 404);
   if (yontem === "GET" && p[0] === "markalar") {
     const gecenAy = new Date(Date.UTC(+bugun2.slice(0, 4), +bugun2.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
     const [markalar, ...t] = await Promise.all([depo3.liste("marka"), ...TOPLULUK.map((x) => depo3.liste(x))]);
@@ -964,19 +1001,19 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   if (yontem === "GET" && p[0] === "yedek") return { surum: 1, zaman: simdi2, kayitlar: Object.fromEntries(await Promise.all(["marka", ...TOPLULUK, "raporveri"].map(async (t) => [t, await depo3.liste(t)]))) };
   if (yontem === "POST" && p[0] === "erisim") {
     const c = baglantiCoz(govde.url);
-    yok(c, "Geçerli bir bağlantı yapıştırın (https://…)");
+    yok(c, LINK_YOK);
     return ek.erisimDene ? ek.erisimDene(c) : { erisim: "bilinmiyor" };
   }
   if (yontem === "POST" && p[0] === "marka" && !p[1]) {
     const v = temizle("marka", govde);
-    yok(v.ad, "Marka adı gerekli");
+    yok(v.ad, "Marka adını yazın");
     const m = await depo3.yaz("marka", { id: kimlik(), revizyonHakki: 2, ...v, olusturma: simdi2 });
     await depo3.yaz("baglanti", { id: kimlik(), marka: m.id, ad: v.kisi || "Onaylayan", rol: "onay", anahtar: kimlik(24), olusturma: simdi2 });
     return m;
   }
   if (yontem === "PUT" && p[0] === "marka" && p[1]) {
     const m = await markaDenetle(p[1]), v = temizle("marka", govde);
-    yok(!("ad" in v) || v.ad, "Marka adı gerekli");
+    yok(!("ad" in v) || v.ad, "Marka adını yazın");
     return depo3.yaz("marka", { ...m, ...v });
   }
   if (yontem === "DELETE" && p[0] === "marka" && p[1]) {
@@ -997,10 +1034,10 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
     await markaDenetle(p[1]);
     const s = [], t = [];
     const satirlar = [].concat(govde.satirlar || []);
-    yok(satirlar.length && satirlar.length <= 100, "1–100 satır ekleyebilirsiniz");
+    yok(satirlar.length && satirlar.length <= 100, "Bir seferde 1 ile 100 arasında satır ekleyebilirsiniz");
     const hazir = satirlar.map((x, n) => ({ v: temizle("icerik", { ...x, ...x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}, sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((url, k) => temizle("teslim", { url, sira: k })) }));
     for (const { v, l } of hazir) {
-      yok(v.ay, "Ay gerekli");
+      yok(v.ay, "Ayı seçin");
       const i = { id: kimlik(), marka: p[1], tip: "post", ...v, durum: "taslak", olusturma: simdi2, guncel: simdi2 };
       s.push(i);
       for (const k of l) t.push({ id: kimlik(), marka: p[1], ...k, icerik: i.id, surum: 1, olusturma: simdi2 });
@@ -1010,9 +1047,9 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   }
   if (yontem === "POST" && p[0] === "icerik" && p[2] === "durum") {
     const i = await depo3.al("icerik", p[1]);
-    yok(i, "İçerik bulunamadı", 404);
-    yok(DURUMLAR.includes(govde.durum), "Bilinmeyen durum");
-    yok(govde.durum !== "onayli", 'Onay, "Onayı kaydet" ile kimin verdiği yazılarak işlenir');
+    yok(i, ICERIK_YOK, 404);
+    yok(DURUMLAR.includes(govde.durum), TAZELE);
+    yok(govde.durum !== "onayli", "Müşterinin onayını “Dışarıdan gelen kararı kaydet” ile, kimin verdiğini yazarak kaydedin");
     if (govde.durum === i.durum) return i;
     yok(govde.rv === void 0 || (govde.rv || 0) === (i.rv || 0), "Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.", 409);
     const y = await icerikYaz(i, { ...i, durum: govde.durum, guncel: simdi2, ...govde.durum === "onayda" ? { gonderim: simdi2 } : {} });
@@ -1026,22 +1063,22 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
       const v = temizle(tur, govde);
       let yeni = { id: kimlik(), marka: govde.marka, ...v, olusturma: simdi2 };
       if (tur === "icerik") {
-        yok(v.ay, "Ay gerekli");
-        yok(v.baslik, "Başlık gerekli");
+        yok(v.ay, "Ayı seçin");
+        yok(v.baslik, "Başlığı yazın");
         yeni = { tip: "post", ...yeni, durum: "taslak", guncel: simdi2 };
       }
-      if (tur === "etkinlik") yok(v.ad && (v.tarih || v.belirsiz), 'Ad ve tarih (ya da "tahmini zaman") gerekli');
+      if (tur === "etkinlik") yok(v.ad && (v.tarih || v.belirsiz), "Adını ve tarihini yazın. Tarih belli değilse yaklaşık zamanı yazın.");
       if (tur === "baglanti") {
-        yok(v.ad, "Kişi adı gerekli");
+        yok(v.ad, "Kişinin adını yazın");
         yeni = { rol: "onay", ...yeni, anahtar: kimlik(24) };
       }
       if (tur === "teslim") {
         const L = [].concat(govde.linkler || []).slice(0, 20).map((u) => temizle("teslim", { url: u }).url);
         if (L.length) yeni.url = L[0];
-        yok(yeni.url, "Bağlantı gerekli");
+        yok(yeni.url, "Linki yapıştırın");
         if (v.icerik) {
           const i = await depo3.al("icerik", v.icerik);
-          yok(i && i.marka === govde.marka, "İçerik bulunamadı", 404);
+          yok(i && i.marka === govde.marka, ICERIK_YOK, 404);
           const T = await depo3.liste("teslim", { marka: i.marka }), mevcut = guncelSurum(T, i.id);
           yeni.surum = govde.yeniSurum ? mevcut + 1 : Math.max(mevcut, 1);
           const bas2 = T.filter((x) => x.icerik === i.id && (x.surum || 1) === yeni.surum).length;
@@ -1056,10 +1093,10 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
       return depo3.yaz(tur, yeni);
     }
     const e = p[1] && await depo3.al(tur, p[1]);
-    yok(e, "Kayıt bulunamadı", 404);
+    yok(e, "Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
     if (yontem === "POST" && tur === "teslim" && p[2] === "denetle") {
       const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: "bilinmiyor" }, son = await depo3.al(tur, e.id);
-      yok(son, "Kayıt bulunamadı", 404);
+      yok(son, "Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
       if (son.url !== e.url) return son;
       return depo3.yaz(tur, { ...son, erisim, ...onKapak ? { onKapak } : {}, ...oran ? { oran } : {}, ...erisim === "acik" ? { kirik: null } : {} });
     }
@@ -1069,7 +1106,7 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
         delete v.icerik;
         delete v.surum;
         if ("url" in v) {
-          yok(v.url, "Bağlantı gerekli");
+          yok(v.url, "Linki yapıştırın");
           v.kirik = null;
           if (v.url !== e.url) {
             v.onKapak = null;
@@ -1079,8 +1116,8 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
       }
       if (tur === "icerik") {
         yok(govde.rv === void 0 || (govde.rv || 0) === (e.rv || 0), "Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.", 409);
-        yok(!("baslik" in v) || v.baslik, "Başlık gerekli");
-        yok(!("ay" in v) || v.ay, "Ay gerekli");
+        yok(!("baslik" in v) || v.baslik, "Başlığı yazın");
+        yok(!("ay" in v) || v.ay, "Ayı seçin");
         const metinDegisti = ["metin", "metin2"].some((k) => k in v && (v[k] || "") !== (e[k] || ""));
         if (v.tarih && !("ay" in v) && (!e.tarih || e.tarih.slice(0, 7) === e.ay)) v.ay = v.tarih.slice(0, 7);
         const gorunur = Object.keys(v).some((k) => !["icNot", "sorumlu", "sira"].includes(k) && JSON.stringify(v[k] ?? null) !== JSON.stringify(e[k] ?? null));
@@ -1115,7 +1152,7 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
       return { tamam: true };
     }
   }
-  throw new Hata(404, "Bulunamadı");
+  throw new Hata(404, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.");
 }
 async function icerikDegisti(icerikYaz, olayYaz, i, simdi2, surum) {
   const y = { ...i, guncel: simdi2 };
@@ -1174,7 +1211,7 @@ var levhalar = (s, l, yok3, ekran) => l.length ? html`<div class="levhalar">${l.
 function haftaMetni(s) {
   const son = new Date(Date.parse(s.bugun) + 6 * 864e5).toISOString().slice(0, 10), l = sirala(s.icerikler.filter((i) => i.tarih >= s.bugun && i.tarih <= son)), b = bekleyenler(s);
   const satirla = (i) => `• ${kisaTarih(i.tarih)} ${GUNLER[haftaGunu(i.tarih)]}${i.saat ? " " + i.saat : ""}: ${i.baslik}`, y = l.filter((i) => i.durum === "onayli");
-  return [y.length ? "Bu hafta yayında:\n" + y.map(satirla).join("\n") : "Bu hafta için onaylı yayın yok.", b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):
+  return [y.length ? "Bu hafta yayımlanacaklar:\n" + y.map(satirla).join("\n") : "Bu hafta için onaylı yayın yok.", b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):
 ` + b.map((i) => i.tarih ? satirla(i) : `• ${i.baslik}`).join("\n") : "Sizi bekleyen karar yok."].join("\n\n");
 }
 function yenilikler(s) {
@@ -1201,14 +1238,14 @@ function simdi(s) {
   if (dosya.length) B.push(bolum(++no2, "Son eklenen dosyalar", dosya.map((t) => dosyaSatiri(t)), kisaTarih(dosya[0].olusturma)));
   if (!izle2 || d2?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d2), d2?.brief ? "yazıldı" : "yazılmadı"));
   const bas2 = b.length ? izle2 ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
-  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
+  const alt = b.length ? (!ilk.tarih ? "" : ilk.tarih < s.bugun ? `İlk içeriğin yayın tarihi geçti: ${tarih(ilk.tarih)}.` : `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.`) + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika sürer.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
   return iki(panel(bas2, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle2 ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
 }
 var briefKutusu = (s, ay, d2) => html`<div class="brief">${d2?.brief ? html`<p class="oku">${d2.brief}</p><small class="soluk">${d2.briefKim}, ${saat(d2.briefZaman)}</small>` : html`<p class="soluk">${s.ekip ? "Müşteri henüz öncelik yazmadı." : "Lansman, fuar, ürün, duyuru… Bir iki cümle yeter; planı buna göre kurarız."}</p>`}
   ${s.ben.rol !== "izle" ? html`<button class="dugme" data-is="brief" data-ay="${ay}">${d2?.brief ? "Düzenle" : "Yaz"}</button>` : ""}</div>`;
 function karar(s, id) {
   const sira = bekleyenler(s), i = id ? s.icerikler.find((x) => x.id === id) : sira[0];
-  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ""}</p><a class="dugme ana iri" href="${sira.length ? git(s, "karar", sira[0].id) : git(s, "simdi")}">${sira.length ? "Bekleyenlere bak" : "Şimdi’ye dön"}</a></div></div>`;
+  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ""}</p><a class="dugme ana iri" href="${sira.length ? git(s, "karar", sira[0].id) : git(s, "simdi")}">${sira.length ? "Bekleyenlere bak" : "Şimdi ekranına dön"}</a></div></div>`;
   if (!i) return html`<div class="karsila sakin"><div><p class="buyuk">Hepsi tamam</p><p>Bekleyen karar kalmadı. Teşekkürler.</p><a class="dugme ana iri" href="${git(s, "icerik")}">Ayın tamamını gör</a></div></div>`;
   return detay(s, i, sira);
 }
@@ -1270,7 +1307,7 @@ function icerik(s) {
   const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${l.length || !d2.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}${d2.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d2)], "")}</div>` : ""}`;
   return iki(panel("İçerik", l.length ? `${l.length} içerik` : "", arac, B), sag, izgara || tablo ? "izgarada" : "");
 }
-var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
+var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Tekrar dene</button>`;
 var kayitsiz = (c) => c === void 0 ? KAYITSIZ : html`Başkası bunu “${String(c || "boş").slice(0, 80)}” yaptı. <button class="yazi" data-is="hucreDene">Benimkini yaz</button> <button class="yazi" data-is="hucreBirak">Onunkini al</button>`;
 var ayTablosu = (s, l) => l.length ? html`<p class="levha-ad"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span></p><div class="ay-tablo">${l.map((i) => {
   const y = s.hucre?.[i.id] || {}, h = (k, tip, ad2) => html`<input type="${tip}" data-hucre="${k}" value="${y[k] ?? i[k] ?? ""}" aria-label="${ad2}: ${i.baslik}">`;
@@ -1358,7 +1395,7 @@ function pano(s) {
   if (rev.length) B.push(bolum(++no2, "Revizyon istenenler", kirp(rev.map(mesajli)), `${rev.length} içerik`));
   if (brf.length) B.push(bolum(++no2, "Yeni müşteri öncelikleri", brf.map((x) => satir({ git: yol(x.m, "icerik", x.ay), ic: html`<span class="yazi-kol"><b>${x.m.ad}: ${ayAdi(x.ay)}</b><small>${x.kim}</small><span class="alinti">${x.metin}</span></span>`, deger: "" })), "son 7 gün"));
   if (M.length) B.push(bolum(++no2, "Takip", is.length ? kirp(is.map((x) => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${x.t}</b><small>${x.m.ad}</small></span></span><span class="deger">${x.hatirlat ? html`<button class="dugme" data-is="hatirlat" data-id="${x.m.id}">Hatırlat</button>` : html`<a class="dugme" href="${x.g}">Aç</a>`}</span></div>`), 8) : html`<p class="soluk">Bekleyen iş yok.</p>`, is.length ? `${is.length} iş` : ""));
-  if (A.length) B.push(bolum(++no2, "Arşiv", A.map((m) => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Geri al</button>` })), `${A.length} marka`));
+  if (A.length) B.push(bolum(++no2, "Arşiv", A.map((m) => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Arşivden çıkar</button>` })), `${A.length} marka`));
   if (!M.length) B.push(bos("Buradan başlayın.", "Marka ekleyin, ayın içeriklerini liste olarak yapıştırın, onaya gönderin. Her gün yapılacaklar bu sütunda toplanır.", html`<button class="dugme ana" data-is="markaEkle">+ İlk markayı ekle</button>`));
   const sira = topla2("siradakiler").sort((a, c) => (a.tarih + (a.saat || "")).localeCompare(c.tarih + (c.saat || ""))).slice(0, 12);
   const yakinlar = sira.length ? html`<p class="levha-ad"><b>Sıradaki yayınlar</b><span>ilki ${yakin(sira[0].tarih, b)}</span></p><div class="levhalar">${sira.map((x) => html`<a class="levha" href="${yol(x.m, "icerik", x.id)}"><span class="levha-ad"><b>${x.baslik}</b><span>${kisaTarih(x.tarih)}</span></span><span class="levha-g">${kucuk(x.kapak)}</span><span class="levha-alt">${durumEt(x.durum)}<span>${x.m.ad}</span></span></a>`)}</div>` : html`<p class="levha-ad"><b>Sıradaki yayınlar</b></p><p class="soluk">Tarihi yaklaşan içerik yok. Plan ekledikçe görselleri burada sıralanır.</p>`;
@@ -1395,10 +1432,10 @@ function ekipSimdi(s) {
 
 // src/rapor/sema.js
 var HESAP = {
-  erisim: { ad: "Erişim", ipucu: "Ay içinde sizi gören tekil hesap", tekil: true },
+  erisim: { ad: "Erişim", ipucu: "Ay içinde sizi gören hesap sayısı", tekil: true },
   goruntulenme: { ad: "Görüntülenme", ipucu: "İçeriklerin toplam görülme sayısı" },
   etkilesim: { ad: "Etkileşim", ipucu: "Beğeni, yorum, kaydetme ve paylaşım toplamı" },
-  etkilesen: { ad: "Etkileşen hesap", ipucu: "Etkileşim veren tekil hesap", tekil: true },
+  etkilesen: { ad: "Etkileşen hesap", ipucu: "İçeriklerinizle etkileşen hesap sayısı", tekil: true },
   begeni: { ad: "Beğeni" },
   yorum: { ad: "Yorum" },
   kaydetme: { ad: "Kaydetme" },
@@ -1499,6 +1536,11 @@ var yuzdesi = (o) => {
   const y = yuzde(o), n = y.match(/(\d)(0?)$/), on = n[2] && n[1] !== "0";
   return y + "’" + (/^%100$/.test(y) ? "ü" : on ? { 1: "u", 2: "si", 3: "u", 4: "ı", 5: "si", 6: "ı", 7: "i", 8: "i", 9: "ı" }[n[1]] : { 0: "ı", 1: "i", 2: "si", 3: "ü", 4: "ü", 5: "i", 6: "sı", 7: "si", 8: "i", 9: "u" }[y.at(-1)]);
 };
+var yuzdesine = (o) => {
+  const y = yuzdesi(o);
+  return y + (/[ıu]$/.test(y) ? "na" : "ne");
+};
+var vele = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} ve ${l.at(-1)}`;
 function medyan(l) {
   const d2 = l.filter((x) => x != null).sort((a, b) => a - b), n = d2.length;
   return n ? (d2[n - 1 >> 1] + d2[n >> 1]) / 2 : null;
@@ -1527,6 +1569,7 @@ function hesapDegeri(v, ad2) {
   const I = akis(v), l = I.map((i) => al(i, ad2));
   return I.length && l.every((x) => x != null) ? { d: l.reduce((a, b) => a + b, 0), k: "icerik", n: I.length } : null;
 }
+var GELDI = { meta: "Instagram’dan", csv: "CSV dosyasından", elle: "elle girişten" };
 var YENI_SAYIM = "2026-12-14";
 function kiyas(a, b, ad2) {
   if (!a || !b) return { o: null };
@@ -1584,7 +1627,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   const secili = [.../* @__PURE__ */ new Set([...ayar.one || [], ...VARSAYILAN])].map((ad2) => ({ ad: ad2, v: hesapDegeri(veri, ad2) })).filter((x) => x.v).slice(0, 4);
   const sayilar = secili.map(({ ad: ad2, v }) => {
     const o = hesapDegeri(onceki, ad2), k = kismi ? { o: null } : kiyas(v, o, ad2);
-    if (o && v.k !== o.k && k.o != null) uyarilar.push(`${metrikAdi(ad2)} bu ay ${v.k}, geçen ay ${o.k} kaynağından. Tanımlar aynıysa kıyas geçerlidir.`);
+    if (o && v.k !== o.k && k.o != null) uyarilar.push(`${metrikAdi(ad2)} bu ay ${GELDI[v.k]}, geçen ay ${GELDI[o.k]} alındı. İkisi aynı şeyi sayıyorsa kıyas geçerlidir.`);
     return { ad: ad2, etiket: metrikAdi(ad2), d: v.d, k: v.k, z: v.z || null, onceki: kismi ? null : o?.d ?? null, degisim: k.o, ort3: kismi ? null : ucAyOrt(V, ay, ad2, v), not: k.neden || v.not || (v.k === "icerik" ? ad2 === "medErisim" ? `${v.n} içerik üzerinden` : `${v.n} içeriğin toplamı` : null) };
   });
   let one = null;
@@ -1619,7 +1662,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
       ozet.push(c("ozet.ana", metin + ".", D2));
     }
     const hd = Number(ayar.hedefSayi);
-    if (ad2 === ayar.hedef && hd > 0 && !kismi) ozet.push(c("ozet.hedef", v.d >= hd ? `Aylık ${a} hedefine ulaşıldı.` : `Aylık ${a} hedefinin ${yuzde(Math.min(0.99, v.d / hd))} kadarına ulaşıldı.`, `Hedef ${sayi(hd)}, gerçekleşen ${sayi(v.d)}`));
+    if (ad2 === ayar.hedef && hd > 0 && !kismi) ozet.push(c("ozet.hedef", v.d >= hd ? `Aylık ${a} hedefine ulaşıldı.` : `Aylık ${a} hedefinin ${yuzdesine(Math.min(0.99, v.d / hd))} ulaşıldı.`, `Hedef ${sayi(hd)}, gerçekleşen ${sayi(v.d)}`));
     const o3 = kismi || k.o == null ? null : ucAyOrt(V, ay, ad2, v), f3 = degisim(v.d, o3);
     if (f3 != null) ozet.push(c("ozet.ort", `${metrikAdi(ad2)} önceki üç ayın ortalaması${Math.abs(f3) < 0.03 ? "yla aynı seviyede" : `ndan ${yuzde(Math.abs(f3))} ${f3 > 0 ? "yüksek" : "düşük"}`}.`, `Ortalama ${sayi(o3)}, bu ay ${sayi(v.d)}`));
     const me = hesapDegeri(veri, "medErisim"), me0 = hesapDegeri(onceki, "medErisim"), mk = kismi ? null : kiyas(me, me0, "medErisim").o, gA = ayEkle(ay, -1);
@@ -1662,7 +1705,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
       yon = y;
       sn++;
     }
-    if (sn >= 2 && !C2.some((x) => x.id === "egilim.uc" && (/arttı/.test(x.metin) ? yon > 0 : yon < 0))) C2.push(c("egilim.seri", `${metrikAdi(egAd)} ${sn === 2 ? "iki" : sn} aydır art arda ${yon > 0 ? "artıyor" : "azalıyor"}.`, tam.slice(-Math.min(4, sn + 1)).map((x, n) => `${n ? AYLAR2[no(x.ay)].toLocaleLowerCase("tr") : AYLAR2[no(x.ay)]} ${sayi(x.d)}`).join(", ")));
+    if (sn >= 2 && !C2.some((x) => x.id === "egilim.uc" && (/arttı/.test(x.metin) ? yon > 0 : yon < 0))) C2.push(c("egilim.seri", `${metrikAdi(egAd)} ${{ 2: "iki", 3: "üç", 4: "dört" }[sn] || sn} aydır art arda ${yon > 0 ? "artıyor" : "azalıyor"}.`, tam.slice(-Math.min(4, sn + 1)).map((x, n) => `${n ? AYLAR2[no(x.ay)].toLocaleLowerCase("tr") : AYLAR2[no(x.ay)]} ${sayi(x.d)}`).join(", ")));
     const soylendi = C2.length && ust.ay === ay && /en yüksek değerine/.test(ozet[0]?.metin);
     const duz = ust.d - Math.min(...kap.map((x) => x.d)) < ust.d * 0.03;
     if (kap.length > 1 && !soylendi) C2.push(duz ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
@@ -1676,7 +1719,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     const Y = R.filter((r) => !r.az && r.medyan != null).sort((a, b) => b.medyan - a.medyan), az = R.filter((r) => r.az && r.n), C2 = [];
     if (Y.length >= 2) {
       const [a, b] = Y, ustte = az.filter((r) => r.medyan > a.medyan).sort((x, y) => y.medyan - x.medyan)[0], gizliUst = !!ustte;
-      const disi = az.filter((r) => r !== ustte), D = disi.length ? `${disi.map((r) => r.ad).join(" ve ")} üçten az içerik olduğu için kıyasa girmedi.` : "";
+      const disi = az.filter((r) => r !== ustte), D = disi.length ? `Üçten az içeriği olduğu için kıyasa girmeyen: ${vele(disi.map((r) => on === "format" ? r.ad : `“${r.ad}”`))}.` : "";
       C2.push(a.medyan >= b.medyan * 1.15 ? c(on + ".olcu", gizliUst ? `${bas(ekli(a)[0])} ${SI[olcu]} ${ekli(b)[1]} yüksek.` : `İçerik başına en çok ${YI[olcu]} ${cogul(a)}${on === "format" ? "" : " içerikleri"} aldı: ${sayi(a.medyan)}.`, D) : c(on + ".olcu", `${bas(cogul(a))} ile ${cogul(b)} arasında içerik başına ${olcuAd} farkı belirgin değil.`, D));
       if (gizliUst) {
         const e = ustte;
@@ -1701,7 +1744,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     if (x) oneriler.push([2, c("oneri.format", `${BICIM[x.tip]} sayısını artıralım: bu ay ${x.n}, gelecek ay ${x.n + 1}.`, kpOnde ? `Kaydetme ve paylaşma oranı en yüksek tür: ${yuzde(kpOnde.kp)}` : `İçerik başına ${olcuAd}: ${sayi(x.medyan)}`), { kur: { tur: "tip", hedef: { [x.tip]: x.n + 1 } }, plan: [{ baslik: BICIM[x.tip] + ", konu seçilecek", tip: x.tip }] }]);
   }
   const istenen = ayar.sutunlar?.length ? new Set(ayar.sutunlar) : null, P2 = M.filter((i) => i.hub?.sutun && (!istenen || istenen.has(i.hub.sutun)));
-  if (M.length && hub.length && E.size < M.length) uyarilar.push(`${M.length} gönderiden ${M.length - E.size} tanesinin takvimdeki karşılığı bulunamadı: ${M.filter((i) => !i.hub).slice(0, 3).map((i) => `“${baslik(i)}”`).join(", ")}${M.length - E.size > 3 ? " ve diğerleri" : ""}. İçerik sütunları slaydına girmezler; eklemek için içeriğe gönderi linkini yazın.`);
+  if (M.length && hub.length && E.size < M.length) uyarilar.push(`${M.length} gönderiden ${M.length - E.size} tanesinin takvimdeki karşılığı bulunamadı: ${M.filter((i) => !i.hub).slice(0, 3).map((i) => `“${baslik(i)}”`).join(", ")}${M.length - E.size > 3 ? " ve diğerleri" : ""}. Bunlar “İçerik sütunları” slaydına girmez; eklemek için takvimdeki içeriğe gönderi linkini yazın.`);
   if (P2.length >= 3) {
     const h = Object.fromEntries((marka.sutunlar || []).map((x) => [x.ad, x.hedef])), R = [...grupla(P2, (i) => i.hub.sutun)].map(([ad2, l]) => satirYap(ad2, l, { pay: l.length / P2.length, hedef: h[ad2] ? h[ad2] / 100 : null }));
     if (P2.length >= 6) {
@@ -1725,7 +1768,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     }, y = p(kt.yas || []), s = [...kt.sehir || []].sort((a, b) => b.d - a.d).slice(0, 5).map((x) => ({ ...x, ad: SEHIR[x.ad] || x.ad })), C2 = [];
     if (y.length) {
       const b = [...y].sort((a, x) => x.pay - a.pay)[0];
-      C2.push(c("kitle.yas", `Takipçilerin ${yuzdesi(b.pay)} ${b.ad.replace("-", "⁠-⁠")} yaşında.`, "Yaşı bilinen takipçiler içinde en kalabalık grup"));
+      C2.push(c("kitle.yas", `Takipçilerin ${yuzdesi(b.pay)} ${/\+$/.test(b.ad) ? parseInt(b.ad) + " yaş ve üzerinde" : b.ad.replace("-", "⁠-⁠") + " yaşında"}.`, "Yaşı bilinen takipçiler içinde en kalabalık grup"));
     }
     if (s.length) C2.push(c("kitle.sehir", `En kalabalık şehir ${s[0].ad}.`, `${sayi(s[0].d)} takipçi`));
     const ok = onceki?.kitle, enust = (l) => [...l || []].sort((a, b) => b.d - a.d)[0]?.ad, ayni = ok && enust(ok.yas) === enust(kt.yas) && enust(ok.sehir) === enust(kt.sehir);
@@ -1783,8 +1826,8 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   if (uc.length >= 12) for (const [f, ad2] of [[(i) => [0, 6].includes(new Date(i.tarih).getUTCDay()) ? "Hafta sonu" : "Hafta içi", "gün"], [(i) => !i.saat ? null : i.saat < "12:00" ? "Öğleden önce" : i.saat < "17:00" ? "Öğleden sonra" : "Akşam", "saat"]]) {
     const G = [...grupla(uc, f)].filter(([, l]) => l.length >= 4).map(([k, l]) => ({ k, n: l.length, m: medyan(l.map((i) => al(i, olcu))) })).sort((a, b) => b.m - a.m);
     if (G.length >= 2 && G[0].m >= G[1].m * 1.25) {
-      gunC.push(c("gun." + ad2, `${G[0].k} yayımlanan içeriklerde ${olcuAd} daha yüksek.`, G.map((g2, n) => `${n ? g2.k.toLocaleLowerCase("tr") : g2.k} ${sayi(g2.m)} (${g2.n} içerik)`).join(", ") + ". Son üç ay; gözlemdir, neden göstermez."));
-      oneriler.push([4, c("oneri.zaman", `${G[0].k} yayınlarını gelecek ay da deneyip farkı izleyelim.`, `Son üç ayın tipik içeriği: ${G[0].k.toLocaleLowerCase("tr")} ${sayi(G[0].m)}, ${G[1].k.toLocaleLowerCase("tr")} ${sayi(G[1].m)} ${olcuAd}`)]);
+      gunC.push(c("gun." + ad2, `${G[0].k} yayımlanan içeriklerde ${olcuAd} daha yüksek.`, G.map((g2, n) => `${n ? g2.k.toLocaleLowerCase("tr") : g2.k} ${sayi(g2.m)} (${g2.n} içerik)`).join(", ") + ". Son üç ayın gözlemi; nedenini göstermez."));
+      oneriler.push([4, c("oneri.zaman", `Gelecek ay da ${G[0].k.toLocaleLowerCase("tr")} yayın yapıp farkı izleyelim.`, `Son üç ayın tipik içeriği: ${G[0].k.toLocaleLowerCase("tr")} ${sayi(G[0].m)}, ${G[1].k.toLocaleLowerCase("tr")} ${sayi(G[1].m)} ${olcuAd}`)]);
       break;
     }
   }
@@ -1808,7 +1851,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     if (sifir) C2.push(c("kapsam.toplam", `${DA[no(ay)]} ${kismi ? "şimdiye kadar " : ""}içerik yayımlanmadı.`, h ? `Planda ${h} içerik vardı. ${D}` : D));
     else if (!h) C2.push(c("kapsam.toplam", `${DA[no(ay)]} ${kismi ? "şimdiye kadar " : ""}${y} içerik yayımlandı.`, D));
     else if (kismi) C2.push(c("kapsam.toplam", `${h} içerik planlandı, şimdiye kadar ${y} içerik yayımlandı.`, D));
-    else if (!eks.length) C2.push(c("kapsam.toplam", `Planlanan ${h} içeriğin tamamı yayımlandı${y > h ? `, ${y - h} içerik de eklendi` : ""}.`, D));
+    else if (!eks.length) C2.push(c("kapsam.toplam", `${h === 1 ? "Planlanan içerik" : `Planlanan ${h} içeriğin tamamı`} yayımlandı${y > h ? `, ${y - h} içerik de eklendi` : ""}.`, D));
     else {
       C2.push(c("kapsam.toplam", y === h ? `Planlanan sayı tutuldu: ${h} içerik. Türlerin dağılımı değişti.` : `${h} içerik planlandı, ${y} içerik yayımlandı.`, D));
       C2.push(c("kapsam.eksik", `Plana göre ${eksS} eksik${fazS ? `, ${fazS} fazla` : ""}.`));
@@ -1879,7 +1922,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   if (yarim) uyarilar.push(`Instagram verisi ${AYLAR2[no(ay)].toLocaleLowerCase("tr")} ayı bitmeden alınmış; ay eksik. Yayımlamadan önce “Yeniden al” deyin.`);
   else if (!suruyor && veri.cekim && Date.parse(veri.cekim.basla) < kesinlesir(ay)) uyarilar.push("Instagram verisi ayın son günleri kesinleşmeden alınmış. Ayın 3’ünden sonra yeniden alın.");
   if (suruyor) uyarilar.push("Ay henüz bitmedi. Sayılar ay kapanınca yeniden alınmalı.");
-  if (!hesapDegeri(veri, "erisim")) uyarilar.push("Hesap erişimi yok. Erişim tekil olduğu için içeriklerden toplanamaz; elle girebilirsiniz.");
+  if (!hesapDegeri(veri, "erisim")) uyarilar.push("Hesap erişimi yok. Aynı kişi birden çok içeriği görebildiği için gönderilerden toplanamaz; sayıyı elle girebilirsiniz.");
   uyarilar.push(...veri.uyarilar || []);
   const AD3 = ["erisim", "goruntulenme", "etkilesim", "takipci", "begeni", "yorum", "kaydetme", "paylasim"], aylar = [];
   for (let i = 11; i >= 0; i--) {
@@ -2214,7 +2257,7 @@ var oneriYeri = (c) => {
   const P2 = c.plan || [];
   return P2.length ? html`<em><span>${P2.length > 1 ? `${P2.length} içerik` : TIP[P2[0].tip]}</span>${P2[0].tarih ? html` <span>${kisaTarih(P2[0].tarih)}${P2.length > 1 ? " ve sonrası" : ""}</span>` : ""}</em>` : "";
 };
-var DURUMU = { yapildi: "Uygulandı", kismen: "Bir bölümü", bekliyor: "Planda", yapilmadi: "Uygulanmadı" };
+var DURUMU = { yapildi: "Uygulandı", kismen: "Kısmen", bekliyor: "Planda", yapilmadi: "Uygulanmadı" };
 var GOVDE = {
   ozet: (s) => html`<div class="rp-sayilar">${s.sayilar.map((x, n) => html`<div class="${(s.one ? x.ad === s.one : !n) ? "kara" : ""}"><span>${x.etiket}</span><strong>${kisa(x.d)}</strong>${fark(x.degisim, s.ay)}${x.degisim != null && x.onceki != null ? html`<small class="once">${AYLAR[+ayKay(s.ay, -1).slice(5) - 1]}: ${sayi(x.onceki)}</small>` : ""}<small class="acik">${/^[\d.]+ sayısı$/.test(x.not || "") ? x.not.replace(" sayısı", " tarihinde okundu") : html`${ACIK[x.ad] || ""}${x.not ? html`<br>${x.not}` : ""}`}</small></div>`)}</div>${kartlar(s.alt, "satirda")}${s.not ? html`<p class="rp-dip">${s.not}</p>` : ""}`,
   egilim: (s) => html`<div class="rp-grafikler">${s.seriler.map((x) => egri(x, s.seriler.length > 1))}</div>`,
@@ -2324,7 +2367,7 @@ function ekipPaneli(s, r, ay) {
       <div class="araclar">${r ? html`${!yayinda || deg ? html`<button class="dugme ana" data-is="rpYayimla" data-id="${id}">${yayinda ? "Değişikliği yayımla" : "Müşteriye yayımla"}</button>` : ""}${sunDugmeleri(false)}${yayinda ? html`<button class="dugme" data-is="rpKisa" data-id="${id}">Kısa özet</button>` : ""}<button class="dugme" data-is="rpNotlar" data-id="${id}">Konuşma notları</button>` : kay ? html`<button class="dugme ana" data-is="rpUret" data-ay="${ay}">Raporu hazırla</button>` : ""}</div>
       ${r ? html`<small>${yayinda ? `${tarih(r.yayin.yayinTarihi)} tarihinde ${r.yayimlayan || "ekip"} yayımladı, sürüm ${r.yayin.surum}.` : "Müşteri bu raporu siz yayımlayana kadar görmez."}</small>` : ""}</header>
     ${bolum(no2++, "Raporlar", html`${liste(s, r?.id || s.marka.id + ":" + ay, verili)}${s.raporlar.length + verili.length ? "" : html`<p class="soluk">Henüz rapor yok.</p>`}<button class="dugme" data-is="rpYeni">+ Başka ay</button>`, `${s.raporlar.length} rapor`)}
-    ${bolum(no2++, "Veri", !K ? html`<p class="soluk">Kaynak bilgisi alınıyor…</p>` : html`
+    ${bolum(no2++, "Veri", !K ? html`<p class="soluk">Veri bilgisi alınıyor…</p>` : html`
       ${kaynakSatiri("Instagram", bag ? html`@${bag.hesap}${bag.gunluk ? ` · son okuma ${kisaTarih(bag.gunluk)}` : " · bağlı"}` : K.sifreHazir ? "Bağlı değil. Bir kez bağlayın, her ay kendiliğinden gelsin." : "Otomatik alma henüz kurulmadı. Dosya yükleyebilir ya da sayıları elle girebilirsiniz.", bag ? html`<button class="dugme" data-is="rpCek" data-ay="${ay}">${kay?.cekim?.bitti ? "Yeniden al" : "Bu ayı al"}</button>` : K.sifreHazir ? html`<button class="dugme" data-is="rpBagla">Bağla</button>` : "")}
       ${bag?.hata ? html`<p class="uyari">${bag.hata}</p>` : ""}
       ${kaynakSatiri("Meta Business Suite dosyası", "İçerik ya da genel bakış dışa aktarımı (CSV)", html`<button class="dugme" data-is="rpCsv" data-ay="${ay}">Yükle</button>`)}
@@ -2451,7 +2494,7 @@ function sun(s, r) {
   });
   film.addEventListener("scroll", () => {
     if (!dikey()) return;
-    const y = film.scrollTop + film.clientHeight / 2, k = L.findLastIndex((x) => x.offsetTop <= y);
+    const y = film.scrollTop + film.clientHeight / 2, k = L.filter((x) => x.offsetTop <= y).length - 1;
     if (k >= 0 && k !== n) {
       n = k;
       d2.querySelector(".rp-sayac").textContent = `${n + 1} / ${L.length}`;
@@ -2521,8 +2564,8 @@ function csvPenceresi({ s, cagir: cagir2, yenile }, ay, bitti) {
       const I = p.ic?.icerikler || [], A = {};
       for (const i of I) A[i.tarih.slice(0, 7)] = (A[i.tarih.slice(0, 7)] || 0) + 1;
       const sf = p.ic && p.ic.icerikler.length && !I.some((i) => Object.keys(i.m).length);
-      return html`<div class="rp-dosya"><b>${p.ad}</b>${p.ic ? html`<p>${I.length} gönderi okundu${Object.keys(A).length ? ": " + Object.entries(A).sort().map(([a, k]) => `${ayAdi(a)} ${k}`).join(", ") : ""}.</p>${p.ic.atlanan.tarihsiz ? html`<p class="uyari">${p.ic.atlanan.tarihsiz} satırın tarihi okunamadı, alınmayacak.</p>` : ""}${p.ic.atlanan.facebook ? html`<p>${p.ic.atlanan.facebook} Facebook satırı atlandı.</p>` : ""}${p.ic.tarihBelirsiz ? html`<p class="uyari">Tarihler gün/ay ya da ay/gün olabilir; aşağıdaki dağılımı kontrol edin.</p>` : ""}${sf ? html`<p class="uyari">Sayı sütunları tanınmadı. Aşağıdan eşleyin.</p>` : ""}
-        <details ${sf || !I.length || esleme?.[p.ad] ? ham("open") : ""}><summary>Sütun eşlemesi</summary><div class="alanlar">${Object.entries(ALANLAR).map(([k, t]) => html`<div class="alan yarim"><label>${t}<select data-dosya="${p.ad}" data-alan="${k}"><option value="">Dosyada yok</option>${p.ic.basliklar.map((b, m) => b ? html`<option value="${m}" ${p.ic.esleme[k] === m ? ham("selected") : ""}>${b}</option>` : "")}</select></label></div>`)}</div></details>` : ""}
+      return html`<div class="rp-dosya"><b>${p.ad}</b>${p.ic ? html`<p>${I.length} gönderi okundu${Object.keys(A).length ? ": " + Object.entries(A).sort().map(([a, k]) => `${ayAdi(a)} ${k}`).join(", ") : ""}.</p>${p.ic.atlanan.tarihsiz ? html`<p class="uyari">${p.ic.atlanan.tarihsiz} satırın tarihi okunamadı, alınmayacak.</p>` : ""}${p.ic.atlanan.facebook ? html`<p>${p.ic.atlanan.facebook} Facebook satırı atlandı.</p>` : ""}${p.ic.tarihBelirsiz ? html`<p class="uyari">Tarihler gün/ay ya da ay/gün olabilir; aşağıdaki dağılımı kontrol edin.</p>` : ""}${sf ? html`<p class="uyari">Sayı sütunları tanınmadı. Aşağıda hangi sütunun ne olduğunu seçin.</p>` : ""}
+        <details ${sf || !I.length || esleme?.[p.ad] ? ham("open") : ""}><summary>Dosyadaki sütunlar</summary><div class="alanlar">${Object.entries(ALANLAR).map(([k, t]) => html`<div class="alan yarim"><label>${t}<select data-dosya="${p.ad}" data-alan="${k}"><option value="">Dosyada yok</option>${p.ic.basliklar.map((b, m) => b ? html`<option value="${m}" ${p.ic.esleme[k] === m ? ham("selected") : ""}>${b}</option>` : "")}</select></label></div>`)}</div></details>` : ""}
         ${Object.keys(p.g.hesap).length ? html`<p>Hesap değerleri: ${Object.entries(p.g.hesap).map(([k, v]) => `${HESAP[k].ad} ${sayi(v)}`).join(", ")}.</p>` : ""}${p.g.atlanan.length ? html`<p class="soluk">Alınmayan: ${p.g.atlanan.join(", ")}. Günlük erişim toplanamaz; aylık erişimi elle girin.</p>` : ""}${!p.ic && !Object.keys(p.g.hesap).length ? html`<p class="uyari">Bu dosyada ${ayAdi(ay)} için okunabilir veri bulunamadı.</p>` : ""}</div>`;
     })}`.s;
   };
@@ -2623,10 +2666,11 @@ var raporEylem = {
     const { r } = secim(s, s.yol[1]);
     if (r) sun(s, r);
   },
+  // Görseller hazırsa beklenmez: iPhone yazdırmayı dokunuştan hemen sonra ister.
   async rpPdf() {
     const I = [...document.querySelectorAll(".rp-liste img")];
     for (const i of I) i.loading = "eager";
-    await Promise.race([Promise.all(I.map((i) => i.decode().catch(() => {
+    if (I.some((i) => !i.complete)) await Promise.race([Promise.all(I.map((i) => i.decode().catch(() => {
     }))), new Promise((t) => setTimeout(t, 8e3))]);
     print();
   },
@@ -2646,7 +2690,7 @@ var raporEylem = {
     const { s, cagir: cagir2, form: form2 } = o, ay = secim(s, s.yol[1]).ay;
     form2({
       baslik: "Instagram hesabını bağla",
-      not: "Meta uygulamasında bu hesap için üretilen erişim anahtarını yapıştırın. Adımlar docs/RAPOR.md belgesinde. Anahtar şifreli saklanır ve bir daha gösterilmez.",
+      not: "Meta uygulamasında bu hesap için üretilen erişim anahtarını yapıştırın. Adımlar rapor belgesinde (docs/RAPOR.md). Anahtar şifreli saklanır ve bir daha gösterilmez.",
       dugme: "Bağla",
       alanlar: [{ ad: "anahtar", etiket: "Erişim anahtarı", tip: "password", zorunlu: 1 }, { ad: "yine", etiket: "Hesap adı markadakiyle aynı değilse", tip: "secim", secenek: [["", "Bağlama, beni uyar"], ["1", "Yine de bağla"]] }],
       async kaydet(v) {
@@ -2679,7 +2723,7 @@ var raporEylem = {
         b.textContent = y.kalan ? `Alınıyor, ${y.kalan} gönderi kaldı…` : "Alınıyor…";
       }
       await hazirla(o, ay);
-      bildir(y.bitti ? `${ayAdi(ay)} verisi alındı, rapor hazır` : "Verinin bir bölümü alındı; biraz sonra yeniden deneyin", !y.bitti);
+      bildir(y.bitti ? `${ayAdi(ay)} verisi alındı, rapor hazır` : "Verinin bir bölümü alındı; biraz sonra tekrar deneyin", !y.bitti);
     } catch (e) {
       await tazele(o);
       throw e;
@@ -2707,7 +2751,7 @@ var raporEylem = {
             continue;
           }
           hesap2[k] = sayiCoz(v);
-          if (hesap2[k] == null) throw new Error(`${HESAP[k].ad}: “${v}” sayı olarak okunamadı.`);
+          if (hesap2[k] == null) throw new Error(`${HESAP[k].ad}: “${v}” sayı olarak okunamadı. Örneğin 1250 yazın.`);
         }
         if (!Object.keys(hesap2).length) return;
         await o.cagir("POST", "rapor/veri", { marka: o.s.marka.id, ay, k: "elle", hesap: hesap2 });
@@ -2756,7 +2800,7 @@ var raporEylem = {
     o.form({
       baslik: SLAYT[id],
       not: C2.length ? "Boş bıraktığınız cümle gösterilmez. İlk cümle slaydın büyük mesajıdır." : null,
-      alanlar: [...baslikli ? [{ ad: "baslik", etiket: "Başlık", deger: x.baslik, ornek: id === "kapak" ? ayAdi(r.ay) : `${ayAdi(x.ay)} için önerilerimiz` }] : [], ...C2.map((c, n) => ({ ad: "c" + n, etiket: n || baslikli ? `Cümle ${n + 1}` : "Ana mesaj", tip: "metin", satir: 2, deger: c.gizli ? "" : c.metin, ipucu: c.gizli ? `Gizli: ${asil2[c.id]}` : c.yeni ? `Veri değişti; kuralın yeni cümlesi: ${c.yeni}` : c.dayanak })), { ad: "yorum", etiket: "Yorumunuz", tip: "metin", satir: 3, deger: x.yorum, ipucu: "İsteğe bağlı. Slaytta ayrı bir kutuda görünür." }],
+      alanlar: [...baslikli ? [{ ad: "baslik", etiket: "Başlık", deger: x.baslik, ornek: id === "kapak" ? ayAdi(r.ay) : `${ayAdi(x.ay)} için önerilerimiz` }] : [], ...C2.map((c, n) => ({ ad: "c" + n, etiket: n || baslikli ? `Cümle ${n + 1}` : "Ana mesaj", tip: "metin", satir: 2, deger: c.gizli ? "" : c.metin, ipucu: c.gizli ? `Gizli: ${asil2[c.id]}` : c.yeni ? `Veri değişti. Önerilen yeni cümle: ${c.yeni}` : c.dayanak })), { ad: "yorum", etiket: "Yorumunuz", tip: "metin", satir: 3, deger: x.yorum, ipucu: "İsteğe bağlı. Slaytta ayrı bir kutuda görünür." }],
       async kaydet(_, d2, f) {
         const v = {}, cumle = {};
         for (const [k, t] of Object.entries(f)) {
@@ -2928,18 +2972,18 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     if (e.iptal) return;
     kok.innerHTML = html`<main><div class="karsila sakin"><div><p class="buyuk">Açılamadı</p><p>${e.message}</p><button class="dugme ana" data-is="tekrar">Tekrar dene</button></div></div></main>`.s;
   };
-  let tusla = false;
+  let tusla2 = false;
   document.addEventListener("keydown", () => {
-    tusla = true;
+    tusla2 = true;
   }, true);
   document.addEventListener("pointerdown", () => {
-    tusla = false;
+    tusla2 = false;
   }, true);
   function ciz(yeni) {
     const e = s.yol[0] || "simdi", id = s.yol[1], pano2 = s.ekip && !s.marka, bek = pano2 ? 0 : s.ekip ? sirasiEkipte(s) : ben.rol === "izle" ? 0 : bekleyenler(s).length;
     const ekran = pano2 ? pano(s) : e === "karar" ? karar(s, id) : e === "icerik" ? id ? bul("icerikler", id) ? detay(s, bul("icerikler", id)) : icerik(s) : icerik(s) : e === "takvim" ? takvim(s) : e === "strateji" ? strateji(s) : e === "dosyalar" ? dosyalar(s) : e === "raporlar" ? raporEkrani(s, id) : s.ekip ? ekipSimdi(s) : simdi(s);
     const aktif = e === "karar" ? "simdi" : e, bas2 = s.ekip && s.marka ? s.marka.id + "." : "";
-    const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla || document.activeElement !== document.body;
+    const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla2 || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector(".detay-sol .serit")?.scrollLeft || 0;
     const yer = yeni ? [] : [".panel", ".kuyu"].map((x) => document.querySelector(x)?.scrollTop || 0);
     const canli = document.body.moveBefore && kok.querySelector(".kuyu .sahne:has(iframe[src])");
@@ -2957,6 +3001,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       } else canli.remove();
     }
     izle(kok);
+    document.body.classList.toggle("kararli", !!kok.querySelector(".karar-bar"));
     const n = document.querySelector(".moduller");
     if (n) {
       n.scrollLeft = kay;
@@ -3085,7 +3130,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     dene = setTimeout(async () => {
       const L = v[ad2].trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
       if (!c) {
-        y.innerHTML = v[ad2] ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
+        y.innerHTML = v[ad2] ? '<p class="uyari">Link tanınmadı. https:// ile başlayan adresi yapıştırın.</p>' : "";
         return;
       }
       y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim" data-url="${ilk}">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${c.not ? html`<p class="uyari">${c.not}</p>` : ""}${(ad2 === "klasor" ? s.donemler.filter((x) => x.klasor && x.ay !== s.ay && anahtar2(x.klasor) === anahtar2(ilk)).map((x) => `Bu klasör ${ayAdi(x.ay)} planında da kullanılıyor; doğru ay mı?`) : tekrar(L)).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
@@ -3141,7 +3186,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
           await cagir2("PUT", "teslim/" + t.id, { ...v, ...erisim ? { erisim } : {} });
         } else {
           const l = coklu ? v.url.split(/\s+/).filter(Boolean) : [v.url], bz = l.find((x) => !baglantiCoz(x));
-          if (bz) throw new Error("Bu satır bağlantı değil: " + bz.slice(0, 60));
+          if (bz) throw new Error("Bu satır link değil: " + bz.slice(0, 60));
           yeni = (await cagir2("POST", "teslim", { ...v, url: l[0], linkler: l, marka: s.marka.id, icerik: icerik2?.id, yeniSurum: !!yeniSurum, ...erisim ? { erisim } : {} })).teslimler;
         }
         s.surum = null;
@@ -3254,7 +3299,7 @@ ${nere(x)}`;
       const x = b.closest(".detay-sol").querySelector(".sahne"), a = x.classList.toggle("isaret-kip");
       b.setAttribute("aria-pressed", a);
       b.textContent = a ? "Vazgeç" : "Görselde işaretle";
-      if (a) bildir("Görselde değişmesini istediğiniz yere dokunun");
+      if (a) bildir("Görselde değişmesini istediğiniz yeri seçin");
     },
     nokta(b) {
       const x = document.querySelector(`[data-olay="${b.dataset.o}"]`);
@@ -3324,7 +3369,7 @@ ${nere(x)}`;
         baslik: "Revizyon iste",
         dugme: "Gönder",
         sakla: "rev." + i.id,
-        not: hak && n >= hak ? `Bu içerik için kapsamdaki ${hak} revizyon kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null,
+        not: hak && n >= hak ? `Bu içerik için ${hak} revizyon hakkınız kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null,
         alanlar: [{ ad: "metin", etiket: "Ne değişsin?", tip: "metin", satir: 5, zorunlu: 1, deger: document.getElementById("yorum")?.value || isaretNotu(i, gorulen.surum), ornek: "Örneğin: 2. görselde ürün daha yakından görünsün." }],
         // Not, pencere açılırken görülen sürüme aittir; arada yenisi geldiyse yazı saklanır ve önce yenisi gösterilir.
         async kaydet(v) {
@@ -3555,7 +3600,7 @@ ${nere(x)}`;
       const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {};
       form({
         baslik: m.id ? "Marka ayarları" : "Yeni marka",
-        alanlar: [{ ad: "ad", etiket: "Marka adı", deger: m.ad, zorunlu: 1 }, { ad: "hesap", etiket: "Instagram hesabı", deger: m.hesap, ornek: "markaadi", yarim: 1 }, { ad: "kisi", etiket: "Müşteride onay veren", deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: "h_" + k, etiket: `Ayda ${t.toLocaleLowerCase("tr")}`, tip: "number", deger: h[k], yarim: 1 })), { ad: "revizyonHakki", etiket: "İçerik başına revizyon hakkı", tip: "number", deger: m.revizyonHakki ?? 2, yarim: 1 }],
+        alanlar: [{ ad: "ad", etiket: "Marka adı", deger: m.ad, zorunlu: 1 }, { ad: "hesap", etiket: "Instagram hesabı", deger: m.hesap, ornek: "markaadi", yarim: 1 }, { ad: "kisi", etiket: "Müşteride onay veren", deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: "h_" + k, etiket: `Ayda ${k === "post" ? "tekli gönderi" : k === "carousel" ? "kaydırmalı gönderi" : t.toLocaleLowerCase("tr")}`, tip: "number", deger: h[k], yarim: 1 })), { ad: "revizyonHakki", etiket: "İçerik başına revizyon hakkı", tip: "number", deger: m.revizyonHakki ?? 2, yarim: 1 }],
         async kaydet(v) {
           const y = await cagir2(m.id ? "PUT" : "POST", "marka" + (m.id ? "/" + m.id : ""), { ...v, hesap: v.hesap.replace(/^@/, ""), aylikHedef: Object.fromEntries(Object.keys(TIP).map((k) => [k, +v["h_" + k] || 0])) });
           s.markalar = null;
@@ -3572,7 +3617,7 @@ ${nere(x)}`;
     linkler() {
       const cizL = (d2) => {
         d2.innerHTML = html`<div class="form"><header><h2>Müşteri linkleri</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">Her kişiye kendi linkini verin; kararlar o adla kaydedilir. Linki olan herkes sayfayı açabilir.</p>
-        <div class="linkler">${s.baglantilar.map((k) => html`<div><b>${k.ad}</b><small>${k.rol === "onay" ? "Onaylayan" : "İzleyen"}</small><span class="bosluk"></span><button class="dugme" data-l="kopya" data-id="${k.id}">Linki kopyala</button><a class="dugme" href="${link(k)}" target="_blank" rel="noopener">Müşteri gözüyle aç</a><button class="yazi" data-l="yenile" data-id="${k.id}">Yenile</button><button class="yazi" data-l="sil" data-id="${k.id}">Sil</button></div>`)}</div>
+        <div class="linkler">${s.baglantilar.map((k) => html`<div><b>${k.ad}</b><small>${k.rol === "onay" ? "Onaylayan" : "İzleyen"}</small><span class="bosluk"></span><button class="dugme" data-l="kopya" data-id="${k.id}">Linki kopyala</button><a class="dugme" href="${link(k)}" target="_blank" rel="noopener">Müşteri gözüyle aç</a><button class="yazi" data-l="yenile" data-id="${k.id}">Linki yenile</button><button class="yazi" data-l="sil" data-id="${k.id}">Sil</button></div>`)}</div>
         <form class="yeni-link"><label class="gizli" for="yl-ad">Ad</label><input id="yl-ad" name="ad" required placeholder="Kişi adı"><label class="gizli" for="yl-rol">Yetki</label><select id="yl-rol" name="rol"><option value="onay">Onaylayan</option><option value="izle">İzleyen</option></select><button class="dugme ana">Ekle</button></form></div>`.s;
       };
       pencere("", { acildi(d2) {
@@ -4013,11 +4058,11 @@ function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { ag: 45 
       y = await getir(KOK + (surumlu ? surum + "/" : "") + yol + "?" + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(2e4) });
       v = await y.json();
     } catch {
-      throw new MetaHata("Instagram yanıt vermedi. Biraz sonra yeniden deneyin.", 0);
+      throw new MetaHata("Instagram yanıt vermedi. Biraz sonra tekrar deneyin.", 0);
     }
     if (y.ok && !v.error) return v;
     const k = v.error?.code;
-    throw new MetaHata(k === 190 ? "Instagram bağlantısı geçersiz ya da süresi dolmuş. Yeni anahtarla yeniden bağlayın." : k === 10 || k >= 200 && k < 300 ? "Bağlantının istatistik izni yok ya da bu veri için yeterli görüntüleyen yok." : [4, 17, 32, 613].includes(k) ? "Instagram istek sınırına ulaşıldı. Bir saat sonra yeniden deneyin." : `Instagram isteği reddetti (kod ${k ?? y.status}).`, k ?? y.status);
+    throw new MetaHata(k === 190 ? "Instagram bağlantısı geçersiz ya da süresi dolmuş. Yeni anahtarla yeniden bağlayın." : k === 10 || k >= 200 && k < 300 ? "Instagram bu sayıları vermedi. Bağlantıda istatistik izni eksik olabilir ya da görüntüleyen sayısı çok az." : [4, 17, 32, 613].includes(k) ? "Instagram istek sınırına ulaşıldı. Bir saat sonra tekrar deneyin." : `Instagram isteği reddetti (kod ${k ?? y.status}). Biraz sonra tekrar deneyin; sürerse hesabı yeniden bağlayın.`, k ?? y.status);
   };
 }
 var ciddi = (e) => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
@@ -4030,7 +4075,7 @@ async function metrikler(al2, yol, adlar, p, uyari) {
   } catch (e) {
     if (ciddi(e)) throw e;
     if (adlar.length === 1) {
-      uyari.push(`Instagram “${adlar[0]}” değerini vermedi.`);
+      uyari.push(`Instagram “${HESAP[HESAP_M[adlar[0]] || ICERIK_M[adlar[0]]]?.ad || adlar[0]}” sayısını vermedi.`);
       return [];
     }
     const n = adlar.length >> 1;
@@ -4228,9 +4273,9 @@ async function uret({ depo: depo3, marka, ay, simdi: simdi2, veri, getir, butce,
 }
 async function istemci({ env: env2, bag, getir, butce }) {
   yok2(bag, "Önce Instagram hesabını bağlayın.");
-  yok2(sifreHazir(env2), "Sunucuda IG_SIFRE tanımlı değil. Kurulum belgesindeki rapor adımına bakın.");
+  yok2(sifreHazir(env2), "Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.");
   const jeton = await sifreCoz(env2, bag.sifreli, bag.marka);
-  yok2(jeton, "Kayıtlı anahtar okunamadı (IG_SIFRE değişmiş olabilir). Hesabı yeniden bağlayın.", 409);
+  yok2(jeton, "Kayıtlı Instagram anahtarı okunamadı. Hesabı yeniden bağlayın.", 409);
   return metaIstemcisi({ jeton, getir, butce, surum: env2.IG_SURUM || void 0 });
 }
 async function ayCek({ depo: depo3, al: al2, marka, ay, simdi: simdi2 }) {
@@ -4265,17 +4310,17 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
   const getir = ek.getir || ((...a) => fetch(...a)), butce = { ag: 45 };
   if (yontem === "GET" && p[2] === "gorseller") {
     const r2 = await depo3.al("rapor", p[1]);
-    yok2(r2 && (ekip || r2.marka === kim2.marka && r2.durum === "yayinda" && r2.yayin), "Bulunamadı", 404);
+    yok2(r2 && (ekip || r2.marka === kim2.marka && r2.durum === "yayinda" && r2.yayin), "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.", 404);
     await markaDenetle(r2.marka);
     const kim22 = (x) => (x?.slaytlar || []).flatMap((s) => s.icerikler || []).map((i) => i.g?.gid).filter(Boolean), once = (x) => [...x?.slaytlar || []].sort((a, c) => (c.id === "iyiler") - (a.id === "iyiler")), idler = [.../* @__PURE__ */ new Set([...kim22({ slaytlar: once(r2.yayin) }), ...ekip ? kim22({ slaytlar: once(r2.sonuc) }) : []])].slice(0, GORSEL2 + 3);
     const l = await Promise.all(idler.map((id) => depo3.al("raporgorsel", r2.marka + ":" + id)));
     let top = 0;
     return Object.fromEntries(l.filter((x) => x && (top += x.g.length) <= GORSEL_TOPLAM).map((x) => [x.gid, x.g]));
   }
-  yok2(ekip, "Bulunamadı", 404);
+  yok2(ekip, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.", 404);
   const ayiDenetle = () => {
-    yok2(AY2.test(govde.ay || ""), "Ay geçersiz");
-    yok2(govde.ay <= istanbul(simdi2).ay, "Gelecek ay için veri olmaz");
+    yok2(AY2.test(govde.ay || ""), "Ayı 2026-11 gibi yazın");
+    yok2(govde.ay <= istanbul(simdi2).ay, "Gelecek ay için veri alınamaz");
     return govde.ay;
   };
   if (yontem === "GET" && p[1] === "kaynak" && p[2]) {
@@ -4285,7 +4330,7 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
   }
   if (yontem === "POST" && p[1] === "bagla") {
     const m = await markaDenetle(govde.marka), jeton = String(govde.anahtar || "").trim();
-    yok2(sifreHazir(env2), "Sunucuda IG_SIFRE tanımlı değil. Kurulum belgesindeki rapor adımına bakın.");
+    yok2(sifreHazir(env2), "Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.");
     yok2(/^[\w-]{20,600}$/.test(jeton), "Anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.");
     let b;
     try {
@@ -4316,12 +4361,12 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
       if (e.kod === 190) await bagYaz(depo3, bag, { hata: e.message });
       if (e instanceof Hata) throw e;
       if (e.kod === void 0) console.error(e);
-      throw new Hata(502, e.kod !== void 0 ? e.message : "Instagram verisi okunamadı.");
+      throw new Hata(502, e.kod !== void 0 ? e.message : "Instagram verisi okunamadı. Biraz sonra tekrar deneyin.");
     }
   }
   if (yontem === "POST" && p[1] === "veri") {
     const m = await markaDenetle(govde.marka), ay = ayiDenetle(), k = govde.k === "csv" ? "csv" : "elle";
-    yok2(!govde.icerikler || Array.isArray(govde.icerikler) && govde.icerikler.length <= 2e3, "Dosyada çok fazla satır var");
+    yok2(!govde.icerikler || Array.isArray(govde.icerikler) && govde.icerikler.length <= 2e3, "Dosyada 2.000’den çok satır var. Bölerek yükleyin.");
     const V = new Map((await depo3.liste("raporveri", { marka: m.id })).map((v) => [v.ay, v])), OKUNAN = new Map(V), al2 = (a) => V.get(a) || bosVeri(m.id, a), degisen = /* @__PURE__ */ new Map();
     const koy = (a, f) => {
       V.set(a, f(al2(a)));
@@ -4344,10 +4389,10 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
         n++;
       }
     }
-    yok2(Object.keys(G).length <= 24, "Dosya 24 aydan uzun; bölerek yükleyin");
+    yok2(Object.keys(G).length <= 24, "Dosya 24 aydan uzun. Bölerek yükleyin.");
     for (const [a, icerikler] of Object.entries(G)) koy(a, (v) => birlestirVeri(v, { icerikler }));
-    yok2(degisen.size, "Kaydedilecek değer yok");
-    for (const a of degisen.keys()) yok2(V.get(a).icerikler.length <= 500, `${a} ayında 500’den çok gönderi var; dosyayı kontrol edin`);
+    yok2(degisen.size, "Kaydedilecek sayı yok. En az bir alan doldurun.");
+    for (const a of degisen.keys()) yok2(V.get(a).icerikler.length <= 500, `${(/* @__PURE__ */ new Date(a + "-01")).toLocaleDateString("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" })} için 500’den çok gönderi var. Dosyayı kontrol edin.`);
     for (const [a, L] of degisen) await veriYaz(depo3, m.id, a, (v) => L.reduce((x, f) => f(x), v), OKUNAN.get(a) || null);
     return { aylar: [...degisen.keys()].sort(), icerik: n };
   }
@@ -4356,7 +4401,7 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
     return uret({ depo: depo3, marka: m, ay: ayiDenetle(), simdi: simdi2, getir, butce });
   }
   const r = p[1] && await depo3.al("rapor", p[1]);
-  yok2(r, "Rapor bulunamadı", 404);
+  yok2(r, "Rapor bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
   await markaDenetle(r.marka);
   const yaz2 = async (y) => {
     const v = { ...y, rv: (r.rv || 0) + 1 };
@@ -4384,17 +4429,17 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
     return yaz2({ ...r, duzen: d2, ..."icNot" in govde ? { icNot: String(govde.icNot || "").slice(0, 4e3) } : {}, guncel: simdi2 });
   }
   if (yontem === "POST" && p[2] === "yayimla") {
-    yok2(!r.sonuc.kismi || govde.yine, "Ay henüz bitmedi; sayılar değişecek. Yine de yayımlamak için onaylayın.", 409);
+    yok2(!r.sonuc.kismi || govde.yine, "Ay henüz bitmedi; sayılar değişecek. Yayımlamayı yeniden açıp “Ay bitmeden yayımla”yı seçin.", 409);
     const aylar = (await depo3.liste("rapor", { marka: r.marka })).filter((x) => x.durum === "yayinda").map((x) => x.ay);
     return yaz2({ ...r, durum: "yayinda", yayin: yayinKopyasi(r, simdi2, aylar), yayimlayan: kim2.ad, guncel: simdi2 });
   }
   if (yontem === "POST" && p[2] === "geri") return yaz2({ ...r, durum: "taslak", guncel: simdi2 });
   if (yontem === "DELETE") {
-    yok2(r.durum !== "yayinda", "Önce yayından kaldırın", 409);
+    yok2(r.durum !== "yayinda", "Rapor yayında. Silmek için önce yayından kaldırın.", 409);
     await depo3.sil("rapor", r.id);
     return { tamam: true };
   }
-  throw new Hata(404, "Bulunamadı");
+  throw new Hata(404, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.");
 }];
 
 // src/demo/demo-ek.js

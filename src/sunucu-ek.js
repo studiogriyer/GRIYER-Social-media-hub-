@@ -49,8 +49,8 @@ async function uret({ depo, marka, ay, simdi, veri, getir, butce, gorselSinir = 
 
 /* ---- Instagram'dan bir ay ---- */
 async function istemci({ env, bag, getir, butce }) {
-  yok(bag, 'Önce Instagram hesabını bağlayın.'); yok(sifreHazir(env), 'Sunucuda IG_SIFRE tanımlı değil. Kurulum belgesindeki rapor adımına bakın.');
-  const jeton = await sifreCoz(env, bag.sifreli, bag.marka); yok(jeton, 'Kayıtlı anahtar okunamadı (IG_SIFRE değişmiş olabilir). Hesabı yeniden bağlayın.', 409);
+  yok(bag, 'Önce Instagram hesabını bağlayın.'); yok(sifreHazir(env), 'Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.');
+  const jeton = await sifreCoz(env, bag.sifreli, bag.marka); yok(jeton, 'Kayıtlı Instagram anahtarı okunamadı. Hesabı yeniden bağlayın.', 409);
   return metaIstemcisi({ jeton, getir, butce, surum: env.IG_SURUM || undefined });
 }
 async function ayCek({ depo, al, marka, ay, simdi }) {
@@ -79,19 +79,19 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
   const getir = ek.getir || ((...a) => fetch(...a)), butce = { ag: 45 };
   // Müşteri: yalnız yayımlanmış kopyada geçen görseller.
   if (yontem === 'GET' && p[2] === 'gorseller') {
-    const r = await depo.al('rapor', p[1]); yok(r && (ekip || (r.marka === kim.marka && r.durum === 'yayinda' && r.yayin)), 'Bulunamadı', 404); await markaDenetle(r.marka);
+    const r = await depo.al('rapor', p[1]); yok(r && (ekip || (r.marka === kim.marka && r.durum === 'yayinda' && r.yayin)), 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.', 404); await markaDenetle(r.marka);
     const kim2 = x => (x?.slaytlar || []).flatMap(s => s.icerikler || []).map(i => i.g?.gid).filter(Boolean), once = x => [...(x?.slaytlar || [])].sort((a, c) => (c.id === 'iyiler') - (a.id === 'iyiler')), idler = [...new Set([...kim2({ slaytlar: once(r.yayin) }), ...(ekip ? kim2({ slaytlar: once(r.sonuc) }) : [])])].slice(0, GORSEL + 3);
     const l = await Promise.all(idler.map(id => depo.al('raporgorsel', r.marka + ':' + id))); let top = 0; return Object.fromEntries(l.filter(x => x && (top += x.g.length) <= GORSEL_TOPLAM).map(x => [x.gid, x.g]));
   }
-  yok(ekip, 'Bulunamadı', 404);
-  const ayiDenetle = () => { yok(AY.test(govde.ay || ''), 'Ay geçersiz'); yok(govde.ay <= istanbul(simdi).ay, 'Gelecek ay için veri olmaz'); return govde.ay; };
+  yok(ekip, 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.', 404);
+  const ayiDenetle = () => { yok(AY.test(govde.ay || ''), 'Ayı 2026-11 gibi yazın'); yok(govde.ay <= istanbul(simdi).ay, 'Gelecek ay için veri alınamaz'); return govde.ay; };
 
   if (yontem === 'GET' && p[1] === 'kaynak' && p[2]) {
     await markaDenetle(p[2]); const [b, V] = await Promise.all([depo.al('iganahtar', p[2]), depo.liste('raporveri', { marka: p[2] })]);
     return { sifreHazir: sifreHazir(env), bag: acikBag(b), aylar: V.filter(dolu).map(v => ({ ay: v.ay, hesap: v.hesap, icerik: v.icerikler.length, kaynaklar: [...new Set([...Object.values(v.hesap).map(x => x.k), ...v.icerikler.flatMap(i => Object.values(i.m).map(x => x[1]))])], cekim: v.cekim || null })).sort((a, c) => c.ay.localeCompare(a.ay)) };
   }
   if (yontem === 'POST' && p[1] === 'bagla') {
-    const m = await markaDenetle(govde.marka), jeton = String(govde.anahtar || '').trim(); yok(sifreHazir(env), 'Sunucuda IG_SIFRE tanımlı değil. Kurulum belgesindeki rapor adımına bakın.'); yok(/^[\w-]{20,600}$/.test(jeton), 'Anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.');
+    const m = await markaDenetle(govde.marka), jeton = String(govde.anahtar || '').trim(); yok(sifreHazir(env), 'Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.'); yok(/^[\w-]{20,600}$/.test(jeton), 'Anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.');
     let b; try { b = await hesapBilgisi(metaIstemcisi({ jeton, getir, butce, surum: env.IG_SURUM || undefined })); } catch (e) { throw new Hata(400, e.message); }
     yok(b.username, 'Instagram hesap adını vermedi. Anahtarın profesyonel bir hesaba ait olduğunu kontrol edin.');
     const ad = m.hesap?.replace(/^@/, '').toLowerCase(); yok(!ad || ad === b.username.toLowerCase() || govde.yine, `Anahtar @${b.username} hesabına ait; markada @${ad} yazıyor. Doğruysa “Yine de bağla”yı işaretleyin.`, 409);
@@ -103,24 +103,24 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
   if (yontem === 'POST' && p[1] === 'cek') {
     const m = await markaDenetle(govde.marka), ay = ayiDenetle(), bag = await depo.al('iganahtar', m.id), al = await istemci({ env, bag, getir, butce });
     try { const v = await ayCek({ depo, al, marka: m.id, ay, simdi }); if (bag.hata) await bagYaz(depo, bag, { hata: null }); return { bitti: v.cekim.bitti, kalan: v.cekim.kalan, icerik: v.icerikler.length }; }
-    catch (e) { if (e.kod === 190) await bagYaz(depo, bag, { hata: e.message }); if (e instanceof Hata) throw e; if (e.kod === undefined) console.error(e); throw new Hata(502, e.kod !== undefined ? e.message : 'Instagram verisi okunamadı.'); }
+    catch (e) { if (e.kod === 190) await bagYaz(depo, bag, { hata: e.message }); if (e instanceof Hata) throw e; if (e.kod === undefined) console.error(e); throw new Hata(502, e.kod !== undefined ? e.message : 'Instagram verisi okunamadı. Biraz sonra tekrar deneyin.'); }
   }
   if (yontem === 'POST' && p[1] === 'veri') {
     // CSV ve elle giriş. Satırlar kendi ayına dağıtılır; hesap değerleri seçilen aya yazılır.
-    const m = await markaDenetle(govde.marka), ay = ayiDenetle(), k = govde.k === 'csv' ? 'csv' : 'elle'; yok(!govde.icerikler || (Array.isArray(govde.icerikler) && govde.icerikler.length <= 2000), 'Dosyada çok fazla satır var');
+    const m = await markaDenetle(govde.marka), ay = ayiDenetle(), k = govde.k === 'csv' ? 'csv' : 'elle'; yok(!govde.icerikler || (Array.isArray(govde.icerikler) && govde.icerikler.length <= 2000), 'Dosyada 2.000’den çok satır var. Bölerek yükleyin.');
     const V = new Map((await depo.liste('raporveri', { marka: m.id })).map(v => [v.ay, v])), OKUNAN = new Map(V), al = a => V.get(a) || bosVeri(m.id, a), degisen = new Map();
     const koy = (a, f) => { V.set(a, f(al(a))); degisen.set(a, [...(degisen.get(a) || []), f]); };
     const h = hesapTemizle(govde.hesap, k, simdi); if (Object.keys(h).length) koy(ay, v => birlestirVeri(v, { hesap: h }));
     // Elle girilen değer boşaltılırsa kalkar; başka kaynaktan gelen değer silinmez.
     if (k === 'elle') for (const ad of Object.keys(HESAP)) if (govde.hesap?.[ad] === null && al(ay).hesap[ad]?.k === 'elle') koy(ay, v => { const { [ad]: _, ...hesap } = v.hesap; return _?.k === 'elle' ? { ...v, hesap } : v; });
     const G = {}; let n = 0; for (const x of govde.icerikler || []) { const i = icerikTemizle(x, k, simdi); if (i && i.tarih <= gunu(simdi)) { (G[i.tarih.slice(0, 7)] ||= []).push(i); n++; } }
-    yok(Object.keys(G).length <= 24, 'Dosya 24 aydan uzun; bölerek yükleyin'); for (const [a, icerikler] of Object.entries(G)) koy(a, v => birlestirVeri(v, { icerikler }));
-    yok(degisen.size, 'Kaydedilecek değer yok'); for (const a of degisen.keys()) yok(V.get(a).icerikler.length <= 500, `${a} ayında 500’den çok gönderi var; dosyayı kontrol edin`);
+    yok(Object.keys(G).length <= 24, 'Dosya 24 aydan uzun. Bölerek yükleyin.'); for (const [a, icerikler] of Object.entries(G)) koy(a, v => birlestirVeri(v, { icerikler }));
+    yok(degisen.size, 'Kaydedilecek sayı yok. En az bir alan doldurun.'); for (const a of degisen.keys()) yok(V.get(a).icerikler.length <= 500, `${new Date(a + '-01').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })} için 500’den çok gönderi var. Dosyayı kontrol edin.`);
     for (const [a, L] of degisen) await veriYaz(depo, m.id, a, v => L.reduce((x, f) => f(x), v), OKUNAN.get(a) || null); return { aylar: [...degisen.keys()].sort(), icerik: n };
   }
   if (yontem === 'POST' && p[1] === 'uret') { const m = await markaDenetle(govde.marka); return uret({ depo, marka: m, ay: ayiDenetle(), simdi, getir, butce }); }
 
-  const r = p[1] && await depo.al('rapor', p[1]); yok(r, 'Rapor bulunamadı', 404); await markaDenetle(r.marka);
+  const r = p[1] && await depo.al('rapor', p[1]); yok(r, 'Rapor bulunamadı; silinmiş olabilir. Sayfayı yenileyin.', 404); await markaDenetle(r.marka);
   const yaz = async y => { const v = { ...y, rv: (r.rv || 0) + 1 }; yok(await depo.yazKosullu('rapor', v, r.rv), 'Rapor az önce değişti. Son hâlini görüp tekrar deneyin.', 409); return v; };
   if (yontem === 'PUT') {
     const d = { ...r.duzen }, sinirli = (o, n) => Object.fromEntries(Object.entries(o || {}).slice(0, 80).map(([k, v]) => [k.slice(0, 40), n(v)]).filter(x => x[1] != null)), metin = u => v => (v == null || v === '' ? null : String(v).slice(0, u));
@@ -134,10 +134,10 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
     if ('tabloGizli' in govde) d.tabloGizli = !!govde.tabloGizli;
     return yaz({ ...r, duzen: d, ...('icNot' in govde ? { icNot: String(govde.icNot || '').slice(0, 4000) } : {}), guncel: simdi });
   }
-  if (yontem === 'POST' && p[2] === 'yayimla') { yok(!r.sonuc.kismi || govde.yine, 'Ay henüz bitmedi; sayılar değişecek. Yine de yayımlamak için onaylayın.', 409); const aylar = (await depo.liste('rapor', { marka: r.marka })).filter(x => x.durum === 'yayinda').map(x => x.ay); return yaz({ ...r, durum: 'yayinda', yayin: yayinKopyasi(r, simdi, aylar), yayimlayan: kim.ad, guncel: simdi }); }
+  if (yontem === 'POST' && p[2] === 'yayimla') { yok(!r.sonuc.kismi || govde.yine, 'Ay henüz bitmedi; sayılar değişecek. Yayımlamayı yeniden açıp “Ay bitmeden yayımla”yı seçin.', 409); const aylar = (await depo.liste('rapor', { marka: r.marka })).filter(x => x.durum === 'yayinda').map(x => x.ay); return yaz({ ...r, durum: 'yayinda', yayin: yayinKopyasi(r, simdi, aylar), yayimlayan: kim.ad, guncel: simdi }); }
   if (yontem === 'POST' && p[2] === 'geri') return yaz({ ...r, durum: 'taslak', guncel: simdi });
-  if (yontem === 'DELETE') { yok(r.durum !== 'yayinda', 'Önce yayından kaldırın', 409); await depo.sil('rapor', r.id); return { tamam: true }; }
-  throw new Hata(404, 'Bulunamadı');
+  if (yontem === 'DELETE') { yok(r.durum !== 'yayinda', 'Rapor yayında. Silmek için önce yayından kaldırın.', 409); await depo.sil('rapor', r.id); return { tamam: true }; }
+  throw new Hata(404, 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.');
 }];
 
 /** Ücretsiz planda çalışma başına 50 sorgu var; her çağrı sayılır. */

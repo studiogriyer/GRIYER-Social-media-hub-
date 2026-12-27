@@ -18,7 +18,7 @@ var adindan = (s) => {
 };
 var KART = [
   [["frame.io", "f.io"], "Frame.io", "Video, Frame.io’da izleniyor ve notlar orada kalıyor.", "Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar."],
-  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
+  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan indiriliyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
   [["onedrive.live.com", "1drv.ms", "sharepoint.com"], "OneDrive", "Dosya kurum hesabıyla OneDrive’da açılıyor.", "Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür."],
   [["canva.com", "canva.link"], "Canva", "Tasarım Canva’da açılıyor.", "Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun."]
 ];
@@ -112,13 +112,13 @@ function baglantiCoz(ham2) {
   const oneri = adindan(p.at(-1));
   if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, oneri, gorsel: url, kucuk: url };
   if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, oneri, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfa içinde açılması için Drive linki kullanın." };
-  return { tur: "baglanti", ad: ev, url, neden: "Bu kaynak sayfa içinde açılmıyor." };
+  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfanın içinde açılması için Drive linki kullanın." };
+  return { tur: "baglanti", ad: ev, url, neden: "Bu link sayfanın içinde açılmıyor. Kaynağında açıp bakın." };
 }
 var AY = ["oca", "şub", "mar", "nis", "may", "haz", "tem", "ağu", "eyl", "eki", "kas", "ara"];
 var AY_AD = "(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)";
 var GUN = "(?:pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar|pzt|sal|çar|per|cum|cmt|paz)";
-var TUR = { reel: "reels?|video", carousel: "carousel|kaydırmalı", story: "story|hikâye|hikaye", post: "post|tek görsel" };
+var TUR = { reel: "reels?|video", carousel: "carousel|kaydırmalı", story: "story|hikâye|hikaye", post: "post|tekli gönderi|tek görsel" };
 var SON = "(?=$|[\\s,;:|)\\]–-])";
 var ON = "(?:^|(?<=[\\s,;:|(\\[–-]))";
 var TARIH = `(?:${GUN}[\\s,]+)?(?:(?<y1>\\d{4})-(?<a1>\\d{2})-(?<g1>\\d{2})|(?<g2>\\d{1,2})[./](?<a2>\\d{1,2})(?:[./](?<y2>\\d{4}|\\d{2}))?\\.?|(?<g3>\\d{1,2})\\s+(?<ad>${AY_AD})(?:\\s+(?<y3>\\d{4}))?)(?:[\\s,]+${GUN})?`;
@@ -208,8 +208,8 @@ var yakin = (t, bugun) => {
   return f === 0 ? "bugün" : f === 1 ? "yarın" : f === -1 ? "dün" : f > 0 ? f + " gün sonra" : -f + " gün önce";
 };
 var saat = (z) => new Date(z).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-var DURUM = { taslak: "Taslak", onayda: "Onayda", revizyon: "Revizyonda", onayli: "Onaylandı", yayinda: "Yayında" };
-var TIP = { post: "Post", carousel: "Kaydırmalı", reel: "Reels", story: "Hikâye" };
+var DURUM = { taslak: "Taslak", onayda: "Onayda", revizyon: "Revizyonda", onayli: "Onaylı", yayinda: "Yayında" };
+var TIP = { post: "Tekli", carousel: "Kaydırmalı", reel: "Reels", story: "Hikâye" };
 var durumEt = (d) => html`<span class="durum d-${d}"><i></i>${DURUM[d]}</span>`;
 var depo = (() => {
   try {
@@ -255,6 +255,21 @@ if (globalThis.window) {
   });
 }
 var zam;
+var tusla = false;
+var MAC = /Mac|iP(hone|ad)/.test(globalThis.navigator?.platform || "");
+if (globalThis.window) {
+  for (const [ad2, v] of [["keydown", true], ["pointerdown", false]]) document.addEventListener(ad2, () => {
+    tusla = v;
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || e.target.closest?.("input,textarea,select") || document.querySelector("dialog[open]")) return;
+    const b = document.querySelector("#bildirim.acik button");
+    if (b) {
+      e.preventDefault();
+      b.click();
+    }
+  });
+}
 var sustur = (e) => {
   clearTimeout(zam);
   e.className = "";
@@ -265,7 +280,8 @@ function bildir(metin, hata = false, geri) {
   e.textContent = metin;
   if (geri) {
     const b = document.createElement("button");
-    b.textContent = "Geri al";
+    b.textContent = "Geri al" + (tusla ? MAC ? " (⌘Z)" : " (Ctrl+Z)" : "");
+    b.setAttribute("aria-keyshortcuts", MAC ? "Meta+Z" : "Control+Z");
     b.onclick = () => {
       sustur(e);
       geri();
@@ -287,8 +303,11 @@ async function kopyala(metin) {
   } catch {
     const t = document.createElement("textarea");
     t.value = metin;
+    t.readOnly = true;
+    t.style.cssText = "position:fixed;top:0;opacity:0";
     (document.querySelector("dialog[open]") || document.body).append(t);
     t.select();
+    t.setSelectionRange(0, metin.length);
     const ok = document.execCommand("copy");
     t.remove();
     bildir(ok ? "Kopyalandı" : "Kopyalanamadı; metni seçip kopyalayın", !ok);
@@ -348,7 +367,7 @@ var satirTopla = (v, ad2) => {
 function form({ baslik, alanlar, dugme = "Kaydet", not, kaydet, sil, degisti, sakla }) {
   const alan = (a) => {
     const o = { id: "f-" + a.ad, name: a.ad }, zor = a.zorunlu ? ham("required") : "";
-    const g = a.tip === "satirlar" ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...a.deger || [], {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === "secim" ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? "") ? ham("selected") : ""}>${t}</option>`)}</select>` : a.tip === "metin" ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ""}" ${zor}>${a.deger ?? ""}</textarea>` : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || "text"}" value="${a.deger ?? ""}" placeholder="${a.ornek || ""}" ${zor} ${a.tip === "number" ? ham('min="0" step="any"') : ""} ${a.tip === "url" ? ham('inputmode="url" autocapitalize="off"') : ""}>`;
+    const g = a.tip === "satirlar" ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...a.deger || [], {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === "secim" ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? "") ? ham("selected") : ""}>${t}</option>`)}</select>` : a.tip === "metin" ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ""}" ${zor}>${a.deger ?? ""}</textarea>` : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || "text"}" value="${a.deger ?? ""}" placeholder="${a.ornek || (a.tip === "month" ? "Örneğin 2026-11" : "")}" ${zor} ${a.tip === "number" ? ham('min="0" step="any"') : ""} ${a.tip === "url" ? ham('inputmode="url" autocapitalize="off"') : ""}>`;
     return html`<div class="alan ${a.yarim ? "yarim" : ""}">${a.tip === "satirlar" ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ""}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>
@@ -434,22 +453,22 @@ var acik = /* @__PURE__ */ new Map();
 var kapakOf = (t) => t.kapak || t.onKapak;
 function kucuk(t, sinif = "") {
   if (!t) return html`<span class="kucuk bos ${sinif}"><b>Görsel bekleniyor</b></span>`;
-  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = kapakOf(t) || c.kucuk;
+  const c = baglantiCoz(t.url) || { ad: "Link" }, g = kapakOf(t) || c.kucuk;
   return html`<span class="kucuk ${sinif}"><b>${c.ad}</b>${g ? img(g, "", t.baslik) : ""}</span>`;
 }
 var kaynakta = (t, c) => html`<a class="dugme" href="${t.url}" target="_blank" rel="noopener">Kaynağında aç</a>`;
 function cerceve(t, c, dikey) {
   const oran = t.oran || (dikey ? "9/16" : c.oran), k = kapakOf(t) || c.kucuk;
-  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Yeniden dene</button></span></div></div>
+  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Tekrar dene</button></span></div></div>
     <iframe data-src="${c.cerceve}" title="${t.baslik || c.ad}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${c.kaydirir && !dikey ? html`<button class="kalkan" data-is="buyut" data-id="${t.id}"><span>Büyütüp gezin</span></button>` : ""}</div>`;
 }
 var kart = (t, c) => html`<div class="kare kart"><b>${c.ad}</b>${gomulebilir || !c.cerceve ? c.neden ? html`<p>${c.neden}</p>` : "" : html`<p>Canlı sistemde burada açılır.</p>`}${kaynakta(t, c)}</div>`;
 function buyuk(t, tip, isaret = []) {
   const c = baglantiCoz(t.url);
-  if (!c) return html`<div class="kare kart"><p>Bağlantı okunamadı.</p></div>`;
+  if (!c) return html`<div class="kare kart"><p>Link okunamadı.</p></div>`;
   const dikey = tip === "reel" || tip === "story", kapak = kapakOf(t);
   acik.set(String(t.id), t);
-  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
+  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}${kapak || c.video.includes("#") ? "" : "#t=0.001"}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
   const duragan = !dikey && (tip === "post" || tip === "carousel");
   const g = !gomulebilir && kapak ? kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? kapak : null;
   if (g) return html`<div class="kare" data-t="${t.id}"><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada ${c.kaydirir ? "açılır" : "oynar"}</span>` : c.neden ? html`<a class="rozet" href="${t.url}" target="_blank" rel="noopener">${c.ad} · ayrı sekmede aç</a>` : ""}</div>`;
@@ -564,7 +583,7 @@ var levhalar = (s, l, yok, ekran) => l.length ? html`<div class="levhalar">${l.m
 function haftaMetni(s) {
   const son = new Date(Date.parse(s.bugun) + 6 * 864e5).toISOString().slice(0, 10), l = sirala(s.icerikler.filter((i) => i.tarih >= s.bugun && i.tarih <= son)), b = bekleyenler(s);
   const satirla = (i) => `• ${kisaTarih(i.tarih)} ${GUNLER[haftaGunu(i.tarih)]}${i.saat ? " " + i.saat : ""}: ${i.baslik}`, y = l.filter((i) => i.durum === "onayli");
-  return [y.length ? "Bu hafta yayında:\n" + y.map(satirla).join("\n") : "Bu hafta için onaylı yayın yok.", b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):
+  return [y.length ? "Bu hafta yayımlanacaklar:\n" + y.map(satirla).join("\n") : "Bu hafta için onaylı yayın yok.", b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):
 ` + b.map((i) => i.tarih ? satirla(i) : `• ${i.baslik}`).join("\n") : "Sizi bekleyen karar yok."].join("\n\n");
 }
 function yenilikler(s) {
@@ -591,14 +610,14 @@ function simdi(s) {
   if (dosya.length) B.push(bolum(++no2, "Son eklenen dosyalar", dosya.map((t) => dosyaSatiri(t)), kisaTarih(dosya[0].olusturma)));
   if (!izle2 || d?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d), d?.brief ? "yazıldı" : "yazılmadı"));
   const bas = b.length ? izle2 ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
-  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
+  const alt = b.length ? (!ilk.tarih ? "" : ilk.tarih < s.bugun ? `İlk içeriğin yayın tarihi geçti: ${tarih(ilk.tarih)}.` : `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.`) + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika sürer.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
   return iki(panel(bas, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle2 ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
 }
 var briefKutusu = (s, ay, d) => html`<div class="brief">${d?.brief ? html`<p class="oku">${d.brief}</p><small class="soluk">${d.briefKim}, ${saat(d.briefZaman)}</small>` : html`<p class="soluk">${s.ekip ? "Müşteri henüz öncelik yazmadı." : "Lansman, fuar, ürün, duyuru… Bir iki cümle yeter; planı buna göre kurarız."}</p>`}
   ${s.ben.rol !== "izle" ? html`<button class="dugme" data-is="brief" data-ay="${ay}">${d?.brief ? "Düzenle" : "Yaz"}</button>` : ""}</div>`;
 function karar(s, id) {
   const sira = bekleyenler(s), i = id ? s.icerikler.find((x) => x.id === id) : sira[0];
-  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ""}</p><a class="dugme ana iri" href="${sira.length ? git(s, "karar", sira[0].id) : git(s, "simdi")}">${sira.length ? "Bekleyenlere bak" : "Şimdi’ye dön"}</a></div></div>`;
+  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ""}</p><a class="dugme ana iri" href="${sira.length ? git(s, "karar", sira[0].id) : git(s, "simdi")}">${sira.length ? "Bekleyenlere bak" : "Şimdi ekranına dön"}</a></div></div>`;
   if (!i) return html`<div class="karsila sakin"><div><p class="buyuk">Hepsi tamam</p><p>Bekleyen karar kalmadı. Teşekkürler.</p><a class="dugme ana iri" href="${git(s, "icerik")}">Ayın tamamını gör</a></div></div>`;
   return detay(s, i, sira);
 }
@@ -660,7 +679,7 @@ function icerik(s) {
   const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${l.length || !d.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d)], "")}</div>` : ""}`;
   return iki(panel("İçerik", l.length ? `${l.length} içerik` : "", arac, B), sag, izgara || tablo ? "izgarada" : "");
 }
-var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
+var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Tekrar dene</button>`;
 var kayitsiz = (c) => c === void 0 ? KAYITSIZ : html`Başkası bunu “${String(c || "boş").slice(0, 80)}” yaptı. <button class="yazi" data-is="hucreDene">Benimkini yaz</button> <button class="yazi" data-is="hucreBirak">Onunkini al</button>`;
 var ayTablosu = (s, l) => l.length ? html`<p class="levha-ad"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span></p><div class="ay-tablo">${l.map((i) => {
   const y = s.hucre?.[i.id] || {}, h = (k, tip, ad2) => html`<input type="${tip}" data-hucre="${k}" value="${y[k] ?? i[k] ?? ""}" aria-label="${ad2}: ${i.baslik}">`;
@@ -748,7 +767,7 @@ function pano(s) {
   if (rev.length) B.push(bolum(++no2, "Revizyon istenenler", kirp(rev.map(mesajli)), `${rev.length} içerik`));
   if (brf.length) B.push(bolum(++no2, "Yeni müşteri öncelikleri", brf.map((x) => satir({ git: yol(x.m, "icerik", x.ay), ic: html`<span class="yazi-kol"><b>${x.m.ad}: ${ayAdi(x.ay)}</b><small>${x.kim}</small><span class="alinti">${x.metin}</span></span>`, deger: "" })), "son 7 gün"));
   if (M.length) B.push(bolum(++no2, "Takip", is.length ? kirp(is.map((x) => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${x.t}</b><small>${x.m.ad}</small></span></span><span class="deger">${x.hatirlat ? html`<button class="dugme" data-is="hatirlat" data-id="${x.m.id}">Hatırlat</button>` : html`<a class="dugme" href="${x.g}">Aç</a>`}</span></div>`), 8) : html`<p class="soluk">Bekleyen iş yok.</p>`, is.length ? `${is.length} iş` : ""));
-  if (A.length) B.push(bolum(++no2, "Arşiv", A.map((m) => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Geri al</button>` })), `${A.length} marka`));
+  if (A.length) B.push(bolum(++no2, "Arşiv", A.map((m) => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Arşivden çıkar</button>` })), `${A.length} marka`));
   if (!M.length) B.push(bos("Buradan başlayın.", "Marka ekleyin, ayın içeriklerini liste olarak yapıştırın, onaya gönderin. Her gün yapılacaklar bu sütunda toplanır.", html`<button class="dugme ana" data-is="markaEkle">+ İlk markayı ekle</button>`));
   const sira = topla("siradakiler").sort((a, c) => (a.tarih + (a.saat || "")).localeCompare(c.tarih + (c.saat || ""))).slice(0, 12);
   const yakinlar = sira.length ? html`<p class="levha-ad"><b>Sıradaki yayınlar</b><span>ilki ${yakin(sira[0].tarih, b)}</span></p><div class="levhalar">${sira.map((x) => html`<a class="levha" href="${yol(x.m, "icerik", x.id)}"><span class="levha-ad"><b>${x.baslik}</b><span>${kisaTarih(x.tarih)}</span></span><span class="levha-g">${kucuk(x.kapak)}</span><span class="levha-alt">${durumEt(x.durum)}<span>${x.m.ad}</span></span></a>`)}</div>` : html`<p class="levha-ad"><b>Sıradaki yayınlar</b></p><p class="soluk">Tarihi yaklaşan içerik yok. Plan ekledikçe görselleri burada sıralanır.</p>`;
@@ -785,10 +804,10 @@ function ekipSimdi(s) {
 
 // src/rapor/sema.js
 var HESAP = {
-  erisim: { ad: "Erişim", ipucu: "Ay içinde sizi gören tekil hesap", tekil: true },
+  erisim: { ad: "Erişim", ipucu: "Ay içinde sizi gören hesap sayısı", tekil: true },
   goruntulenme: { ad: "Görüntülenme", ipucu: "İçeriklerin toplam görülme sayısı" },
   etkilesim: { ad: "Etkileşim", ipucu: "Beğeni, yorum, kaydetme ve paylaşım toplamı" },
-  etkilesen: { ad: "Etkileşen hesap", ipucu: "Etkileşim veren tekil hesap", tekil: true },
+  etkilesen: { ad: "Etkileşen hesap", ipucu: "İçeriklerinizle etkileşen hesap sayısı", tekil: true },
   begeni: { ad: "Beğeni" },
   yorum: { ad: "Yorum" },
   kaydetme: { ad: "Kaydetme" },
@@ -1136,7 +1155,7 @@ var oneriYeri = (c) => {
   const P = c.plan || [];
   return P.length ? html`<em><span>${P.length > 1 ? `${P.length} içerik` : TIP[P[0].tip]}</span>${P[0].tarih ? html` <span>${kisaTarih(P[0].tarih)}${P.length > 1 ? " ve sonrası" : ""}</span>` : ""}</em>` : "";
 };
-var DURUMU = { yapildi: "Uygulandı", kismen: "Bir bölümü", bekliyor: "Planda", yapilmadi: "Uygulanmadı" };
+var DURUMU = { yapildi: "Uygulandı", kismen: "Kısmen", bekliyor: "Planda", yapilmadi: "Uygulanmadı" };
 var GOVDE = {
   ozet: (s) => html`<div class="rp-sayilar">${s.sayilar.map((x, n) => html`<div class="${(s.one ? x.ad === s.one : !n) ? "kara" : ""}"><span>${x.etiket}</span><strong>${kisa(x.d)}</strong>${fark(x.degisim, s.ay)}${x.degisim != null && x.onceki != null ? html`<small class="once">${AYLAR[+ayKay(s.ay, -1).slice(5) - 1]}: ${sayi(x.onceki)}</small>` : ""}<small class="acik">${/^[\d.]+ sayısı$/.test(x.not || "") ? x.not.replace(" sayısı", " tarihinde okundu") : html`${ACIK[x.ad] || ""}${x.not ? html`<br>${x.not}` : ""}`}</small></div>`)}</div>${kartlar(s.alt, "satirda")}${s.not ? html`<p class="rp-dip">${s.not}</p>` : ""}`,
   egilim: (s) => html`<div class="rp-grafikler">${s.seriler.map((x) => egri(x, s.seriler.length > 1))}</div>`,
@@ -1246,7 +1265,7 @@ function ekipPaneli(s, r, ay) {
       <div class="araclar">${r ? html`${!yayinda || deg ? html`<button class="dugme ana" data-is="rpYayimla" data-id="${id}">${yayinda ? "Değişikliği yayımla" : "Müşteriye yayımla"}</button>` : ""}${sunDugmeleri(false)}${yayinda ? html`<button class="dugme" data-is="rpKisa" data-id="${id}">Kısa özet</button>` : ""}<button class="dugme" data-is="rpNotlar" data-id="${id}">Konuşma notları</button>` : kay ? html`<button class="dugme ana" data-is="rpUret" data-ay="${ay}">Raporu hazırla</button>` : ""}</div>
       ${r ? html`<small>${yayinda ? `${tarih(r.yayin.yayinTarihi)} tarihinde ${r.yayimlayan || "ekip"} yayımladı, sürüm ${r.yayin.surum}.` : "Müşteri bu raporu siz yayımlayana kadar görmez."}</small>` : ""}</header>
     ${bolum(no2++, "Raporlar", html`${liste(s, r?.id || s.marka.id + ":" + ay, verili)}${s.raporlar.length + verili.length ? "" : html`<p class="soluk">Henüz rapor yok.</p>`}<button class="dugme" data-is="rpYeni">+ Başka ay</button>`, `${s.raporlar.length} rapor`)}
-    ${bolum(no2++, "Veri", !K ? html`<p class="soluk">Kaynak bilgisi alınıyor…</p>` : html`
+    ${bolum(no2++, "Veri", !K ? html`<p class="soluk">Veri bilgisi alınıyor…</p>` : html`
       ${kaynakSatiri("Instagram", bag ? html`@${bag.hesap}${bag.gunluk ? ` · son okuma ${kisaTarih(bag.gunluk)}` : " · bağlı"}` : K.sifreHazir ? "Bağlı değil. Bir kez bağlayın, her ay kendiliğinden gelsin." : "Otomatik alma henüz kurulmadı. Dosya yükleyebilir ya da sayıları elle girebilirsiniz.", bag ? html`<button class="dugme" data-is="rpCek" data-ay="${ay}">${kay?.cekim?.bitti ? "Yeniden al" : "Bu ayı al"}</button>` : K.sifreHazir ? html`<button class="dugme" data-is="rpBagla">Bağla</button>` : "")}
       ${bag?.hata ? html`<p class="uyari">${bag.hata}</p>` : ""}
       ${kaynakSatiri("Meta Business Suite dosyası", "İçerik ya da genel bakış dışa aktarımı (CSV)", html`<button class="dugme" data-is="rpCsv" data-ay="${ay}">Yükle</button>`)}
@@ -1373,7 +1392,7 @@ function sun(s, r) {
   });
   film.addEventListener("scroll", () => {
     if (!dikey()) return;
-    const y = film.scrollTop + film.clientHeight / 2, k = L.findLastIndex((x) => x.offsetTop <= y);
+    const y = film.scrollTop + film.clientHeight / 2, k = L.filter((x) => x.offsetTop <= y).length - 1;
     if (k >= 0 && k !== n) {
       n = k;
       d.querySelector(".rp-sayac").textContent = `${n + 1} / ${L.length}`;
@@ -1443,8 +1462,8 @@ function csvPenceresi({ s, cagir: cagir2, yenile }, ay, bitti) {
       const I = p.ic?.icerikler || [], A = {};
       for (const i of I) A[i.tarih.slice(0, 7)] = (A[i.tarih.slice(0, 7)] || 0) + 1;
       const sf = p.ic && p.ic.icerikler.length && !I.some((i) => Object.keys(i.m).length);
-      return html`<div class="rp-dosya"><b>${p.ad}</b>${p.ic ? html`<p>${I.length} gönderi okundu${Object.keys(A).length ? ": " + Object.entries(A).sort().map(([a, k]) => `${ayAdi(a)} ${k}`).join(", ") : ""}.</p>${p.ic.atlanan.tarihsiz ? html`<p class="uyari">${p.ic.atlanan.tarihsiz} satırın tarihi okunamadı, alınmayacak.</p>` : ""}${p.ic.atlanan.facebook ? html`<p>${p.ic.atlanan.facebook} Facebook satırı atlandı.</p>` : ""}${p.ic.tarihBelirsiz ? html`<p class="uyari">Tarihler gün/ay ya da ay/gün olabilir; aşağıdaki dağılımı kontrol edin.</p>` : ""}${sf ? html`<p class="uyari">Sayı sütunları tanınmadı. Aşağıdan eşleyin.</p>` : ""}
-        <details ${sf || !I.length || esleme?.[p.ad] ? ham("open") : ""}><summary>Sütun eşlemesi</summary><div class="alanlar">${Object.entries(ALANLAR).map(([k, t]) => html`<div class="alan yarim"><label>${t}<select data-dosya="${p.ad}" data-alan="${k}"><option value="">Dosyada yok</option>${p.ic.basliklar.map((b, m) => b ? html`<option value="${m}" ${p.ic.esleme[k] === m ? ham("selected") : ""}>${b}</option>` : "")}</select></label></div>`)}</div></details>` : ""}
+      return html`<div class="rp-dosya"><b>${p.ad}</b>${p.ic ? html`<p>${I.length} gönderi okundu${Object.keys(A).length ? ": " + Object.entries(A).sort().map(([a, k]) => `${ayAdi(a)} ${k}`).join(", ") : ""}.</p>${p.ic.atlanan.tarihsiz ? html`<p class="uyari">${p.ic.atlanan.tarihsiz} satırın tarihi okunamadı, alınmayacak.</p>` : ""}${p.ic.atlanan.facebook ? html`<p>${p.ic.atlanan.facebook} Facebook satırı atlandı.</p>` : ""}${p.ic.tarihBelirsiz ? html`<p class="uyari">Tarihler gün/ay ya da ay/gün olabilir; aşağıdaki dağılımı kontrol edin.</p>` : ""}${sf ? html`<p class="uyari">Sayı sütunları tanınmadı. Aşağıda hangi sütunun ne olduğunu seçin.</p>` : ""}
+        <details ${sf || !I.length || esleme?.[p.ad] ? ham("open") : ""}><summary>Dosyadaki sütunlar</summary><div class="alanlar">${Object.entries(ALANLAR).map(([k, t]) => html`<div class="alan yarim"><label>${t}<select data-dosya="${p.ad}" data-alan="${k}"><option value="">Dosyada yok</option>${p.ic.basliklar.map((b, m) => b ? html`<option value="${m}" ${p.ic.esleme[k] === m ? ham("selected") : ""}>${b}</option>` : "")}</select></label></div>`)}</div></details>` : ""}
         ${Object.keys(p.g.hesap).length ? html`<p>Hesap değerleri: ${Object.entries(p.g.hesap).map(([k, v]) => `${HESAP[k].ad} ${sayi(v)}`).join(", ")}.</p>` : ""}${p.g.atlanan.length ? html`<p class="soluk">Alınmayan: ${p.g.atlanan.join(", ")}. Günlük erişim toplanamaz; aylık erişimi elle girin.</p>` : ""}${!p.ic && !Object.keys(p.g.hesap).length ? html`<p class="uyari">Bu dosyada ${ayAdi(ay)} için okunabilir veri bulunamadı.</p>` : ""}</div>`;
     })}`.s;
   };
@@ -1545,10 +1564,11 @@ var raporEylem = {
     const { r } = secim(s, s.yol[1]);
     if (r) sun(s, r);
   },
+  // Görseller hazırsa beklenmez: iPhone yazdırmayı dokunuştan hemen sonra ister.
   async rpPdf() {
     const I = [...document.querySelectorAll(".rp-liste img")];
     for (const i of I) i.loading = "eager";
-    await Promise.race([Promise.all(I.map((i) => i.decode().catch(() => {
+    if (I.some((i) => !i.complete)) await Promise.race([Promise.all(I.map((i) => i.decode().catch(() => {
     }))), new Promise((t) => setTimeout(t, 8e3))]);
     print();
   },
@@ -1568,7 +1588,7 @@ var raporEylem = {
     const { s, cagir: cagir2, form: form2 } = o, ay = secim(s, s.yol[1]).ay;
     form2({
       baslik: "Instagram hesabını bağla",
-      not: "Meta uygulamasında bu hesap için üretilen erişim anahtarını yapıştırın. Adımlar docs/RAPOR.md belgesinde. Anahtar şifreli saklanır ve bir daha gösterilmez.",
+      not: "Meta uygulamasında bu hesap için üretilen erişim anahtarını yapıştırın. Adımlar rapor belgesinde (docs/RAPOR.md). Anahtar şifreli saklanır ve bir daha gösterilmez.",
       dugme: "Bağla",
       alanlar: [{ ad: "anahtar", etiket: "Erişim anahtarı", tip: "password", zorunlu: 1 }, { ad: "yine", etiket: "Hesap adı markadakiyle aynı değilse", tip: "secim", secenek: [["", "Bağlama, beni uyar"], ["1", "Yine de bağla"]] }],
       async kaydet(v) {
@@ -1601,7 +1621,7 @@ var raporEylem = {
         b.textContent = y.kalan ? `Alınıyor, ${y.kalan} gönderi kaldı…` : "Alınıyor…";
       }
       await hazirla(o, ay);
-      bildir(y.bitti ? `${ayAdi(ay)} verisi alındı, rapor hazır` : "Verinin bir bölümü alındı; biraz sonra yeniden deneyin", !y.bitti);
+      bildir(y.bitti ? `${ayAdi(ay)} verisi alındı, rapor hazır` : "Verinin bir bölümü alındı; biraz sonra tekrar deneyin", !y.bitti);
     } catch (e) {
       await tazele(o);
       throw e;
@@ -1629,7 +1649,7 @@ var raporEylem = {
             continue;
           }
           hesap[k] = sayiCoz(v);
-          if (hesap[k] == null) throw new Error(`${HESAP[k].ad}: “${v}” sayı olarak okunamadı.`);
+          if (hesap[k] == null) throw new Error(`${HESAP[k].ad}: “${v}” sayı olarak okunamadı. Örneğin 1250 yazın.`);
         }
         if (!Object.keys(hesap).length) return;
         await o.cagir("POST", "rapor/veri", { marka: o.s.marka.id, ay, k: "elle", hesap });
@@ -1678,7 +1698,7 @@ var raporEylem = {
     o.form({
       baslik: SLAYT[id],
       not: C.length ? "Boş bıraktığınız cümle gösterilmez. İlk cümle slaydın büyük mesajıdır." : null,
-      alanlar: [...baslikli ? [{ ad: "baslik", etiket: "Başlık", deger: x.baslik, ornek: id === "kapak" ? ayAdi(r.ay) : `${ayAdi(x.ay)} için önerilerimiz` }] : [], ...C.map((c, n) => ({ ad: "c" + n, etiket: n || baslikli ? `Cümle ${n + 1}` : "Ana mesaj", tip: "metin", satir: 2, deger: c.gizli ? "" : c.metin, ipucu: c.gizli ? `Gizli: ${asil[c.id]}` : c.yeni ? `Veri değişti; kuralın yeni cümlesi: ${c.yeni}` : c.dayanak })), { ad: "yorum", etiket: "Yorumunuz", tip: "metin", satir: 3, deger: x.yorum, ipucu: "İsteğe bağlı. Slaytta ayrı bir kutuda görünür." }],
+      alanlar: [...baslikli ? [{ ad: "baslik", etiket: "Başlık", deger: x.baslik, ornek: id === "kapak" ? ayAdi(r.ay) : `${ayAdi(x.ay)} için önerilerimiz` }] : [], ...C.map((c, n) => ({ ad: "c" + n, etiket: n || baslikli ? `Cümle ${n + 1}` : "Ana mesaj", tip: "metin", satir: 2, deger: c.gizli ? "" : c.metin, ipucu: c.gizli ? `Gizli: ${asil[c.id]}` : c.yeni ? `Veri değişti. Önerilen yeni cümle: ${c.yeni}` : c.dayanak })), { ad: "yorum", etiket: "Yorumunuz", tip: "metin", satir: 3, deger: x.yorum, ipucu: "İsteğe bağlı. Slaytta ayrı bir kutuda görünür." }],
       async kaydet(_, d, f) {
         const v = {}, cumle = {};
         for (const [k, t] of Object.entries(f)) {
@@ -1850,18 +1870,18 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     if (e.iptal) return;
     kok.innerHTML = html`<main><div class="karsila sakin"><div><p class="buyuk">Açılamadı</p><p>${e.message}</p><button class="dugme ana" data-is="tekrar">Tekrar dene</button></div></div></main>`.s;
   };
-  let tusla = false;
+  let tusla2 = false;
   document.addEventListener("keydown", () => {
-    tusla = true;
+    tusla2 = true;
   }, true);
   document.addEventListener("pointerdown", () => {
-    tusla = false;
+    tusla2 = false;
   }, true);
   function ciz(yeni) {
     const e = s.yol[0] || "simdi", id = s.yol[1], pano2 = s.ekip && !s.marka, bek = pano2 ? 0 : s.ekip ? sirasiEkipte(s) : ben.rol === "izle" ? 0 : bekleyenler(s).length;
     const ekran = pano2 ? pano(s) : e === "karar" ? karar(s, id) : e === "icerik" ? id ? bul("icerikler", id) ? detay(s, bul("icerikler", id)) : icerik(s) : icerik(s) : e === "takvim" ? takvim(s) : e === "strateji" ? strateji(s) : e === "dosyalar" ? dosyalar(s) : e === "raporlar" ? raporEkrani(s, id) : s.ekip ? ekipSimdi(s) : simdi(s);
     const aktif = e === "karar" ? "simdi" : e, bas = s.ekip && s.marka ? s.marka.id + "." : "";
-    const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla || document.activeElement !== document.body;
+    const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla2 || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector(".detay-sol .serit")?.scrollLeft || 0;
     const yer = yeni ? [] : [".panel", ".kuyu"].map((x) => document.querySelector(x)?.scrollTop || 0);
     const canli = document.body.moveBefore && kok.querySelector(".kuyu .sahne:has(iframe[src])");
@@ -1879,6 +1899,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       } else canli.remove();
     }
     izle(kok);
+    document.body.classList.toggle("kararli", !!kok.querySelector(".karar-bar"));
     const n = document.querySelector(".moduller");
     if (n) {
       n.scrollLeft = kay;
@@ -2007,7 +2028,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     dene = setTimeout(async () => {
       const L = v[ad2].trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
       if (!c) {
-        y.innerHTML = v[ad2] ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
+        y.innerHTML = v[ad2] ? '<p class="uyari">Link tanınmadı. https:// ile başlayan adresi yapıştırın.</p>' : "";
         return;
       }
       y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim" data-url="${ilk}">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${c.not ? html`<p class="uyari">${c.not}</p>` : ""}${(ad2 === "klasor" ? s.donemler.filter((x) => x.klasor && x.ay !== s.ay && anahtar2(x.klasor) === anahtar2(ilk)).map((x) => `Bu klasör ${ayAdi(x.ay)} planında da kullanılıyor; doğru ay mı?`) : tekrar(L)).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
@@ -2063,7 +2084,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
           await cagir2("PUT", "teslim/" + t.id, { ...v, ...erisim ? { erisim } : {} });
         } else {
           const l = coklu ? v.url.split(/\s+/).filter(Boolean) : [v.url], bz = l.find((x) => !baglantiCoz(x));
-          if (bz) throw new Error("Bu satır bağlantı değil: " + bz.slice(0, 60));
+          if (bz) throw new Error("Bu satır link değil: " + bz.slice(0, 60));
           yeni = (await cagir2("POST", "teslim", { ...v, url: l[0], linkler: l, marka: s.marka.id, icerik: icerik2?.id, yeniSurum: !!yeniSurum, ...erisim ? { erisim } : {} })).teslimler;
         }
         s.surum = null;
@@ -2176,7 +2197,7 @@ ${nere(x)}`;
       const x = b.closest(".detay-sol").querySelector(".sahne"), a = x.classList.toggle("isaret-kip");
       b.setAttribute("aria-pressed", a);
       b.textContent = a ? "Vazgeç" : "Görselde işaretle";
-      if (a) bildir("Görselde değişmesini istediğiniz yere dokunun");
+      if (a) bildir("Görselde değişmesini istediğiniz yeri seçin");
     },
     nokta(b) {
       const x = document.querySelector(`[data-olay="${b.dataset.o}"]`);
@@ -2246,7 +2267,7 @@ ${nere(x)}`;
         baslik: "Revizyon iste",
         dugme: "Gönder",
         sakla: "rev." + i.id,
-        not: hak && n >= hak ? `Bu içerik için kapsamdaki ${hak} revizyon kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null,
+        not: hak && n >= hak ? `Bu içerik için ${hak} revizyon hakkınız kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null,
         alanlar: [{ ad: "metin", etiket: "Ne değişsin?", tip: "metin", satir: 5, zorunlu: 1, deger: document.getElementById("yorum")?.value || isaretNotu(i, gorulen.surum), ornek: "Örneğin: 2. görselde ürün daha yakından görünsün." }],
         // Not, pencere açılırken görülen sürüme aittir; arada yenisi geldiyse yazı saklanır ve önce yenisi gösterilir.
         async kaydet(v) {
@@ -2477,7 +2498,7 @@ ${nere(x)}`;
       const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {};
       form({
         baslik: m.id ? "Marka ayarları" : "Yeni marka",
-        alanlar: [{ ad: "ad", etiket: "Marka adı", deger: m.ad, zorunlu: 1 }, { ad: "hesap", etiket: "Instagram hesabı", deger: m.hesap, ornek: "markaadi", yarim: 1 }, { ad: "kisi", etiket: "Müşteride onay veren", deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: "h_" + k, etiket: `Ayda ${t.toLocaleLowerCase("tr")}`, tip: "number", deger: h[k], yarim: 1 })), { ad: "revizyonHakki", etiket: "İçerik başına revizyon hakkı", tip: "number", deger: m.revizyonHakki ?? 2, yarim: 1 }],
+        alanlar: [{ ad: "ad", etiket: "Marka adı", deger: m.ad, zorunlu: 1 }, { ad: "hesap", etiket: "Instagram hesabı", deger: m.hesap, ornek: "markaadi", yarim: 1 }, { ad: "kisi", etiket: "Müşteride onay veren", deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: "h_" + k, etiket: `Ayda ${k === "post" ? "tekli gönderi" : k === "carousel" ? "kaydırmalı gönderi" : t.toLocaleLowerCase("tr")}`, tip: "number", deger: h[k], yarim: 1 })), { ad: "revizyonHakki", etiket: "İçerik başına revizyon hakkı", tip: "number", deger: m.revizyonHakki ?? 2, yarim: 1 }],
         async kaydet(v) {
           const y = await cagir2(m.id ? "PUT" : "POST", "marka" + (m.id ? "/" + m.id : ""), { ...v, hesap: v.hesap.replace(/^@/, ""), aylikHedef: Object.fromEntries(Object.keys(TIP).map((k) => [k, +v["h_" + k] || 0])) });
           s.markalar = null;
@@ -2494,7 +2515,7 @@ ${nere(x)}`;
     linkler() {
       const cizL = (d) => {
         d.innerHTML = html`<div class="form"><header><h2>Müşteri linkleri</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">Her kişiye kendi linkini verin; kararlar o adla kaydedilir. Linki olan herkes sayfayı açabilir.</p>
-        <div class="linkler">${s.baglantilar.map((k) => html`<div><b>${k.ad}</b><small>${k.rol === "onay" ? "Onaylayan" : "İzleyen"}</small><span class="bosluk"></span><button class="dugme" data-l="kopya" data-id="${k.id}">Linki kopyala</button><a class="dugme" href="${link(k)}" target="_blank" rel="noopener">Müşteri gözüyle aç</a><button class="yazi" data-l="yenile" data-id="${k.id}">Yenile</button><button class="yazi" data-l="sil" data-id="${k.id}">Sil</button></div>`)}</div>
+        <div class="linkler">${s.baglantilar.map((k) => html`<div><b>${k.ad}</b><small>${k.rol === "onay" ? "Onaylayan" : "İzleyen"}</small><span class="bosluk"></span><button class="dugme" data-l="kopya" data-id="${k.id}">Linki kopyala</button><a class="dugme" href="${link(k)}" target="_blank" rel="noopener">Müşteri gözüyle aç</a><button class="yazi" data-l="yenile" data-id="${k.id}">Linki yenile</button><button class="yazi" data-l="sil" data-id="${k.id}">Sil</button></div>`)}</div>
         <form class="yeni-link"><label class="gizli" for="yl-ad">Ad</label><input id="yl-ad" name="ad" required placeholder="Kişi adı"><label class="gizli" for="yl-rol">Yetki</label><select id="yl-rol" name="rol"><option value="onay">Onaylayan</option><option value="izle">İzleyen</option></select><button class="dugme ana">Ekle</button></form></div>`.s;
       };
       pencere("", { acildi(d) {
@@ -2726,11 +2747,11 @@ async function cagir(yontem, yol, govde) {
   try {
     y = await fetch("/api/" + yol, { method: yontem, headers: h, body: yontem === "GET" ? void 0 : JSON.stringify(govde || {}) });
   } catch {
-    throw new Error("Bağlantı kurulamadı. İnternetinizi kontrol edin.");
+    throw new Error("Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.");
   }
-  const v = await y.json().catch(() => ({ hata: "Sunucu yanıt vermedi." }));
+  const v = await y.json().catch(() => ({ hata: "Yanıt alınamadı. Biraz sonra tekrar deneyin." }));
   if (!y.ok) {
-    const e = new Error(y.status === 401 && !anahtar && !["ben", "giris"].includes(yol) ? "Oturumunuz doldu. Yeni sekmede /ekip adresinden giriş yapın, sonra burada yeniden deneyin; yazdıklarınız duruyor." : v.hata || "Bir sorun oldu.");
+    const e = new Error(y.status === 401 && !anahtar && !["ben", "giris"].includes(yol) ? "Oturumunuz doldu. Yeni sekmede /ekip adresinden giriş yapın, sonra burada tekrar deneyin; yazdıklarınız duruyor." : v.hata || "Bir sorun oldu. Tekrar deneyin.");
     e.kod = y.status;
     e.sifreyle = v.sifreyle;
     e.access = v.access;
@@ -2740,7 +2761,7 @@ async function cagir(yontem, yol, govde) {
 }
 var uyg = document.getElementById("uyg");
 function giris() {
-  uyg.innerHTML = html`<main class="giris"><form class="form sayfa"><p class="marka">GRIYER</p><h1>Sosyal Medya</h1><div class="alan"><label for="g-ad">Adınız</label><input id="g-ad" name="ad" required autocomplete="given-name"></div><div class="alan"><label for="g-s">Ekip şifresi</label><input id="g-s" name="sifre" type="password" required autocomplete="current-password"></div><p class="form-hata" role="alert"></p><button class="dugme ana iri">Giriş</button></form></main>`.s;
+  uyg.innerHTML = html`<main class="giris"><form class="form sayfa"><p class="marka">GRIYER</p><h1>Sosyal Medya</h1><div class="alan"><label for="g-ad">Adınız</label><input id="g-ad" name="ad" required autocomplete="given-name"></div><div class="alan"><label for="g-s">Ekip şifresi</label><input id="g-s" name="sifre" type="password" required autocomplete="current-password"></div><p class="form-hata" role="alert"></p><button class="dugme ana iri">Giriş yap</button></form></main>`.s;
   uyg.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     try {

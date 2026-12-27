@@ -47,7 +47,7 @@ const levhalar = (s, l, yok, ekran) => l.length ? html`<div class="levhalar">${l
 export function haftaMetni(s) {
   const son = new Date(Date.parse(s.bugun) + 6 * 864e5).toISOString().slice(0, 10), l = sirala(s.icerikler.filter(i => i.tarih >= s.bugun && i.tarih <= son)), b = bekleyenler(s);
   const satirla = i => `• ${kisaTarih(i.tarih)} ${GUNLER[haftaGunu(i.tarih)]}${i.saat ? ' ' + i.saat : ''}: ${i.baslik}`, y = l.filter(i => i.durum === 'onayli');
-  return [y.length ? 'Bu hafta yayında:\n' + y.map(satirla).join('\n') : 'Bu hafta için onaylı yayın yok.', b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):\n` + b.map(i => i.tarih ? satirla(i) : `• ${i.baslik}`).join('\n') : 'Sizi bekleyen karar yok.'].join('\n\n');
+  return [y.length ? 'Bu hafta yayımlanacaklar:\n' + y.map(satirla).join('\n') : 'Bu hafta için onaylı yayın yok.', b.length ? `Kararınızı bekleyen ${b.length} içerik var (yanında planlanan yayın günü):\n` + b.map(i => i.tarih ? satirla(i) : `• ${i.baslik}`).join('\n') : 'Sizi bekleyen karar yok.'].join('\n\n');
 }
 function yenilikler(s) {
   if (!s.onceki) return [];
@@ -72,7 +72,7 @@ export function simdi(s) {
   if (dosya.length) B.push(bolum(++no, 'Son eklenen dosyalar', dosya.map(t => dosyaSatiri(t)), kisaTarih(dosya[0].olusturma)));
   if (!izle || d?.brief) B.push(bolum(++no, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d), d?.brief ? 'yazıldı' : 'yazılmadı'));
   const bas = b.length ? (izle ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor`) : 'Sizi bekleyen iş yok';
-  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : '') + (izle ? '' : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * .4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : 'Yeni içerik hazır olduğunda burada göreceksiniz.';
+  const alt = b.length ? (!ilk.tarih ? '' : ilk.tarih < s.bugun ? `İlk içeriğin yayın tarihi geçti: ${tarih(ilk.tarih)}.` : `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.`) + (izle ? '' : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * .4))} dakika sürer.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : 'Yeni içerik hazır olduğunda burada göreceksiniz.';
   return iki(panel(bas, '', html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, 'karar', ilk.id)}">${izle ? 'İçeriklere bak' : 'Şimdi incele'}</a>` : ''}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], 'Yeni içerik geldiğinde önizlemesi burada görünür.', b.length ? 'karar' : 'icerik'));
 }
 const briefKutusu = (s, ay, d) => html`<div class="brief">${d?.brief ? html`<p class="oku">${d.brief}</p><small class="soluk">${d.briefKim}, ${saat(d.briefZaman)}</small>` : html`<p class="soluk">${s.ekip ? 'Müşteri henüz öncelik yazmadı.' : 'Lansman, fuar, ürün, duyuru… Bir iki cümle yeter; planı buna göre kurarız.'}</p>`}
@@ -81,7 +81,7 @@ const briefKutusu = (s, ay, d) => html`<div class="brief">${d?.brief ? html`<p c
 /* ---- Karar ekranı: tek içerik, tek karar ---- */
 export function karar(s, id) {
   const sira = bekleyenler(s), i = id ? s.icerikler.find(x => x.id === id) : sira[0];
-  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ''}</p><a class="dugme ana iri" href="${sira.length ? git(s, 'karar', sira[0].id) : git(s, 'simdi')}">${sira.length ? 'Bekleyenlere bak' : 'Şimdi’ye dön'}</a></div></div>`;
+  if (!i && id) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.${sira.length ? ` Sizi bekleyen ${sira.length} içerik var.` : ''}</p><a class="dugme ana iri" href="${sira.length ? git(s, 'karar', sira[0].id) : git(s, 'simdi')}">${sira.length ? 'Bekleyenlere bak' : 'Şimdi ekranına dön'}</a></div></div>`;
   if (!i) return html`<div class="karsila sakin"><div><p class="buyuk">Hepsi tamam</p><p>Bekleyen karar kalmadı. Teşekkürler.</p><a class="dugme ana iri" href="${git(s, 'icerik')}">Ayın tamamını gör</a></div></div>`;
   return detay(s, i, sira);
 }
@@ -145,7 +145,7 @@ export function icerik(s) {
     : html`${l.length || !d.klasor ? levhalar(s, l, 'Bu ayın görselleri burada görünecek.') : ''}${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d)], '')}</div>` : ''}`;
   return iki(panel('İçerik', l.length ? `${l.length} içerik` : '', arac, B), sag, izgara || tablo ? 'izgarada' : '');
 }
-const KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
+const KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Tekrar dene</button>`;
 /** Aynı hücreyi bu sırada başkası değiştirdiyse hangisinin kalacağını kullanıcı seçer. */
 export const kayitsiz = c => c === undefined ? KAYITSIZ : html`Başkası bunu “${String(c || 'boş').slice(0, 80)}” yaptı. <button class="yazi" data-is="hucreDene">Benimkini yaz</button> <button class="yazi" data-is="hucreBirak">Onunkini al</button>`;
 // Ayın bütün metin ve tarihleri tek ekranda yazılır; her hücre çıkınca kaydedilir.
@@ -230,7 +230,7 @@ export function pano(s) {
   if (rev.length) B.push(bolum(++no, 'Revizyon istenenler', kirp(rev.map(mesajli)), `${rev.length} içerik`));
   if (brf.length) B.push(bolum(++no, 'Yeni müşteri öncelikleri', brf.map(x => satir({ git: yol(x.m, 'icerik', x.ay), ic: html`<span class="yazi-kol"><b>${x.m.ad}: ${ayAdi(x.ay)}</b><small>${x.kim}</small><span class="alinti">${x.metin}</span></span>`, deger: '' })), 'son 7 gün'));
   if (M.length) B.push(bolum(++no, 'Takip', is.length ? kirp(is.map(x => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${x.t}</b><small>${x.m.ad}</small></span></span><span class="deger">${x.hatirlat ? html`<button class="dugme" data-is="hatirlat" data-id="${x.m.id}">Hatırlat</button>` : html`<a class="dugme" href="${x.g}">Aç</a>`}</span></div>`), 8) : html`<p class="soluk">Bekleyen iş yok.</p>`, is.length ? `${is.length} iş` : ''));
-  if (A.length) B.push(bolum(++no, 'Arşiv', A.map(m => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Geri al</button>` })), `${A.length} marka`));
+  if (A.length) B.push(bolum(++no, 'Arşiv', A.map(m => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Arşivden çıkar</button>` })), `${A.length} marka`));
   if (!M.length) B.push(bos('Buradan başlayın.', 'Marka ekleyin, ayın içeriklerini liste olarak yapıştırın, onaya gönderin. Her gün yapılacaklar bu sütunda toplanır.', html`<button class="dugme ana" data-is="markaEkle">+ İlk markayı ekle</button>`));
   // Bütün markaların sıradaki yayınları, görselleriyle: eksik görsel ve onaysız yayın buradan seçilir.
   const sira = topla('siradakiler').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || ''))).slice(0, 12);

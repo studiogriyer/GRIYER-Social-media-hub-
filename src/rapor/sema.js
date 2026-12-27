@@ -4,10 +4,10 @@
 //   d değer, k kaynak ('meta'|'csv'|'elle'), z alındığı an
 //   içerik {id, url, tarih, saat, tip, metin, gorsel?, gid?, z, m:{metrik:[değer, kaynak]}}
 export const HESAP = {
-  erisim: { ad: 'Erişim', ipucu: 'Ay içinde sizi gören tekil hesap', tekil: true },
+  erisim: { ad: 'Erişim', ipucu: 'Ay içinde sizi gören hesap sayısı', tekil: true },
   goruntulenme: { ad: 'Görüntülenme', ipucu: 'İçeriklerin toplam görülme sayısı' },
   etkilesim: { ad: 'Etkileşim', ipucu: 'Beğeni, yorum, kaydetme ve paylaşım toplamı' },
-  etkilesen: { ad: 'Etkileşen hesap', ipucu: 'Etkileşim veren tekil hesap', tekil: true },
+  etkilesen: { ad: 'Etkileşen hesap', ipucu: 'İçeriklerinizle etkileşen hesap sayısı', tekil: true },
   begeni: { ad: 'Beğeni' }, yorum: { ad: 'Yorum' }, kaydetme: { ad: 'Kaydetme' }, paylasim: { ad: 'Paylaşım' },
   linkTik: { ad: 'Profil linkine tıklama', ipucu: 'Adres, arama, e-posta ve mesaj düğmeleri' },
   profil: { ad: 'Profil ziyareti' },
