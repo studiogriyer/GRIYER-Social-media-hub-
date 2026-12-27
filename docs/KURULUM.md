@@ -40,7 +40,7 @@ Komut kendi `griyer-hub` veritabanını açar; teklif sistemine (`griyer-os`) do
 | `EKIP_SIFRE` | `/ekip` girişi, en az 12 karakter | `cd ~/griyer-hub && npx wrangler secret put EKIP_SIFRE -c wrangler.yerel.toml` → yeni şifreyi yapıştırın. Herkes yeniden giriş yapar. |
 | `IG_SIFRE` | Rapor için kaydedilen Instagram anahtarlarını kilitler | **Değiştirmeyin.** Değişirse bütün Instagram hesapları yeniden bağlanır. |
 
-İkisini de kurulum üretir, varsa dokunmaz.
+İkisini de kurulum üretir, varsa dokunmaz. Instagram bağlantısı ve aylık rapor: [RAPOR.md](RAPOR.md).
 
 Şifreyle giriş açık kaldıkça deneme sayısını sınırlayın (kendi alan adınızda): Security → WAF → Rate limiting, yol `/api/giris`, IP başına dakikada 10 istek.
 

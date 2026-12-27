@@ -1,5 +1,5 @@
 // Demo verisi: markalar, kişiler ve içerikler uydurmadır. Görseller kodla çizilir.
-import { ayKay } from '../arayuz/yardimci.js';
+import { ayKay } from '../arayuz/yardimci.js'; import { ornekRapor } from './ornek-rapor.js';
 const P = [['#d8cfc2', '#a9583a', '#f3ede4', '#3c2b22'], ['#b9c4c1', '#2f4a48', '#eef0ea', '#d7a86e'], ['#e6ddcf', '#6f7d63', '#fbf8f1', '#33392c'], ['#c9ced4', '#4b5a6b', '#f2f3f4', '#c96f4a'], ['#ddc9b6', '#7e3f2c', '#f7efe6', '#22201d'], ['#cfd3c4', '#8c8f6a', '#f6f5ec', '#4a3a2c']];
 const C = [
   ([a, b, c, d]) => `<rect width="400" height="500" fill="${a}"/><path d="M60 500V230a90 90 0 01180 0v270z" fill="${d}"/><path d="M95 500V240a70 70 0 01140 0v260z" fill="${b}"/><path d="M235 500l105-60V190l-105 40z" fill="${c}" opacity=".55"/><rect y="470" width="400" height="30" fill="${c}"/>`,
@@ -51,5 +51,6 @@ export function ornekVeri(bugun) {
   etk('e1', 6, 'Yılbaşı'); etk('e2', 18, 'Tasarım fuarı', { bitis: gun(21), yer: 'İstanbul' }); etk('e3', 25, 'Koleksiyon lansmanı', { yer: 'Showroom' }); etk('e4', null, 'Mimar buluşması', { belirsiz: 'Son çeyrek', yer: 'Ankara' }); etk('e5', null, 'Fabrika ziyareti', { belirsiz: 'Mart, gün belli değil' });
   koy('donem', { id: 'nova:' + ay, marka: 'nova', ay, odak: 'Lansmandan önce malzemeyi tanıtıyoruz: renk, doku ve üretim. Ürün adı ayın son haftasına kadar geçmiyor.', brief: 'Fuar davetiyesi ay sonunda çıkacak. Otel projesi müşteri izni gelene kadar paylaşılmasın.', briefKim: 'Defne', briefZaman: an(-22) });
   koy('donem', { id: 'nova:' + ayKay(ay, 1), marka: 'nova', ay: ayKay(ay, 1), odak: 'Toprak koleksiyonu lansmanı.' });
+  ornekRapor(K, bugun);
   return K;
 }

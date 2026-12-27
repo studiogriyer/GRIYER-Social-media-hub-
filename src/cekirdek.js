@@ -89,7 +89,7 @@ function musteriPaketi(b) {
     teslimler: b.teslimler.filter(t => !t.icerik || idler.has(t.icerik)).map(({ erisim, kirik, ...t }) => t),
     olaylar: b.olaylar.filter(o => !o.ic && (!o.icerik || idler.has(o.icerik))),
     etkinlikler: b.etkinlikler,
-    raporlar: b.raporlar.filter(r => r.durum === 'yayinda').map(r => r.yayin || r),
+    raporlar: b.raporlar.filter(r => r.durum === 'yayinda' && r.yayin).map(r => r.yayin),
     donemler: b.donemler,
     baglantilar: []
   };
@@ -191,7 +191,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       raporTaslak: ra.filter(x => x.marka === m.id && x.durum !== 'yayinda').length
     })) };
   }
-  if (yontem === 'GET' && p[0] === 'yedek') return { surum: 1, zaman: simdi, kayitlar: Object.fromEntries(await Promise.all(['marka', ...TOPLULUK].map(async t => [t, await depo.liste(t)]))) };
+  if (yontem === 'GET' && p[0] === 'yedek') return { surum: 1, zaman: simdi, kayitlar: Object.fromEntries(await Promise.all(['marka', ...TOPLULUK, 'raporveri', 'raporgorsel'].map(async t => [t, await depo.liste(t)]))) };
 
   if (yontem === 'POST' && p[0] === 'erisim') {
     const c = baglantiCoz(govde.url); yok(c, 'Geçerli bir bağlantı yapıştırın (https://…)');

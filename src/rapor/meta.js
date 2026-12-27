@@ -1,0 +1,113 @@
+// Instagram API (Instagram Login, graph.instagram.com). Resmî belgeye göre yazıldı; gerçek hesapla denenmedi. Ayrıntı: docs/RAPOR.md
+import { ayEkle, aySiniri, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
+
+const KOK = 'https://graph.instagram.com/', GUN30 = 30 * 86400;
+const HESAP_M = { reach: 'erisim', views: 'goruntulenme', accounts_engaged: 'etkilesen', total_interactions: 'etkilesim', likes: 'begeni', comments: 'yorum', saves: 'kaydetme', shares: 'paylasim', profile_links_taps: 'linkTik' };
+const TEKIL = ['reach', 'accounts_engaged'];
+const ICERIK_M = { reach: 'erisim', views: 'goruntulenme', likes: 'begeni', comments: 'yorum', saved: 'kaydetme', shares: 'paylasim', total_interactions: 'etkilesim' };
+const HIKAYE_M = { reach: 'erisim', views: 'goruntulenme', shares: 'paylasim', total_interactions: 'etkilesim' };
+const ALAN = 'id,caption,media_type,permalink,timestamp,thumbnail_url,media_url';
+
+export class MetaHata extends Error { constructor(m, kod) { super(m); this.kod = kod; } }
+/** Bu çalışmada yapılabilecek istek kalmadı; kalan iş sonraki çalışmaya kalır. */
+export class ButceBitti extends Error {}
+
+/** @param butce {ag:number} çalışma başına dış istek hakkı; ücretsiz Workers planında toplam 50. */
+export function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = 'v26.0' }) {
+  return async function al(yol, p = {}, surumlu = true) {
+    if (butce.ag < 1) throw new ButceBitti('İstek hakkı doldu'); butce.ag--;
+    let y, v;
+    // Adres anahtarı taşır; hata iletisine ve günlüğe hiçbir zaman yazılmaz.
+    try { y = await getir(KOK + (surumlu ? surum + '/' : '') + yol + '?' + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(20000) }); v = await y.json(); }
+    catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra yeniden deneyin.', 0); }
+    if (y.ok && !v.error) return v;
+    const k = v.error?.code;
+    throw new MetaHata(k === 190 ? 'Instagram bağlantısı geçersiz ya da süresi dolmuş. Yeni anahtarla yeniden bağlayın.' : k === 10 || (k >= 200 && k < 300) ? 'Bağlantının istatistik izni yok ya da bu veri için yeterli görüntüleyen yok.' : [4, 17, 32, 613].includes(k) ? 'Instagram istek sınırına ulaşıldı. Bir saat sonra yeniden deneyin.' : `Instagram isteği reddetti (kod ${k ?? y.status}).`, k ?? y.status);
+  };
+}
+/** Bu hatalarda tek tek denemenin anlamı yoktur. */
+const ciddi = e => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
+
+export const hesapBilgisi = al => al('me', { fields: 'user_id,username,account_type,followers_count' });
+export async function jetonYenile(al, simdi) { const y = await al('refresh_access_token', { grant_type: 'ig_refresh_token' }, false); return y.access_token ? { jeton: y.access_token, bitis: new Date(Date.parse(simdi) + (y.expires_in || 60 * 86400) * 1000).toISOString() } : null; }
+
+const toplam = d => d?.total_value?.value ?? null;
+const kirilim = d => Object.fromEntries((d?.total_value?.breakdowns?.[0]?.results || []).map(r => [r.dimension_values?.[0], r.value]));
+/** Desteklenmeyen tek bir metrik bütün isteği düşürür; o zaman ikiye bölünerek denenir. */
+async function metrikler(al, yol, adlar, p, uyari) {
+  try { return (await al(yol, { ...p, metric: adlar.join(',') })).data || []; }
+  catch (e) { if (ciddi(e)) throw e; if (adlar.length === 1) { uyari.push(`Instagram “${adlar[0]}” değerini vermedi.`); return []; } const n = adlar.length >> 1; return [...await metrikler(al, yol, adlar.slice(0, n), p, uyari), ...await metrikler(al, yol, adlar.slice(n), p, uyari)]; }
+}
+
+/** Hesap toplamları. Tek istek en çok 30 gün kapsar; 31 günlük ayda toplanabilenler eklenir, tekil olanlar ilk 30 günden okunur. */
+export async function hesapCek(al, ay, simdi) {
+  const [bas, son] = aySiniri(ay), bit = Math.min(son, Math.floor(Date.parse(simdi) / 1000)), uyari = [], h = {}, p = { period: 'day', metric_type: 'total_value' };
+  const ilk = { ...p, since: bas, until: Math.min(bit, bas + GUN30) }, ek = bit > bas + GUN30;
+  const not = ek && gunSayisi(ay) > 30 ? 'Ayın ilk 30 günü' : null, koy = (ad, d, n) => { if (d != null) h[ad] = { d, ...(n ? { not: n } : {}) }; };
+  for (const d of await metrikler(al, 'me/insights', Object.keys(HESAP_M), ilk, uyari)) if (HESAP_M[d.name]) koy(HESAP_M[d.name], toplam(d), TEKIL.includes(d.name) && not);
+  if (ek) {
+    const g = Object.fromEntries((await metrikler(al, 'me/insights', Object.keys(HESAP_M).filter(m => !TEKIL.includes(m)), { ...p, since: bas + GUN30, until: bit }, uyari)).map(d => [HESAP_M[d.name], toplam(d)]));
+    // Son günü alınamayan toplam eksiktir; tam ay gibi gösterilmez.
+    for (const [m, ad] of Object.entries(HESAP_M)) if (h[ad] && !TEKIL.includes(m)) { if (g[ad] != null) h[ad].d += g[ad]; else h[ad].not = 'Ayın ilk 30 günü'; }
+  }
+  const dis = await metrikler(al, 'me/insights', ['reach'], { ...ilk, breakdown: 'follow_type' }, uyari); koy('disErisim', kirilim(dis[0]).NON_FOLLOWER, not);
+  return { hesap: h, uyari };
+}
+/** Yaş ve şehir yalnız "şu an" için vardır; geçmiş ayın kitlesi sonradan alınamaz. */
+export async function kitleCek(al, simdi) {
+  const o = {};
+  for (const [b, ad] of [['age', 'yas'], ['city', 'sehir']]) {
+    try { const y = await al('me/insights', { metric: 'follower_demographics', period: 'lifetime', timeframe: 'this_month', metric_type: 'total_value', breakdown: b }), l = Object.entries(kirilim(y.data?.[0])).map(([a, d]) => ({ ad: a.split(',')[0], d })).filter(x => x.d > 0); if (l.length) o[ad] = b === 'age' ? l.sort((a, c) => a.ad.localeCompare(c.ad)) : l.sort((a, c) => c.d - a.d).slice(0, 10); }
+    catch (e) { if (ciddi(e)) throw e; }
+  }
+  return Object.keys(o).length ? { ...o, z: simdi } : null;
+}
+
+const degerler = (liste, harita) => { const m = {}; for (const d of liste || []) { const v = d.total_value?.value ?? d.values?.[0]?.value; if (harita[d.name] && typeof v === 'number') m[harita[d.name]] = v; } return m; };
+const tipi = g => /\/reels?\//.test(g.permalink || '') || g.media_type === 'VIDEO' ? 'reel' : g.media_type === 'CAROUSEL_ALBUM' ? 'carousel' : 'post';
+const satir = (g, m, tip, z) => { const t = istanbul(g.timestamp); return { ay: t.ay, i: icerikTemizle({ id: g.id, url: g.permalink, tarih: t.tarih, saat: t.saat, tip: tip || tipi(g), metin: g.caption, gorsel: g.media_type === 'IMAGE' || g.media_type === 'CAROUSEL_ALBUM' ? g.media_url || g.thumbnail_url : g.thumbnail_url, m }, 'meta', z) }; };
+
+/** Ayın gönderileri, yeniden eskiye. Metrikler listeyle birlikte istenir; Meta bunu reddederse gönderi başına sorulur. */
+export async function icerikCek(al, ay, simdi, atla = new Set()) {
+  const L = [], uyari = [], sinir = aySiniri(ay)[0] * 1000, m = Object.keys(ICERIK_M).join(','); let ic = true, sonra, sayfa = 0;
+  do {
+    const p = { limit: ic ? 25 : 50, ...(sonra ? { after: sonra } : {}) }; let y;
+    try { y = await al('me/media', { ...p, fields: ALAN + (ic ? `,insights.metric(${m})` : '') }); } catch (e) { if (ciddi(e) || !ic) throw e; ic = false; continue; }
+    for (const g of y.data || []) if (istanbul(g.timestamp).ay === ay) L.push(g);
+    const d = y.data || []; sonra = d.length && d.every(g => Date.parse(g.timestamp) < sinir) ? null : y.paging?.next ? y.paging.cursors?.after : null;
+  } while ((sonra || (!ic && !sayfa)) && ++sayfa < 12);
+  const icerikler = []; let kalan = 0;
+  for (const g of L) {
+    let v = degerler(g.insights?.data, ICERIK_M);
+    if (!Object.keys(v).length) {
+      if (atla.has(g.id) || atla.has(igKodu(g.permalink))) continue;
+      try { v = degerler(await metrikler(al, g.id + '/insights', Object.keys(ICERIK_M), {}, uyari), ICERIK_M); } catch (e) { if (e instanceof ButceBitti) { kalan++; continue; } if (ciddi(e)) throw e; }
+    }
+    const s = satir(g, v, null, simdi).i; if (s) icerikler.push(s);
+  }
+  return { icerikler, kalan, uyari: [...new Set(uyari)] };
+}
+/** Hikâye metrikleri 24 saat sonra kaybolur; açık olanlar her çalışmada yeniden okunur. */
+export async function hikayeCek(al, simdi) {
+  const O = {};
+  for (const g of (await al('me/stories', { fields: ALAN })).data || []) {
+    let v = {}; try { v = degerler((await al(g.id + '/insights', { metric: Object.keys(HIKAYE_M).join(',') })).data, HIKAYE_M); } catch (e) { if (e instanceof ButceBitti) break; if (ciddi(e)) throw e; }
+    // 5'ten az görüntüleyende Meta hata döner: hikâye sayılır, değeri "veri yok" kalır.
+    const s = satir(g, v, 'story', simdi); if (s.i) (O[s.ay] ||= []).push(s.i);
+  }
+  return O;
+}
+export const hesapSemasi = (h, z) => hesapTemizle(h, 'meta', z);
+
+const GORSEL = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
+/** Instagram görsel adresleri birkaç günde kapanır; rapora girecek olanların küçük kopyası saklanır. */
+export async function gorselAl(url, getir, butce) {
+  let u; try { u = new URL(url); } catch { return null; } if (u.protocol !== 'https:' || !GORSEL.test(u.hostname) || butce.ag < 1) return null; butce.ag--;
+  try {
+    const y = await getir(u.href, { signal: AbortSignal.timeout(10000) }), t = (y.headers.get('content-type') || '').split(';')[0]; if (!y.ok || !/^image\/(jpeg|png|webp)$/.test(t)) return null;
+    const b = new Uint8Array(await y.arrayBuffer()); if (b.length > 9e5) return null;
+    let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+    return `data:${t};base64,${btoa(s)}`;
+  } catch { return null; }
+}
+export const oncekiAy = simdi => ayEkle(istanbul(simdi).ay, -1);

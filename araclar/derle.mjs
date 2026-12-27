@@ -5,10 +5,11 @@ const ortak = { bundle: true, format: 'esm', target: 'es2022', charset: 'utf8', 
 await build({ ...ortak, entryPoints: ['src/worker.js'], outfile: 'yayin/_worker.js' });
 await build({ ...ortak, entryPoints: ['src/arayuz/canli.js'], outfile: 'yayin/uygulama.js' });
 for (const d of ['stil.css', 'index.html', 'simge.svg']) copyFileSync('src/' + d, 'yayin/' + d);
+writeFileSync('yayin/stil.css', readFileSync('src/stil.css', 'utf8') + '\n' + readFileSync('src/arayuz/rapor.css', 'utf8'));
 writeFileSync('yayin/.assetsignore', '_worker.js\n');
 const demo = (await build({ ...ortak, entryPoints: ['src/demo/demo.js'], write: false })).outputFiles[0].text;
 const f = a => 'data:font/woff2;base64,' + readFileSync(`yayin/fonts/${a}`).toString('base64');
-const css = readFileSync('src/stil.css', 'utf8').replace(/@font-face\{font-family:Suisse;src:(local\([^)]*\)),url[^;]*;/g, '@font-face{font-family:Suisse;src:$1;').replace('fonts/inter-latin.woff2', f('inter-latin.woff2')).replace('fonts/inter-latin-ext.woff2', f('inter-latin-ext.woff2'));
+const css = readFileSync('yayin/stil.css', 'utf8').replace(/@font-face\{font-family:Suisse;src:(local\([^)]*\)),url[^;]*;/g, '@font-face{font-family:Suisse;src:$1;').replace('fonts/inter-latin.woff2', f('inter-latin.woff2')).replace('fonts/inter-latin-ext.woff2', f('inter-latin-ext.woff2'));
 mkdirSync('yayin-demo', { recursive: true });
 writeFileSync('yayin-demo/index.html', `<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>GRIYER Sosyal Medya Hub</title>

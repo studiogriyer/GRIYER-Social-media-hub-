@@ -20,6 +20,6 @@ binding = "DB"
 database_name = "griyer-hub"
 database_id = "00000000-0000-0000-0000-000000000000" # npm run kur yerel kopyada doldurur
 
-# Her gün 06:00 (Türkiye). Rapor motoru ayın ilk günlerinde önceki ayı kendisi çeker.
+# Türkiye saatiyle 06-09 ve 22. Takipçi ve hikâye her gün; ayın 3-12'sinde önceki ayın raporu. Sığmayan marka sonraki çalışmada işlenir.
 [triggers]
-crons = ["0 3 * * *"]
+crons = ["0 3,4,5,6,19 * * *"]
