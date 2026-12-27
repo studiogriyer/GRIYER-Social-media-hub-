@@ -6,7 +6,7 @@ const env = { DB: d1(), ASSETS: varliklar, EKIP_SIFRE: 'cok-gizli-ekip-sifresi' 
 let cerez = '';
 const cagir = async (y, yol, g, h = {}) => { const r = await worker.fetch(new Request('https://hub.test/api/' + yol, { method: y, headers: { 'x-hub': '1', ...h }, body: y === 'GET' ? undefined : JSON.stringify(g || {}) }), env, {}); return { kod: r.status, v: await r.json(), h: r.headers }; };
 const ekip = (y, yol, g) => cagir(y, yol, g, { cookie: cerez }), mus = k => (y, yol, g) => cagir(y, yol, g, { 'x-hub-anahtar': k });
-let A, B, ma, mb, i1;
+let A, B, ma, mb, i1; const notlu = o => o.isler.filter(x => x.metin && x.ne !== 'revizyon');
 
 test('girişsiz ve yanlış şifreyle erişim yok', async () => {
   a.equal((await cagir('GET', 'markalar')).kod, 401); a.equal((await cagir('POST', 'giris', { sifre: 'x' })).kod, 401);
@@ -72,9 +72,9 @@ test('onaylı içeriğin dosyası silinince ya da kapağı değişince onay dü�
 });
 test('yanıt bekleyen not panoya düşer, ekip yanıtlayınca kalkar', async () => {
   const oz = async () => (await ekip('GET', 'markalar')).v.markalar.find(m => m.id === A.id).ozet;
-  await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Bu ürün mü?' }); a.equal((await oz()).notlar[0].metin, 'Bu ürün mü?');
-  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'iç', ic: true }); a.equal((await oz()).notlar.length, 1);
-  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Evet' }); a.equal((await oz()).notlar.length, 0); a.equal((await oz()).briefler.length, 1);
+  await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Bu ürün mü?' }); a.equal(notlu(await oz())[0].metin, 'Bu ürün mü?');
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'iç', ic: true }); a.equal(notlu(await oz()).length, 1);
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Evet' }); a.equal(notlu(await oz()).length, 0); a.equal((await oz()).briefler.length, 1);
 });
 test('ekip müşteri linkini açınca giriş sayılmaz, müşteri adına karar verilemez', async () => {
   const k = (await ekip('POST', 'baglanti', { marka: A.id, ad: 'Can' })).v, on = (y, yol, g) => cagir(y, yol, g, { cookie: cerez, 'x-hub-anahtar': k.anahtar });
@@ -96,7 +96,7 @@ test('kişi kendi son kararını geri alır; içerik değiştiyse ya da başkas�
   const oz = async () => (await ekip('GET', 'markalar')).v.markalar.find(m => m.id === A.id).ozet, al = async () => (await ma('GET', 'marka/' + A.id)).v.icerikler.find(x => x.id === i1.id);
   await ekip('POST', `icerik/${i1.id}/durum`, { durum: 'onayda' }); let i = await al(); const n = i.revizyonSayisi || 0;
   const k = (g, m) => ma('POST', `icerik/${i1.id}/olay`, { tur: g, surum: 2, metin: m, guncel: i.guncel });
-  a.equal((await k('onay', 'ama logo küçülsün')).v.icerik.durum, 'onayli'); a.equal((await oz()).notlar.length, 1);
+  a.equal((await k('onay', 'ama logo küçülsün')).v.icerik.durum, 'onayli'); a.equal(notlu(await oz()).length, 1);
   const c = mus((await ekip('POST', 'baglanti', { marka: A.id, ad: 'Başkası' })).v.anahtar); a.equal((await c('POST', `icerik/${i1.id}/olay`, { tur: 'geriAl' })).kod, 409);
   a.equal((await k('geriAl')).v.icerik.durum, 'onayda'); a.equal((await k('geriAl')).kod, 409);
   i = await al(); await k('revizyon', 'x'); a.equal((await al()).revizyonSayisi, n + 1); a.equal((await k('geriAl')).v.icerik.revizyonSayisi, n);
@@ -136,7 +136,7 @@ test('ekip panosu: sıradaki yayınların kapağı, revizyon notu iki kez sayıl
   await c('POST', 'teslim', { marka: m.id, icerik: i.id, url: 'https://a.b/3.png', yeniSurum: true }); await c('POST', `marka/${m.id}/gonder`, { idler: [i.id, k.id] });
   const mus = { rol: 'onay', ad: 'M', marka: m.id }; await c('POST', `icerik/${i.id}/olay`, { tur: 'yorum', metin: 'büyüsün' }, undefined, mus); await c('POST', `icerik/${k.id}/olay`, { tur: 'yorum', metin: 'soru' }, undefined, mus);
   const g = (await c('GET', 'marka/' + m.id, {}, undefined, mus)).icerikler.find(x => x.id === i.id); await c('POST', `icerik/${i.id}/olay`, { tur: 'revizyon', metin: 'büyüsün', surum: 2, guncel: g.guncel }, undefined, mus);
-  const [p] = (await c('GET', 'markalar')).markalar; a.deepEqual(p.ozet.siradakiler.map(x => [x.baslik, x.kapak?.url]), [['İki', undefined], ['Bir', 'https://a.b/3.png']]); a.deepEqual(p.ozet.notlar.map(x => x.id), [k.id]); a.equal(p.raporEksik, null);
+  const [p] = (await c('GET', 'markalar')).markalar; a.deepEqual(p.ozet.siradakiler.map(x => [x.baslik, x.kapak?.url]), [['İki', undefined], ['Bir', 'https://a.b/3.png']]); a.deepEqual(p.ozet.isler.map(x => [x.id, x.ne, x.metin]).sort(), [[i.id, 'revizyon', 'büyüsün'], [k.id, 'not', 'soru']].sort()); a.equal(p.raporEksik, null);
   await c('POST', `icerik/${k.id}/durum`, { durum: 'yayinda' }); a.equal((await c('GET', 'markalar', {}, '2027-02-01T09:00:00Z')).markalar[0].raporEksik, '2027-01');
   a.equal((await c('GET', 'marka/' + m.id, {}, undefined, mus)).ozet, undefined);
 });

@@ -36,6 +36,7 @@ function temizle(tur, g) {
     else if (t === 'url') { const u = guvenliUrl(v); yok(u, LINK_YOK); c[k] = u.href; }
     else { yok(!LISTE.includes(k) || Array.isArray(v), TAZELE); yok(JSON.stringify(v).length < 20000, 'Yazdıklarınız çok uzun. Kısaltıp tekrar deneyin.'); c[k] = v; }
   }
+  if (c.sorumlu) c.sorumlu = c.sorumlu.trim().replace(/\s+/g, ' ') || null;
   if (c.ay) yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(c.ay), AY_YOK);
   for (const k of ['tarih', 'bitis']) if (c[k]) yok(/^\d{4}-\d{2}-\d{2}$/.test(c[k]) && !isNaN(Date.parse(c[k])) && new Date(c[k] + 'T00:00:00Z').toISOString().startsWith(c[k]), 'Böyle bir tarih yok. Tarihi kontrol edin.');
   if (c.tip) yok(TIPLER.includes(c.tip), TAZELE);
@@ -56,27 +57,53 @@ export function yanitBekleyen(olaylar) {
   return Object.values(son);
 }
 
-/** Ekip panosu ve müşteri "Şimdi" ekranı aynı özeti kullanır. */
+/** Müşteriye gitmeden önce tamamlanması gerekenler. */
+export const eksikler = (i, teslimler) => { const T = teslimler.filter(t => t.icerik === i.id); return [!T.length && 'görsel yok', !i.metin && i.tip !== 'story' && 'metin yok', !i.tarih && 'tarih yok', T.some(t => t.erisim === 'kapali') && 'paylaşıma kapalı'].filter(Boolean); };
+
+/** Ad karşılaştırması: büyük/küçük harf, i/ı ve fazla boşluk fark etmez. */
+export const sadeAd = x => String(x || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr').replace(/ı/g, 'i');
+/** Notion'dan “Ada, Ece” gibi birden çok ad gelebilir. */
+// E-postayla girende ad “ayse.yilmaz” olur; “Ayşe” ve “Ayşe Yılmaz” da aynı kişidir. Tek sözcük, ilk adla eşleşir.
+const adSozleri = x => sadeAd(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').split(/[^a-z0-9]+/).filter(Boolean);
+export const sorumluMu = (sorumlu, ad) => { const b = adSozleri(ad); return !!b.length && String(sorumlu || '').split(/[,;&]/).some(x => { const a = adSozleri(x); return !!a.length && (a.join(' ') === b.join(' ') || (a.length === 1 || b.length === 1) && a[0] === b[0]); }); };
+
+/**
+ * Ekibin iş listesi: içerik başına en çok bir satır, o an yapılacak işle.
+ * sira 0: yayın günü geçen ya da bugün olan, 1: müşterinin istediği, 2: bir hafta içinde yayımlanacak ama hazır olmayan, 3: müşteride bekleyen.
+ */
+export function isListesi(b, bugun) {
+  const sonra = n => new Date(Date.parse(bugun) + n * 864e5).toISOString().slice(0, 10), O = b.olaylar || [];
+  const not = Object.fromEntries(yanitBekleyen(O).map(o => [o.icerik, o])), kirik = new Set(b.teslimler.filter(t => t.kirik || t.erisim === 'kapali').map(t => t.icerik));
+  const revNotu = i => O.filter(o => o.icerik === i.id && o.tur === 'revizyon').sort((a, c) => a.zaman.localeCompare(c.zaman)).pop();
+  return b.icerikler.flatMap(i => {
+    const d = i.durum, acik = d !== 'yayinda', rev = d === 'revizyon', n = rev ? revNotu(i) : not[i.id], once = g => acik && !!i.tarih && i.tarih <= sonra(g);
+    const eksik = acik && !rev && once(7) ? eksikler(i, b.teslimler).filter(x => x === 'görsel yok' || x === 'metin yok') : [];
+    const bekler = d === 'onayda' && i.gonderim ? Math.round((Date.parse(bugun) - Date.parse(gunu(i.gonderim))) / 864e5) : 0;
+    const ne = d === 'onayli' && (once(-1) || (once(0) && !eksik.length)) ? 'yayin' : rev ? 'revizyon' : n ? 'not' : kirik.has(i.id) ? 'paylasim' : eksik.length ? 'eksik'
+      : d === 'taslak' && once(7) ? 'gonder' : d === 'onayda' && (bekler >= 3 || once(2)) ? 'onay' : null;
+    if (!ne) return [];
+    return [{ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat, sorumlu: i.sorumlu || null, ne, sira: once(0) ? 0 : rev || n ? 1 : ne === 'onay' ? 3 : 2, eksik, bekler, metin: (n?.metin || '').slice(0, 240), kim: n ? n.adina || n.kim : null }];
+  });
+}
+/** Müşterinin beklediği önce, sonra yayın günü yakın olan. */
+export const isSirala = l => [...l].sort((a, c) => a.sira - c.sira || (a.tarih || '9999').localeCompare(c.tarih || '9999') || (a.saat || '').localeCompare(c.saat || ''));
+
+/** Ekip panosunun marka özeti; müşteriye gitmez. */
 export function markaOzeti(b, bugun) {
   const say = d => b.icerikler.filter(i => i.durum === d).length;
-  const onayda = b.icerikler.filter(i => i.durum === 'onayda');
-  const enEski = onayda.map(i => i.gonderim).filter(Boolean).sort()[0] || null;
-  const ad = Object.fromEntries(b.icerikler.map(i => [i.id, i.baslik])), kisa = i => ({ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat }), yarin = new Date(Date.parse(bugun) + 864e5).toISOString().slice(0, 10);
-  const acik = b.icerikler.filter(i => i.tarih && i.tarih >= bugun && i.durum !== 'yayinda').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || ''))), revde = new Set(b.icerikler.filter(i => i.durum === 'revizyon').map(i => i.id));
+  const kisa = i => ({ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat });
+  const acik = b.icerikler.filter(i => i.tarih && i.tarih >= bugun && i.durum !== 'yayinda').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || '')));
   // Panodaki küçük görsel: son sürümün ilk dosyası.
   const kapak = i => { const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter(x => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || t.onKapak || null } : null; };
   return {
-    // Revizyondaki içeriğin notu zaten revizyon satırında görünür; iki kez sayılmaz.
-    notlar: yanitBekleyen(b.olaylar || []).filter(o => ad[o.icerik] && !revde.has(o.icerik)).map(o => ({ id: o.icerik, baslik: ad[o.icerik], metin: o.metin.slice(0, 240), kim: o.kim, zaman: o.zaman })),
-    revizyonlar: b.icerikler.filter(i => i.durum === 'revizyon').map(i => ({ ...kisa(i), metin: ((b.olaylar || []).filter(o => o.icerik === i.id && o.tur === 'revizyon').sort((a, c) => a.zaman.localeCompare(c.zaman)).pop()?.metin || '').slice(0, 240) })),
-    yayinlar: b.icerikler.filter(i => i.durum === 'onayli' && (i.tarih === bugun || i.tarih === yarin)).map(kisa),
+    isler: isListesi(b, bugun),
+    sorumlular: [...new Set(b.icerikler.map(i => i.sorumlu).filter(Boolean))],
     briefler: (b.donemler || []).filter(x => x.brief && x.briefRol === 'musteri' && Date.parse(bugun) - Date.parse(x.briefZaman) < 7 * 864e5).map(x => ({ ay: x.ay, kim: x.briefKim, metin: x.brief.slice(0, 240) })),
-    taslak: say('taslak'), onayda: onayda.length, revizyon: say('revizyon'), onayli: say('onayli'), yayinda: say('yayinda'),
-    geciken: b.icerikler.filter(i => i.tarih && i.tarih < bugun && i.durum !== 'yayinda').length,
-    enEski,
+    taslak: say('taslak'), onayda: say('onayda'), revizyon: say('revizyon'), onayli: say('onayli'), yayinda: say('yayinda'),
     siradaki: acik[0]?.tarih || null,
     siradakiler: acik.slice(0, 6).map(i => ({ ...kisa(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
-    kirik: b.teslimler.filter(t => t.kirik || t.erisim === 'kapali').length
+    // İçeriğe bağlı olanlar iş listesindedir.
+    kirik: b.teslimler.filter(t => !t.icerik && (t.kirik || t.erisim === 'kapali')).length
   };
 }
 

@@ -15,6 +15,8 @@
 - **Onay sürüme bağlı:** görsel ya da metin onaydan sonra değişirse içerik yeniden onaya döner.
 - **Bildirim:** sunucu e-postası yerine hazır WhatsApp mesajı; ekibin bugünkü alışkanlığına oturur, kurulum istemez.
 - **Boş bölüm müşteriye gösterilmez.**
+- **Sorumlu yalnız bir addır:** kullanıcı yönetimi yok; oturum adıyla eşleşir (Türkçe harf duyarsız, "Ada, Ece" iki kişidir). Müşteriye giden hiçbir yanıtta yer almaz; testle korunur.
+- **Ekip ana ekranı tek iş listesidir** (`isListesi`): içerik başına bir satır. Sıra: yayın günü geçen ya da bugün olan, müşterinin istediği (revizyon, not), 7 gün içinde yayımlanacak ama hazır olmayan, müşteride 3 gündür bekleyen ya da yayınına 2 gün kalan. Süzgeç sorumlusuz işleri saklamaz, sayısını gösterir.
 
 ## Sıradaki fikirler
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)
@@ -27,7 +29,7 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 ## İnceleme sonuçları
 **Ekip iş akışı ve kod/güvenlik incelemesi yapıldı; giderilenler:** yanıt bekleyen not ve yeni brief panoda; onaylı içerikte dosya/kapak değişince onay düşer; eşzamanlı düzenleme 409 (sayaç `rv`), form yalnız değişen alanı gönderir; bayat onay revizyonu ezmez; iç not POST yanıtlarından da süzülür; kapatılan link girişle geri açılamaz; toplu yazım tek işlem (D1 ücretsiz sınırı); ekip müşteri linkini açınca giriş sayılmaz; gün Türkiye saatiyle döner; toplu ekleme serbest yazımları okur; aynı link uyarısı; paylaşım denetimi her linkte; arşivden dönüş; Esc koruması; ay adreste; ay tablosu; yedekten SQL.
 
-**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); "Benim işlerim" süzgeci; ekibe e-posta/kanal özeti.
+**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); ekibe e-posta/kanal özeti.
 
 **Müşteri gözüyle inceleme yapıldı; giderilenler:** çift dokunma ikinci içeriği onaylamaz; karar 15 dakika içinde geri alınır; onayla birlikte yazılan not iletilir; tam ekrandan çıkış; telefonda metin görünür; müşteriye "eksik" sayısı gösterilmez. **Eklenenler:** görselde işaret, son girişten beri, haftalık mesaj, takvimde sürükleme, Notion'dan taşıma ([TASIMA.md](TASIMA.md)).
 

@@ -76,13 +76,13 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
 const satirKutulari = (a, n, o = {}) => html`<div class="satir-kutu">${a.sutunlar.map(c => html`<input name="${a.ad}.${n}.${c.k}" value="${o[c.k] ?? ''}" placeholder="${c.ornek}" aria-label="${a.etiket}, ${n + 1}. satır: ${c.ornek}" style="flex-grow:${c.pay || 1}" ${c.sayi ? ham('inputmode="numeric"') : ''}>`)}</div>`;
 export const satirTopla = (v, ad) => { const l = []; for (const [k, x] of Object.entries(v)) { const [a, n, s] = k.split('.'); if (a === ad && s) (l[n] ||= {})[s] = x.trim(); } return l.filter(o => o && Object.values(o).some(Boolean)); };
 
-/** alanlar: [{ad, etiket, tip, deger, secenek, ipucu, zorunlu, satir}]; sakla: yarım kalan yazının bu cihazda tutulduğu ad */
+/** alanlar: [{ad, etiket, tip, deger, secenek, ipucu, zorunlu, satir, oneri: [önerilen değerler]}]; sakla: yarım kalan yazının bu cihazda tutulduğu ad */
 export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degisti, sakla }) {
   const alan = a => {
     const o = { id: 'f-' + a.ad, name: a.ad }, zor = a.zorunlu ? ham('required') : '';
     const g = a.tip === 'satirlar' ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...(a.deger || []), {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === 'secim' ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? '') ? ham('selected') : ''}>${t}</option>`)}</select>`
       : a.tip === 'metin' ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ''}" ${zor}>${a.deger ?? ''}</textarea>`
-      : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || 'text'}" value="${a.deger ?? ''}" placeholder="${a.ornek || (a.tip === 'month' ? 'Örneğin 2026-11' : '')}" ${zor} ${a.tip === 'number' ? ham('min="0" step="any"') : ''} ${a.tip === 'url' ? ham('inputmode="url" autocapitalize="off"') : ''}>`;
+      : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || 'text'}" value="${a.deger ?? ''}" placeholder="${a.ornek || (a.tip === 'month' ? 'Örneğin 2026-11' : '')}" ${zor} ${a.tip === 'number' ? ham('min="0" step="any"') : ''} ${a.tip === 'url' ? ham('inputmode="url" autocapitalize="off"') : ''} ${a.oneri ? ham(`list="${o.id}-oneri" autocomplete="off"`) : ''}>${a.oneri ? html`<datalist id="${o.id}-oneri">${a.oneri.map(x => html`<option value="${x}">`)}</datalist>` : ''}`;
     return html`<div class="alan ${a.yarim ? 'yarim' : ''}">${a.tip === 'satirlar' ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ''}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>

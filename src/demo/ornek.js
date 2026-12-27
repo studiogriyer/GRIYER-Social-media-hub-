@@ -28,11 +28,11 @@ export function ornekVeri(bugun) {
     gorsel.forEach((n, k) => koy('teslim', { id: `${id}-d${k}`, marka, icerik: id, surum: ek.surumler?.[k] || 1, sira: k, url: tip === 'reel' ? 'https://vimeo.com/76979871' : `https://drive.google.com/file/d/ornek${++no}/view`, kapak: cizim(n), olusturma: an(-4) }));
     if (durum !== 'taslak') koy('olay', { id: id + '-o', marka, icerik: id, tur: 'gonderim', metin: '', kim: 'Eslem', rol: 'ekip', zaman: an(-3, '09:10') });
   };
-  ic('nova', 'n1', 2, 'carousel', 'Toprak koleksiyonu: altı renk', 'onayda', 'Malzeme', 'Toprak koleksiyonunun altı rengi, altı ayrı ocaktan geliyor.\n\nSırlamadan önce her plaka üç hafta dinleniyor. Renk farkı bir kusur değil, toprağın imzası.\n\n#seramik #malzeme #mimari', [2, 8, 14, 20], { metin2: 'Six colours of the Toprak collection come from six different quarries.', surumler: [1, 1, 1, 1] });
+  ic('nova', 'n1', 2, 'carousel', 'Toprak koleksiyonu: altı renk', 'onayda', 'Malzeme', 'Toprak koleksiyonunun altı rengi, altı ayrı ocaktan geliyor.\n\nSırlamadan önce her plaka üç hafta dinleniyor. Renk farkı bir kusur değil, toprağın imzası.\n\n#seramik #malzeme #mimari', [2, 8, 14, 20], { sorumlu: 'Eslem', metin2: 'Six colours of the Toprak collection come from six different quarries.', surumler: [1, 1, 1, 1] });
   ic('nova', 'n2', 4, 'reel', 'Atölyede bir gün', 'onayda', 'Süreç', 'Sabah 07.40, fırın açılıyor.\nBir plakanın çamurdan showroom’a uzanan yolu, 32 saniyede.', [3]);
   ic('nova', 'n3', 6, 'post', 'Avlulu ev, Urla', 'onayda', 'Proje', 'Avlu, bu evde en çok kullanılan oda.\n\nZeminde tek malzeme, içeride ve dışarıda aynı derzle devam ediyor.', [0], { kredi: 'Fotoğraf ve mimari kredi bilgisi buraya yazılır.' });
   ic('nova', 'n4', 9, 'carousel', 'Derz nasıl kaybolur?', 'onayda', 'Malzeme', 'Üç adımda, derzi görünmez kılan uygulama detayı. Kaydedin, şantiyede lazım olacak.', [1, 7, 13]);
-  ic('nova', 'n5', 11, 'post', 'Yeni yıl mesajı', 'revizyon', 'Duyuru', 'Yeni yılda da toprağın izinde.', [5], { revizyonSayisi: 1 });
+  ic('nova', 'n5', 11, 'post', 'Yeni yıl mesajı', 'revizyon', 'Duyuru', 'Yeni yılda da toprağın izinde.', [5], { revizyonSayisi: 1, sorumlu: 'Eslem' });
   koy('olay', { id: 'n5-r', marka: 'nova', icerik: 'n5', tur: 'revizyon', surum: 1, metin: 'Görsel güzel ama yeni koleksiyondan bir ürün görünsün. Metni de biraz kısaltabilir miyiz?', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:05') });
   ic('nova', 'n6', 1, 'post', 'Showroom’da sabah ışığı', 'onayli', 'Malzeme', 'Işık saat dokuzda bu duvara değiyor.', [9]);
   koy('olay', { id: 'n6-r', marka: 'nova', icerik: 'n6', tur: 'onay', surum: 1, metin: '', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:01') });
@@ -41,10 +41,11 @@ export function ornekVeri(bugun) {
   ic('nova', 'n8', 16, 'story', 'Fuar geri sayımı', 'taslak', 'Duyuru', '', []);
   const gecmis = [['Mat yüzeyin sırrı', 'Malzeme', 'post'], ['Otel lobisi, Bodrum', 'Proje', 'carousel'], ['Fırından çıkan ilk seri', 'Süreç', 'reel'], ['Köşe detayı', 'Malzeme', 'carousel'], ['Kütüphane, Eskişehir', 'Proje', 'post'], ['Renk numuneleri', 'Malzeme', 'post'], ['Restoran, Karaköy', 'Proje', 'reel'], ['El işçiliği', 'Süreç', 'post'], ['Merdiven, taş ve ışık', 'Proje', 'carousel']];
   gecmis.forEach(([b, s, t], k) => ic('nova', 'g' + k, -3 - k * 4, t, b, 'yayinda', s, b + '. Ayrıntılar kaydırınca.', [k + 6]));
-  ic('kiyi', 'k1', 1, 'post', 'Taş evin yeni cephesi', 'onayda', null, 'Eski duvar yerinde kaldı; yeni olan yalnız gölgesi.', [10], { gonderim: an(-5) });
+  ic('kiyi', 'k1', 1, 'post', 'Taş evin yeni cephesi', 'onayda', null, 'Eski duvar yerinde kaldı; yeni olan yalnız gölgesi.', [10], { gonderim: an(-5), sorumlu: 'Mert' });
   ic('kiyi', 'k2', 5, 'reel', 'Maketten yapıya', 'onayda', null, 'İki yıl, tek plan.', [16], { gonderim: an(-5) });
-  ic('kiyi', 'k3', -2, 'post', 'Ofisten bir köşe', 'onayli', null, 'Çalışma masasından.', [11]);
+  ic('kiyi', 'k3', -2, 'post', 'Ofisten bir köşe', 'onayli', null, 'Çalışma masasından.', [11], { sorumlu: 'Mert' });
   ic('lumen', 'l1', 8, 'reel', 'Işığın sıcaklığı', 'taslak', null, '2700K ile 4000K arasında bir oda.', [15]);
+  ic('lumen', 'l2', 3, 'post', 'Yeni yıl vitrini', 'taslak', null, '', [], { sorumlu: 'Eslem' });
   const dosya = (id, bolum, baslik, url, n, aciklama, g) => koy('teslim', { id, marka: 'nova', bolum, baslik, url, kapak: cizim(n), aciklama, olusturma: an(g) });
   dosya('d1', 'Sunum', 'Yıllık içerik planı sunumu', 'https://www.figma.com/design/ornekAnahtar/Plan?node-id=1-2', 12, '24 sayfa', -6); dosya('d2', 'Marka varlıkları', 'Logo ve renk paketi', 'https://drive.google.com/drive/folders/ornekKlasor', 17, 'SVG, PNG ve PDF', -40); dosya('d3', 'Çekim', 'Showroom çekimi, seçilenler', 'https://drive.google.com/drive/folders/ornekKlasor2', 9, '86 fotoğraf', -12); dosya('d4', 'Strateji', 'Rakip ve ton analizi', 'https://docs.google.com/presentation/d/ornekSunum/edit', 19, 'Google Slides', -30);
   const etk = (id, g, ad, ek = {}) => koy('etkinlik', { id, marka: 'nova', tarih: g == null ? null : gun(g), ad, ...ek });

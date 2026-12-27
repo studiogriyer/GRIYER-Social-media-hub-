@@ -1,5 +1,6 @@
 // Uygulama: durum, yönlendirme ve eylemler.
 import { topluCoz, baglantiCoz } from '../baglanti.js';
+import { eksikler } from '../cekirdek.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, satirTopla, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
 import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
@@ -102,7 +103,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     { ad: 'metin', etiket: 'Metin', tip: 'metin', satir: 6, deger: i.metin }, { ad: 'metin2', etiket: 'İngilizce metin', tip: 'metin', satir: 3, deger: i.metin2, ipucu: 'İsteğe bağlı' },
     ...((s.marka.sutunlar || []).length ? [{ ad: 'sutun', etiket: 'İçerik sütunu', tip: 'secim', secenek: [['', 'Seçilmedi'], ...s.marka.sutunlar.map(x => [x.ad, x.ad])], deger: i.sutun || '', yarim: 1 }] : []),
     { ad: 'platform', etiket: 'Hesaplar', deger: (i.platform || []).join(', '), ornek: 'Instagram, LinkedIn', yarim: 1 },
-    { ad: 'sorumlu', etiket: 'Sorumlu', deger: i.sorumlu, ipucu: 'Müşteri görmez', yarim: 1 }, { ad: 'kredi', etiket: 'Krediler ve etiketler', deger: i.kredi, yarim: 1 }, { ad: 'icNot', etiket: 'İç not', tip: 'metin', satir: 2, deger: i.icNot, ipucu: 'Müşteri görmez' }];
+    { ad: 'sorumlu', etiket: 'Sorumlu', deger: i.sorumlu, oneri: E.ekipAdlari(s), ipucu: 'Müşteri görmez', yarim: 1 }, { ad: 'kredi', etiket: 'Krediler ve etiketler', deger: i.kredi, yarim: 1 }, { ad: 'icNot', etiket: 'İç not', tip: 'metin', satir: 2, deger: i.icNot, ipucu: 'Müşteri görmez' }];
   const icerikVeri = v => ({ ...v, platform: (v.platform || '').split(',').map(x => x.trim()).filter(Boolean) });
 
   /* ---- link yapıştırınca anında önizleme ve müşteri gözüyle erişim denetimi ---- */
@@ -153,7 +154,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         d.querySelector('#kisi')?.addEventListener('change', e => { t.value = m(K[e.target.value]); g(); }); d.querySelector('[data-kopya]').onclick = () => kopyala(t.value);
       } });
   }
-  const eksik = i => [!E.surumler(s, i).son && 'görsel yok', !i.metin && i.tip !== 'story' && 'metin yok', !i.tarih && 'tarih yok', E.surumler(s, i).hepsi.some(t => t.erisim === 'kapali') && 'paylaşıma kapalı'].filter(Boolean);
+  const eksik = i => eksikler(i, s.teslimler);
   const engel = e => e.some(x => x === 'görsel yok' || x === 'paylaşıma kapalı');
 
   // Son karardan sonra görsele bırakılan işaretler revizyon isteğine hazır yazılır.
@@ -165,6 +166,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const IS = {
     tekrar: () => yonlendir(), cikis: () => cikis(),
     async yedek() { const y = await cagir('GET', 'yedek'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(y, null, 1)], { type: 'application/json' })); a.download = `griyer-hub-yedek-${y.zaman.slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+    isler(b) { bellek.setItem('hub.isler', b.dataset.v); ciz(); },
     ay(b) { git(s.yol[0], ayKay(s.ay, +b.dataset.n)); }, kip(b) { s.kip = b.dataset.v; ciz(); }, surum(b) { s.surum = +b.dataset.v; ciz(); }, gorunum(b) { s.gorunum = b.dataset.v; ciz(); },
     kaydir(b) { const x = b.parentElement.querySelector('.serit'); x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     tamekran(b) { const x = b.closest('.klasor, .detay-sol, .dosya-pencere')?.querySelector('.sahne'); if (!x) return; if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir('Tam ekran bu tarayıcıda açılamadı', true)); else x.classList.toggle('sahte-tam'); },
@@ -210,9 +212,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     icerikDuzenle(b) { const i = bul('icerikler', b.dataset.id); form({ baslik: 'İçeriği düzenle', sakla: 'icerik.' + i.id, not: i.durum === 'onayli' ? 'Bu içerik onaylı. Metni değiştirirseniz yeniden onaya döner.' : i.durum === 'onayda' || i.durum === 'revizyon' ? 'Bu içerik müşteriye açık; değişiklik hemen görünür.' : null, alanlar: icerikAlanlari(i), async kaydet(_, d, fark) { if (!Object.keys(fark).length) return; await cagir('PUT', 'icerik/' + i.id, { ...('platform' in fark ? icerikVeri(fark) : fark), rv: i.rv || 0 }); await yenile(); }, sil: { yap: async () => { await cagir('DELETE', 'icerik/' + i.id); await yukle(s.marka.id); git('icerik'); } } }); },
     toplu() {
       const [y, a] = s.ay.split('-').map(Number), oku = t => topluCoz(t).map(x => { const ty = x.tarih?.yil || y + (x.tarih && x.tarih.ay - a < -6 ? 1 : x.tarih && x.tarih.ay - a > 6 ? -1 : 0), td = x.tarih && `${ty}-${String(x.tarih.ay).padStart(2, '0')}-${String(x.tarih.gun).padStart(2, '0')}`; return { baslik: x.baslik || 'Adsız içerik', tip: x.tip || (x.linkler.length > 1 ? 'carousel' : 'post'), ay: td ? td.slice(0, 7) : s.ay, tarih: td || null, saat: x.saat, linkler: x.linkler }; });
-      form({ baslik: `${ayAdi(s.ay)}: toplu ekle`, not: 'Her satır bir içerik. Tarih, tür, başlık ve linkleri istediğiniz sırayla yazın.', dugme: 'Taslak olarak ekle', alanlar: [{ ad: 'metin', etiket: 'Liste', tip: 'metin', satir: 9, zorunlu: 1, deger: bellek.getItem('hub.toplu.' + s.marka.id), ornek: `05.${String(a).padStart(2, '0')} reels Showroom turu https://drive.google.com/…\n08.${String(a).padStart(2, '0')} post Yeni koleksiyon https://drive.google.com/…` }],
+      form({ baslik: `${ayAdi(s.ay)}: toplu ekle`, not: 'Her satır bir içerik. Tarih, tür, başlık ve linkleri istediğiniz sırayla yazın.', dugme: 'Taslak olarak ekle', alanlar: [{ ad: 'metin', etiket: 'Liste', tip: 'metin', satir: 9, zorunlu: 1, deger: bellek.getItem('hub.toplu.' + s.marka.id), ornek: `05.${String(a).padStart(2, '0')} reels Showroom turu https://drive.google.com/…\n08.${String(a).padStart(2, '0')} post Yeni koleksiyon https://drive.google.com/…` }, { ad: 'sorumlu', etiket: 'Hepsinin sorumlusu', oneri: E.ekipAdlari(s), ipucu: 'İsteğe bağlı. Müşteri görmez.' }],
         degisti(_, v, d) { bellek.setItem('hub.toplu.' + s.marka.id, v.metin); d.querySelector('[data-ek=metin]').innerHTML = html`<ul class="on-liste">${oku(v.metin).map(x => html`<li><b>${x.baslik}</b> <span>${TIP[x.tip]}${x.tarih ? ', ' + tarih(x.tarih) : ', tarih yok'}${x.saat ? ' ' + x.saat : ''}, ${x.linkler.length || 'link yok'}${x.linkler.length ? ' link' : ''}</span>${tekrar(x.linkler).map(y => html`<small class="uyari">${y}</small>`)}</li>`)}</ul>`.s; },
-        async kaydet(v) { const r = await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: oku(v.metin) }); bellek.removeItem('hub.toplu.' + s.marka.id); s.ay = r.icerikler.some(i => i.ay === s.ay) ? s.ay : r.icerikler[0].ay; await yenile(); git('icerik', s.ay); bildir(`${ayAdi(s.ay)} planına ${r.icerikler.length} taslak eklendi`); denetle(r.teslimler); } });
+        async kaydet(v) { const r = await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: oku(v.metin).map(x => ({ ...x, sorumlu: v.sorumlu })) }); bellek.removeItem('hub.toplu.' + s.marka.id); s.ay = r.icerikler.some(i => i.ay === s.ay) ? s.ay : r.icerikler[0].ay; await yenile(); git('icerik', s.ay); bildir(`${ayAdi(s.ay)} planına ${r.icerikler.length} taslak eklendi`); denetle(r.teslimler); } });
     },
     teslimEkle(b) { teslimFormu({ icerik: bul('icerikler', b.dataset.id), yeniSurum: !!b.dataset.yeni }); }, teslimDuzenle(b) { teslimFormu({ t: bul('teslimler', b.dataset.id) }); }, dosyaEkle() { teslimFormu({}); },
     // Geniş ekranda dosya sağdaki alanda, telefonda tam boy pencerede açılır.
@@ -273,7 +275,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const id = r.dataset.id, n = r.querySelector('[role=status]'), deger = e.target.value, marka = s.marka.id; n.className = ''; n.textContent = 'Kaydediliyor…';
     sira[id] = (sira[id] || Promise.resolve()).then(async () => {
       if (s.marka?.id !== marka) return;
-      try { const y = await cagir('PUT', 'icerik/' + id, { [h]: deger || null, rv: bul('icerikler', id).rv || 0 }); koy('icerikler', y); if (s.cakis) delete s.cakis[id]; if (s.hucre?.[id]) { delete s.hucre[id][h]; if (!Object.keys(s.hucre[id]).length) delete s.hucre[id]; } n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + ' planına taşındı' : 'Kaydedildi'; r.querySelector('.durum').outerHTML = durumEt(y.durum).s; }
+      try { const y = await cagir('PUT', 'icerik/' + id, { [h]: deger || null, rv: bul('icerikler', id).rv || 0 }); koy('icerikler', y); if (s.cakis) delete s.cakis[id]; if (s.hucre?.[id]) { delete s.hucre[id][h]; if (!Object.keys(s.hucre[id]).length) delete s.hucre[id]; } n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + ' planına taşındı' : 'Kaydedildi'; r.querySelector('.durum').outerHTML = durumEt(y.durum).s; if (h === 'sorumlu') document.getElementById('ekip-adlari').innerHTML = html`${E.ekipAdlari(s).map(x => html`<option value="${x}">`)}`.s; }
       // Kaydedilemeyen yazı saklanır; başka ekrana geçip dönünce de yerindedir.
       catch (x) { s.hucre = { ...s.hucre, [id]: { ...s.hucre?.[id], [h]: deger } }; n.className = 'uyari'; n.title = x.message;
         if (x.kod === 409) { const once = bul('icerikler', id)?.[h] ?? ''; await yukle(marka).catch(() => {}); const simdi = bul('icerikler', id)?.[h] ?? ''; if (once !== simdi) s.cakis = { ...s.cakis, [id]: simdi }; }
@@ -295,7 +297,10 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
   addEventListener('hashchange', e => { if (geriKarsila()) return history.pushState(null, '', e.oldURL); yonlendir(); });
   // Sekmeye dönünce veri tazelenir; yazı yazılıyorsa dokunulmaz.
-  document.addEventListener('visibilitychange', async () => { if (document.hidden || !s.marka || document.querySelector('dialog[open]') || document.getElementById('yorum')?.value || document.querySelector('.ay-tablo') || document.fullscreenElement) return; try { if (await yukle(s.marka.id)) ciz(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });
+  document.addEventListener('visibilitychange', async () => {
+    // Gece açık kalan ana ekran sabah dünün işlerini göstermesin.
+    if (!document.hidden && !s.marka && s.hedef === null && !document.querySelector('dialog[open]')) try { const y = await cagir('GET', 'markalar'); if (s.hedef === null && !document.querySelector('dialog[open]')) { Object.assign(s, y); ciz(); } } catch { /* bağlantı yoksa eldeki veri kalır */ }
+    if (document.hidden || !s.marka || document.querySelector('dialog[open]') || document.getElementById('yorum')?.value || document.querySelector('.ay-tablo') || document.fullscreenElement) return; try { if (await yukle(s.marka.id)) ciz(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });
   yonlendir();
   return { s, yonlendir };
 }
