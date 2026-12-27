@@ -1,42 +1,84 @@
 # Kurulum
 
-İki yol var. **Yol A** zamanlayıcıyı da içerir (raporlar kendiliğinden hazırlanır). **Yol B** `griyer-os` gibi sürükle-bırak ile çalışır; raporu ekip düğmeyle başlatır.
+Mac'te Terminal ile tek komut. İlk kurulum 5–10 dakika sürer; **güncelleme de aynı komuttur**.
 
-## 1. Veritabanı (iki yolda da)
-1. Cloudflare → Storage & databases → D1 → **Create**, ad: `griyer-hub`. (Teklif sisteminin veritabanını kullanmayın; ayrı kalsın.)
-2. Açılan veritabanında **Console** → `sunucu/sema.sql` içeriğini yapıştırıp çalıştırın.
+## 1. Kurulum (Mac)
+1. **Node.js** kurun: [nodejs.org](https://nodejs.org) → **LTS** → indirilen dosyayı açıp ilerleyin. (Bir kez yapılır. macOS 13.5 ya da yenisi gerekir.)
+2. **Terminal**'i açın: `Cmd + Boşluk` → `Terminal` → Enter.
+3. Şunu yapıştırıp Enter'a basın. Dosyaları ev klasörünüzde `griyer-hub` içine indirir ve kurulumu başlatır:
 
-## 2A. Workers ile (önerilen)
-1. `wrangler.toml` içindeki `database_id` alanına D1 kimliğini yazın.
-2. `npm install && npm run derle && npx wrangler deploy`
-3. `npx wrangler secret put EKIP_SIFRE` → en az 12 karakter.
+   ```
+   mkdir -p ~/griyer-hub && curl -fL https://github.com/studiogriyer/GRIYER-Social-media-hub-/archive/refs/heads/claude/social-media-hub-page-873mq8.tar.gz | tar xz --strip-components=1 -C ~/griyer-hub && cd ~/griyer-hub && npm run kur
+   ```
+4. Tarayıcı açılırsa Cloudflare sayfasında izin verin ve Terminal'e dönün.
+5. Kurulacak hesabı ve yapılacakları okuyun, doğruysa Enter'a basın. (Hesapta hiç `workers.dev` adresi yoksa bir ad seçmeniz istenir; ne yazacağınız ekranda anlatılır.)
+6. Ekranda çıkan **ekip şifresini** şifre yöneticinize kaydedin; bir daha gösterilmez.
+7. Sonda yazan adresi açın: `https://griyer-hub.….workers.dev/ekip`
 
-## 2B. Pages ile sürükle-bırak
-1. Workers & Pages → Create → Pages → **Upload assets**, ad: `griyer-hub`, `yayin/` klasörünün içini yükleyin.
-2. Settings → Bindings → **D1 database**, değişken adı `DB`, veritabanı `griyer-hub`.
-3. Settings → Variables and Secrets → `EKIP_SIFRE` (Secret, en az 12 karakter).
-4. Yeni ayarların geçerli olması için bir kez daha yükleyin.
+Komut kendi `griyer-hub` veritabanını açar; teklif sistemine (`griyer-os`) dokunmaz, hiçbir şeyi silmez. Yarıda kalırsa yeniden çalıştırın, kaldığı yerden sürer.
 
-## 3. Ekip girişi
-Başlangıçta `/ekip` adresine ad ve ekip şifresiyle girilir. Şifre yerine e-posta ile giriş isterseniz:
-1. Zero Trust → Access → Applications → Self-hosted. Adres: hub alan adı, **yol: `ekip`**. Müşteri yolu `/m/*` ve `/api/*` Access'in dışında kalmalı; yoksa müşteriler giriş ekranı görür.
-2. `ACCESS_TAKIM` (örn. `takim-adi`) ve `ACCESS_AUD` (uygulamanın AUD etiketi) değişkenlerini ekleyin. `/ekip` açıldığında oluşan Access çerezi API isteklerinde de gelir, Worker imzasını kendisi doğrular; Access çerezi yoksa şifreye düşer. Yalnız Access isterseniz `EKIP_SIFRE`yi silin.
-3. Access uygulamasının ayarlarında **Cookie Path Attribute kapalı** olmalı; açıksa çerez `/api` isteklerine ulaşmaz.
-4. Şifreyle giriş açık kalacaksa: Security → WAF → Rate limiting, yol `/api/giris`, IP başına dakikada 10 istek.
+**Önce ne yapacağını görmek için:** `cd ~/griyer-hub && npm install && npm run kur -- --prova`. Cloudflare'da hiçbir şeyi değiştirmez.
 
-## 4. Font
-`griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını yüklemeden önce `yayin/fonts/` içine kopyalayın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.
+## 2. Güncelleme
+3. maddedeki komutu yeniden yapıştırın. Veriler, şifreler, panelden eklediğiniz değişkenler ve fontlar yerinde kalır. Yeni sürümden önce hub'dan **Yedek al**mak iyi alışkanlıktır.
 
-## 5. İlk marka
+`wrangler.yerel.toml` dosyası bu Mac'in Cloudflare kimliklerini tutar ve repoya girmez. Kaybolursa komut hesabınızdaki kurulumu bulup dosyayı yeniden yazar.
+
+## 3. İlk marka
 `/ekip` → **+ Marka** → **Müşteri linki** → kişiye özel link → WhatsApp mesajı hazır gelir.
 
 İlk gün geçmişi taşımaya çalışmayın: ayın **Drive plan klasörünü** "Ayın odağı → Düzenle" alanına yapıştırmak yeterli; klasörün içi sayfada açılır. İçerikleri "Toplu ekle" ile sonradan ayırabilirsiniz.
 
-## 6. Drive ve Figma paylaşımı
-Hub linki kaydederken müşterinin açıp açamadığını oturumsuz dener. "Müşteri açamıyor" derse: Drive → Paylaş → *Bağlantıya sahip olan herkes · Görüntüleyen*; Figma → Share → *Anyone with the link · can view*.
+**Paylaşım izni:** Hub, linki kaydederken müşterinin açıp açamadığını oturumsuz dener. "Müşteri açamıyor" derse: Drive → Paylaş → *Bağlantıya sahip olan herkes · Görüntüleyen*; Figma → Share → *Anyone with the link · can view*.
+
+## 4. Font
+`griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını `griyer-hub/yayin/fonts/` içine kopyalayıp `npm run kur` çalıştırın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.
+
+## 5. Şifreler
+| Ad | Ne işe yarar | Değiştirmek |
+|---|---|---|
+| `EKIP_SIFRE` | `/ekip` girişi, en az 12 karakter | `cd ~/griyer-hub && npx wrangler secret put EKIP_SIFRE -c wrangler.yerel.toml` → yeni şifreyi yapıştırın. Herkes yeniden giriş yapar. |
+| `IG_SIFRE` | Rapor için kaydedilen Instagram anahtarlarını kilitler | **Değiştirmeyin.** Değişirse bütün Instagram hesapları yeniden bağlanır. |
+
+İkisini de kurulum üretir, varsa dokunmaz.
+
+Şifreyle giriş açık kaldıkça deneme sayısını sınırlayın (kendi alan adınızda): Security → WAF → Rate limiting, yol `/api/giris`, IP başına dakikada 10 istek.
+
+## 6. E-posta ile giriş (Access, isteğe bağlı)
+Kendi alan adınızı kullanın: Workers & Pages → `griyer-hub` → Settings → Domains & Routes → Add.
+1. Zero Trust → Access → Applications → Self-hosted. Adres: hub alan adı, **yol: `ekip`**. `/m/*` ve `/api/*` Access'in dışında kalmalı; yoksa müşteriler giriş ekranı görür.
+2. `griyer-hub` → Settings → Variables and Secrets: `ACCESS_TAKIM` (örn. `takim-adi`) ve `ACCESS_AUD` (uygulamanın AUD etiketi). `/ekip` açıldığında oluşan Access çerezi API isteklerinde de gelir, Worker imzasını kendisi doğrular; çerez yoksa şifreye düşer.
+3. Access uygulamasının ayarlarında **Cookie Path Attribute kapalı** olmalı; açıksa çerez `/api` isteklerine ulaşmaz.
+4. Yalnız Access isterseniz `EKIP_SIFRE`yi silin. Sonraki güncellemede "Yeni şifre üretilsin mi?" sorusuna **H** deyin.
 
 ## Yedek ve geri dönüş
-- Ekip ana sayfası → **Yedek al**: bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın).
-- Kod geri dönüşü: Cloudflare → Deployments → önceki sürüm → Rollback. Veriye dokunmaz.
-- Yedeği geri yükleme: `node araclar/yedekten-sql.mjs yedek.json > geri.sql`, sonra `npx wrangler d1 execute griyer-hub --remote --file geri.sql`. Aynı kimlikli kayıtların üstüne yazar, sonradan eklenenleri silmez.
-- D1 Time Travel son günlere dönmeyi sağlar.
+- **Yedek:** Ekip ana sayfası → **Yedek al**. Bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın).
+- **Kod geri dönüşü:** Cloudflare → Workers & Pages → `griyer-hub` → Deployments → önceki sürüm → Rollback. Veriye dokunmaz.
+- **Yedeği geri yükleme:** aynı kimlikli kayıtların üstüne yazar, sonradan eklenenleri silmez. Yükleme bitene dek hub kısa süre yanıt vermeyebilir.
+
+  ```
+  cd ~/griyer-hub
+  node araclar/yedekten-sql.mjs ~/Downloads/yedek.json > geri.sql
+  npx wrangler d1 execute griyer-hub --remote -c wrangler.yerel.toml --file geri.sql
+  ```
+  Bitince `geri.sql` dosyasını silin; müşteri anahtarlarını içerir.
+- **Son günlere dönme:** D1 Time Travel (Cloudflare → D1 → `griyer-hub` → Time Travel).
+
+## Yedek yol: Terminal'siz, sürükle-bırak (Pages)
+Komut çalışmazsa kullanın. Zamanlayıcı yoktur: raporu ekip düğmeyle başlatır. Terminal kurulumuyla birlikte değil, onun yerine kullanın.
+1. GitHub repo sayfası → dal seçiciden `claude/social-media-hub-page-873mq8` → **Code → Download ZIP** → açın.
+2. Cloudflare → Storage & databases → D1 → **Create**, ad `griyer-hub` (teklif sisteminin veritabanını kullanmayın) → **Console** → `sunucu/sema.sql` içeriğini yapıştırıp çalıştırın.
+3. Workers & Pages → Create → Pages → **Upload assets**, ad `griyer-hub` → `yayin/` klasörünün içini yükleyin. (Fontları önce `yayin/fonts/` içine koyun.)
+4. Settings → Bindings → **D1 database**: değişken adı `DB`, veritabanı `griyer-hub`.
+5. Settings → Variables and Secrets → Secret olarak `EKIP_SIFRE` (en az 12 karakter) ve `IG_SIFRE` (şifre yöneticisinden rastgele 40+ karakter; sonradan değiştirmeyin).
+6. Ayarların geçerli olması için `yayin/` içini bir kez daha yükleyin. Güncelleme: yeni ZIP'in `yayin/` içini yükleyin.
+
+## Sorun çıkarsa
+| Ekranda | Yapılacak |
+|---|---|
+| `command not found: npm` | Node.js'i kurun, Terminal'i kapatıp açın. |
+| `404` (indirirken) ya da `Missing script: "kur"` | Komuttaki dal adı GitHub'da artık yok ya da repo özel yapılmış. Dal `main`e birleştirildiyse komutta `claude/social-media-hub-page-873mq8` yerine `main` yazın. Repo özelse GitHub sayfasından **Code → Download ZIP** ile indirip klasörde `npm run kur` çalıştırın. |
+| "başka bir Cloudflare hesabına kurulmuş" | `npx wrangler logout`, sonra `npm run kur` ile doğru e-postadan girin. |
+| "BOŞ bir veritabanı açılır" | Enter'a basıp vazgeçin; önce doğru hesapta olduğunuzu ve D1'de `griyer-hub` olduğunu denetleyin. |
+| "adres henüz yanıt vermiyor" | Yeni adres birkaç dakikada açılır; bekleyip tarayıcıda deneyin. |
+| Başka hata | Komutu yeniden çalıştırın; sürerse ekrandaki "Ayrıntı" bölümünü iletin. |

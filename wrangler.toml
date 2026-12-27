@@ -1,8 +1,12 @@
-# Yol A (önerilen): Cloudflare Workers + statik dosyalar + zamanlayıcı.  npx wrangler deploy
+# Cloudflare Workers + statik dosyalar + zamanlayıcı. Kurulum ve güncelleme:  npm run kur
+# Bu dosya herkese açık şablondur: kimlik yazmayın. Gerçek kimlikler, komutun ürettiği wrangler.yerel.toml içinde kalır (repoya girmez).
 name = "griyer-hub"
 main = "yayin/_worker.js"
 compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
 no_bundle = true
+find_additional_modules = false # yayin/ içindeki sayfa ve lisans dosyaları Worker modülü sanılmasın
 keep_vars = true # panelden eklenen ACCESS_* değişkenleri yayında silinmesin
 
 [assets]
@@ -14,7 +18,7 @@ not_found_handling = "none"
 [[d1_databases]]
 binding = "DB"
 database_name = "griyer-hub"
-database_id = "D1_KIMLIGINI_BURAYA_YAZIN"
+database_id = "00000000-0000-0000-0000-000000000000" # npm run kur yerel kopyada doldurur
 
 # Her gün 06:00 (Türkiye). Rapor motoru ayın ilk günlerinde önceki ayı kendisi çeker.
 [triggers]

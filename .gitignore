@@ -4,3 +4,4 @@ node_modules/
 ozel/
 yayin/fonts/Suisse*
 .wrangler/
+wrangler.yerel.toml*

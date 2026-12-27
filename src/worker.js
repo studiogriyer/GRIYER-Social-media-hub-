@@ -114,7 +114,7 @@ export default {
     if (url.pathname.startsWith('/api/')) return api(r, env, url, ctx);
     let y = await env.ASSETS.fetch(r);
     // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.
-    if (y.status === 404 && r.method === 'GET' && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL('/', url), { headers: r.headers }));
+    if (y.status === 404 && ['GET', 'HEAD'].includes(r.method) && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL('/', url), { method: r.method, headers: r.headers }));
     y = new Response(y.body, y);
     for (const [k, v] of Object.entries(GUVENLIK)) y.headers.set(k, v);
     return y;
