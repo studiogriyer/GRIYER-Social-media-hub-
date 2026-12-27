@@ -160,3 +160,5 @@ test('repoda gerçek kimlik yok, yerel dosya gitignore içinde', () => {
   assert.match(readFileSync(join(REPO, 'wrangler.toml'), 'utf8'), /^database_id = "0{8}-/m); assert.doesNotMatch(readFileSync(join(REPO, 'wrangler.toml'), 'utf8'), /^account_id/m);
   assert.match(readFileSync(join(REPO, '.gitignore'), 'utf8'), /^wrangler\.yerel\.toml/m);
 });
+
+test('tanınmayan seçenekte hiçbir şey yapmadan durur', async t => { const y = await ortam(t, {}).calis('', ['--porva']); assert.equal(y.kod, 1); assert.match(y.c, /Hiçbir şey yapılmadı/); assert.doesNotMatch(y.c, /Yayımlan/); });

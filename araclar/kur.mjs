@@ -9,7 +9,8 @@ import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const KOK = fileURLToPath(new URL('..', import.meta.url)), yol = (...p) => join(KOK, ...p);
-const PROVA = process.argv.includes('--prova');
+const PROVA = process.argv.includes('--prova') || !!process.env.npm_config_prova; // "--" unutulursa npm bayrağı buraya koyar
+const TANINMAYAN = process.argv.slice(2).filter(x => x !== '--prova');
 const YEREL = 'wrangler.yerel.toml', EN_AZ_NODE = [22, 19];
 const BEKLE = Number(process.env.KUR_BEKLE_MS || 5000), DENEME = Number(process.env.KUR_DENEME || 30);
 const ortam = { ...process.env, PATH: [process.env.PATH, yol('node_modules', '.bin')].join(delimiter), NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', WRANGLER_NO_SKILLS_UPDATE_PROMPTS: 'true' };
@@ -209,7 +210,7 @@ async function kur() {
   ortam.CLOUDFLARE_ACCOUNT_ID = hesap.id; iyi(`Kurulacak hesap: ${hesap.name}`);
 
   adim('Şu anki duruma bakılıyor');
-  let db = await dbBul(dbAd); const gizli = await gizliler(ad);
+  let db = await dbBul(dbAd); const dbVardi = !!db; const gizli = await gizliler(ad);
   const ekipVar = !!gizli?.includes('EKIP_SIFRE'), igVar = !!gizli?.includes('IG_SIFRE');
   not(`Veritabanı “${dbAd}”: ${db ? 'var, içindekilerle aynen kullanılacak' : 'yok, oluşturulacak'}`);
   not('Tablolar: eksik olan eklenecek, var olana dokunulmayacak');
@@ -255,6 +256,7 @@ async function kur() {
     yaz(`\n  ┌─────────────────────────────────────────┐\n  │  Ekip şifresi:  ${s} │\n  └─────────────────────────────────────────┘\n  Şimdi şifre yöneticinize kaydedin; bir daha gösterilmez.\n`);
   } else if (ekipVar) iyi(`Ekip şifresi yerinde. Unuttuysanız: npx wrangler secret put EKIP_SIFRE -c ${YEREL}`);
   else not('Ekip şifresi eklenmedi; giriş yalnız Access ile.');
+  if (!igVar && dbVardi) dikkat('Instagram anahtar kilidi yeniden üretiliyor. Daha önce Instagram bağladıysanız o hesapları bir kez daha bağlamanız gerekir.');
   if (!igVar) { await gizliYaz('IG_SIFRE', randomBytes(32).toString('base64url')); iyi('Instagram anahtar kilidi oluşturuldu'); } else iyi('Instagram anahtar kilidi yerinde');
 
   adim('Son denetim');
@@ -265,7 +267,7 @@ async function kur() {
   yaz(`\nHazır. Ekip girişi:  ${adres}/ekip\nGüncellemek için dosyaları yeniden indirip aynı komutu çalıştırın: npm run kur`);
 }
 
-try { await kur(); } catch (e) {
+try { if (TANINMAYAN.length) throw new Dur(`Bu seçenek yok: ${TANINMAYAN.join(' ')}. Hiçbir şey yapılmadı. Kurulum: npm run kur   ·   Önce görmek için: npm run kur -- --prova`); await kur(); } catch (e) {
   const d = e instanceof Dur;
   yaz(`\n✗ ${d ? e.message : 'Beklenmeyen bir sorun oldu. Aynı komutu yeniden çalıştırın; yine olursa aşağıdaki ayrıntıyı bize iletin.'}`);
   const a = d ? e.ayrinti : e?.stack;

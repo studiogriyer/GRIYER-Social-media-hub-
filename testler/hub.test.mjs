@@ -108,3 +108,23 @@ test('görselde işaret: yalnız güncel sürümün dosyasına, geçerli konumla
   a.deepEqual((await at({ t: d.id, x: 40.5, y: 12, kotu: '<b>' })).v.olay.nokta, { t: d.id, x: 40.5, y: 12 });
   for (const n of [{ t: d.id, x: 140, y: 1 }, { t: d.id, x: '1', y: 1 }, { t: 'yok', x: 1, y: 1 }, eski && { t: eski.id, x: 1, y: 1 }].filter(Boolean)) a.equal((await at(n)).kod, 409);
 });
+
+test('geri alma önceki karara döner; aynı adlı başka link geri alamaz; link kimliği müşteriye gitmez', async () => {
+  const al = async () => (await ma('GET', 'marka/' + A.id)).v, ic = async () => (await al()).icerikler.find(x => x.id === i1.id);
+  await ekip('POST', `icerik/${i1.id}/durum`, { durum: 'onayda' }); let i = await ic();
+  const p = await al(), surum = Math.max(...p.teslimler.filter(t => t.icerik === i1.id).map(t => t.surum || 1)), k = async (f, tur) => f('POST', `icerik/${i1.id}/olay`, { tur, surum, metin: 'x', guncel: (await ic()).guncel });
+  const l = async () => mus((await ekip('POST', 'baglanti', { marka: A.id, ad: 'Aynı Ad' })).v.anahtar), b1 = await l(), b2 = await l();
+  const once = await k(b1, 'onay'); a.equal(once.v.icerik.durum, 'onayli'); a.equal(once.v.olay.bag, undefined);
+  a.equal((await k(b2, 'geriAl')).kod, 409);
+  a.equal((await k(b1, 'revizyon')).v.icerik.durum, 'revizyon'); a.equal((await k(b1, 'geriAl')).v.icerik.durum, 'onayli');
+  a.ok(!JSON.stringify((await al()).olaylar).includes('"bag"'));
+});
+test('yedekten SQL: 100 KB sınırını aşan kayıt parçalanır ve aynen geri gelir', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), { spawnSync } = await import('node:child_process'), { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+  const k = mkdtempSync(tmpdir() + '/hub-'), v = { id: 'r1', marka: 'm', metin: "çok 'uzun' 😀 satır\n; UPDATE ".repeat(9000) };
+  writeFileSync(k + '/y.json', JSON.stringify({ kayitlar: { raporveri: [v], marka: [{ id: 'm', ad: "O'na" }] } }));
+  const y = spawnSync(process.execPath, ['araclar/yedekten-sql.mjs', k + '/y.json'], { encoding: 'utf8', maxBuffer: 1e8 }).stdout;
+  a.ok(y.split('\n').every(s => Buffer.byteLength(s) < 1e5));
+  const db = new DatabaseSync(':memory:'); db.exec(readFileSync('sunucu/sema.sql', 'utf8')); db.exec(y); db.exec(y);
+  a.deepEqual(JSON.parse(db.prepare("SELECT veri FROM kayit WHERE id='r1'").get().veri), v);
+});

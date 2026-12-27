@@ -52,7 +52,7 @@ Kendi alan adınızı kullanın: Workers & Pages → `griyer-hub` → Settings �
 4. Yalnız Access isterseniz `EKIP_SIFRE`yi silin. Sonraki güncellemede "Yeni şifre üretilsin mi?" sorusuna **H** deyin.
 
 ## Yedek ve geri dönüş
-- **Yedek:** Ekip ana sayfası → **Yedek al**. Bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın).
+- **Yedek:** Ekip ana sayfası → **Yedek al**. Bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın). Instagram anahtarları ve rapor görselleri yedeğe girmez; geri yükledikten sonra hesapları yeniden bağlayın, eski raporlar görselsiz açılır.
 - **Kod geri dönüşü:** Cloudflare → Workers & Pages → `griyer-hub` → Deployments → önceki sürüm → Rollback. Veriye dokunmaz.
 - **Yedeği geri yükleme:** aynı kimlikli kayıtların üstüne yazar, sonradan eklenenleri silmez. Yükleme bitene dek hub kısa süre yanıt vermeyebilir.
 
