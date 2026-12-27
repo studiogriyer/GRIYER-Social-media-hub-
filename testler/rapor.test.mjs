@@ -1,7 +1,7 @@
 // Rapor motoru: hesap doğruluğu, eksik veri, Instagram çekimi (sahte yanıtlarla), gizlilik ve günlük iş.
 import test from 'node:test'; import a from 'node:assert/strict';
 import { bellekDepo } from '../src/depo.js'; import { istek } from '../src/cekirdek.js'; import { uzantilar, zamanli } from '../src/sunucu-ek.js'; import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
-import { raporHazirla, uygula, yayinKopyasi, kisaOzet, degistiMi, degisim, medyan, eslestir } from '../src/rapor/analiz.js'; import { birlestirVeri, hesapTemizle, icerikTemizle, ayEkle, aySiniri, istanbul, igKodu } from '../src/rapor/sema.js';
+import { raporHazirla, konusmaNotlari, yuzdesi, uygula, yayinKopyasi, kisaOzet, degistiMi, degisim, medyan, eslestir } from '../src/rapor/analiz.js'; import { birlestirVeri, hesapTemizle, icerikTemizle, ayEkle, aySiniri, istanbul, igKodu } from '../src/rapor/sema.js';
 import { baytCoz, tabloCoz, sayiCoz, icerikOku, gunlukOku, eslemeBul, tarihSutunu } from '../src/rapor/csv.js'; import { gorselAl } from '../src/rapor/meta.js'; import { sifrele, sifreCoz } from '../src/rapor/sifre.js'; import { sahteInstagram } from '../src/demo/demo-ek.js'; import { ornekVeri } from '../src/demo/ornek.js';
 const Z = '2026-12-03T03:00:00.000Z', marka = { id: 'm', ad: 'M', hesap: 'm' }, slayt = (r, id) => r.slaytlar.find(s => s.id === id), metin = r => JSON.stringify(r.slaytlar);
 const ic = (n, g, tip, m, ek = {}) => icerikTemizle({ id: 'i' + n, tarih: `2026-11-${String(g).padStart(2, '0')}`, saat: '16:00', tip, metin: 'Gönderi ' + n, m, ...ek }, 'meta', Z), veri = (ay, h, icerikler = []) => ({ id: 'm:' + ay, marka: 'm', ay, hesap: hesapTemizle(h, 'meta', ayEkle(ay, 1) + '-03T03:00:00.000Z'), icerikler });
@@ -21,7 +21,7 @@ test('sayısal hedef yalnız tanımlıysa ve doğru oranla yazılır', () => { c
 test('zayıf ay açıkça yazılır; üçten az içerikli grup kıyasa girmez', () => {
   const I = [ic(1, 2, 'post', { erisim: 300 }), ic(2, 5, 'post', { erisim: 310 }), ic(3, 9, 'post', { erisim: 320 }), ic(4, 12, 'reel', { erisim: 5000 }), ic(5, 15, 'carousel', { erisim: 200 }), ic(6, 16, 'carousel', { erisim: 210 }), ic(7, 17, 'carousel', { erisim: 100 })];
   const r = hazir(veri('2026-11', { erisim: 400 }, I), { gecmis: [veri('2026-10', { erisim: 800 })] }); a.match(slayt(r, 'ozet').cumleler[0].metin, /%50 azaldı/);
-  const f = slayt(r, 'format'); a.match(f.cumleler[0].metin, /Yeterli örneği olan türlerde tekli gönderiler önde: 310 erişim/); a.match(f.cumleler[1].metin, /Reels daha yüksek görünüyor ama yalnız 1 içerik/); a.ok(f.satirlar.find(x => x.tip === 'reel').az); a.equal(slayt(r, 'iyiler').icerikler[0].id, 'i4'); a.equal(slayt(r, 'iyiler').zayif.id, 'i7');
+  const f = slayt(r, 'format'); a.match(f.cumleler[0].metin, /^Tekli gönderilerin erişimi kaydırmalı gönderilerden yüksek\.$/); a.match(f.cumleler[1].metin, /Reels daha yüksek görünüyor ama yalnız 1 içerik/); a.ok(f.satirlar.find(x => x.tip === 'reel').az); a.equal(slayt(r, 'iyiler').icerikler[0].id, 'i4'); a.equal(slayt(r, 'iyiler').zayif, null); a.match(slayt(r, 'ogrendik').cumleler.find(c => c.id === 'ogren.zayif').metin, /Erişimi en düşük kalan: .*“Gönderi 7”/);
 });
 test('hub içeriğiyle eşleşme: link, sonra tarih ve metin', () => {
   const h = [{ id: 'a', tarih: '2026-11-02', tip: 'post', baslik: 'Kütüphane, Eskişehir', yayinUrl: 'https://www.instagram.com/p/ABC/?x=1' }, { id: 'b', tarih: '2026-11-06', tip: 'reel', baslik: 'Atölyede bir gün' }], m = [{ id: '1', url: 'https://instagram.com/hesap/p/ABC/', tarih: '2026-11-20', tip: 'post', metin: '' }, { id: '2', tarih: '2026-11-07', tip: 'reel', metin: 'Atölyede bir gün.\nSabah.' }, { id: '3', tarih: '2026-11-07', tip: 'post', metin: 'İlgisiz' }];
@@ -117,7 +117,7 @@ const yay = (id, g, tip, ek = {}) => ({ id, ay: '2026-11', tarih: `2026-11-${Str
 test('plan cümlesi çelişmez: sayı tutup dağılım değiştiyse öyle yazılır; doğrulanmış gönderisiz ay söylenir', () => {
   const m = { ...marka, aylikHedef: { post: 2, reel: 2 } }, k = I => slayt(hazir(veri('2026-11', { erisim: 9 }), { marka: m, icerikler: I }), 'kapsam');
   let s = k([yay('a', 2, 'post'), yay('b', 3, 'post'), yay('c', 4, 'post'), yay('d', 5, 'reel')]); a.match(s.cumleler[0].metin, /Planlanan sayı tutuldu: 4 içerik\. Türlerin dağılımı değişti/); a.equal(s.cumleler[1].metin, 'Plana göre 1 reels eksik, 1 tekli gönderi fazla.');
-  s = k([yay('a', 2, 'post')]); a.match(s.cumleler[0].metin, /Planlanan 4 içeriğe karşılık 1/); a.equal(k([]), undefined);
+  s = k([yay('a', 2, 'post')]); a.match(s.cumleler[0].metin, /^4 içerik planlandı, 1 içerik yayımlandı/); a.equal(k([]), undefined);
   const v = { ...veri('2026-11', { erisim: 9 }), cekim: { basla: Z, bitti: true } }; a.equal(slayt(hazir(v), 'kapsam').cumleler[0].metin, 'Kasımda içerik yayımlanmadı.');
 });
 test('öneri plana dönüşür; sonraki ay yalnız yayımlanmış önerinin sonucuna bakılır', () => {
@@ -196,6 +196,31 @@ test('eğilim ve “en yüksek” sözü sayımı değişen ya da arası boş ay
   let r = yap([v('2026-09', 'etkilesim', 91, '2026-10-03'), v('2026-08', 'etkilesim', 90, '2026-09-03'), v('2026-10', 'etkilesim', 92, '2026-11-03'), v('2026-11', 'etkilesim', 93, '2026-12-03'), v('2026-12', 'etkilesim', 400, '2027-01-03'), v('2027-01', 'etkilesim', 620, '2027-02-03')], '2027-01', '2027-02-05T00:00:00Z', { hedef: 'etkilesim' });
   a.equal(slayt(r, 'ozet').cumleler[0].metin, 'Ocakta etkileşim aralığa göre %55 arttı.'); a.ok(!slayt(r, 'egilim').cumleler.some(c => c.id === 'egilim.uc')); a.equal(slayt(r, 'egilim').cumleler[0].dayanak, '2 ay karşılaştırıldı');
   const A = L => L.map(([ay, d]) => v(ay, 'erisim', d)), uc = L => slayt(yap(A(L), '2026-11', '2026-12-05T00:00:00Z'), 'egilim').cumleler.find(c => c.id === 'egilim.uc');
-  a.equal(uc([['2026-01', 100], ['2026-02', 100], ['2026-03', 100], ['2026-07', 200], ['2026-08', 200], ['2026-11', 200]]), undefined); a.match(uc([['2026-06', 100], ['2026-07', 100], ['2026-08', 100], ['2026-09', 200], ['2026-10', 200], ['2026-11', 200]]).metin, /%100 yüksek/);
+  a.equal(uc([['2026-01', 100], ['2026-02', 100], ['2026-03', 100], ['2026-07', 200], ['2026-08', 200], ['2026-11', 200]]), undefined); a.match(uc([['2026-06', 100], ['2026-07', 100], ['2026-08', 100], ['2026-09', 200], ['2026-10', 200], ['2026-11', 200]]).metin, /%100 arttı/);
   r = yap(A([['2025-11', 200], ['2026-10', 150], ['2026-11', 200]]), '2026-11', '2026-12-05T00:00:00Z', { hedef: 'erisim', hedefSayi: 200.5 }); a.equal(slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.yil').metin, 'Erişim geçen yılın aynı ayıyla aynı seviyede.'); a.match(slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.hedef').metin, /%99 kadarına/);
+});
+
+/* ---- ikinci iyileştirme turu ---- */
+test('yüzde eki okunuşa uyar', () => { for (const [o, b] of [[.42, '%42’si'], [.46, '%46’sı'], [.055, '%5,5’i'], [.4, '%40’ı'], [.3, '%30’u'], [.2, '%20’si'], [.5, '%50’si'], [1, '%100’ü'], [.33, '%33’ü'], [.09, '%9’u'], [.7, '%70’i'], [.9, '%90’ı'], [.6, '%60’ı']]) a.equal(yuzdesi(o), b); });
+test('düşen aylar açıkça yazılır; içerik sayısı neden diye sunulmaz', () => {
+  const I = (m, L) => L.map((e, n) => ({ ...ic(m + '-' + n, n + 2, 'post', { erisim: e }) })), v = (ay, d, i) => ({ ...veri(ay, { erisim: d, goruntulenme: d * 2, etkilesim: 90, takipci: 50 }), icerikler: i }), r = hazir(v('2026-11', 4300, I('k', [300, 400, 500])), { gecmis: [v('2026-10', 6500, I('e', [500, 600, 700, 800])), v('2026-09', 6900, [])] });
+  const e = slayt(r, 'egilim').cumleler; a.equal(e[0].metin, 'Erişim iki aydır art arda azalıyor.'); a.equal(e[0].dayanak, 'Eylül 6.900, ekim 6.500, kasım 4.300'); const o = slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.icerik'); a.equal(o.metin, 'Tipik bir içeriğin erişimi ekime göre %38 azaldı.'); a.equal(o.dayanak, 'Bu ay 400 (3 içerik), ekimde 650 (4 içerik)');
+  a.ok(!/yüzünden|nedeniyle|sayesinde|ortadaki değer|Yeterli örne/.test(metin(r)));
+  // Arada boş ay varsa seri kurulmaz.
+  const b = hazir(v('2026-11', 4300, []), { gecmis: [v('2026-09', 6500, []), v('2026-08', 6900, [])] }); a.ok(!slayt(b, 'egilim').cumleler.some(c => c.id === 'egilim.seri'));
+});
+test('aynı öneri iki kez yazılmaz; yayın günü ayrı slayt tutmaz', () => {
+  const I = [1, 2, 3, 4, 5, 6].map(n => ic(n, n * 2, n < 4 ? 'post' : 'reel', { erisim: n < 4 ? 300 : 900 })), g = hedef => slayt(hazir(veri('2026-11', { erisim: 5000 }, I), { marka: { ...marka, aylikHedef: hedef } }), 'gelecek').cumleler.map(c => c.id); a.deepEqual(g({ post: 3, reel: 4 }), ['oneri.format']); a.deepEqual(g({ post: 5, reel: 3 }), ['oneri.format', 'oneri.kapsam']);
+  const H = Array.from({ length: 21 }, (_, n) => ic('g' + n, n + 1, 'post', { erisim: [0, 6].includes(new Date(`2026-11-${String(n + 1).padStart(2, '0')}`).getUTCDay()) ? 100 : 900 })), r = hazir(veri('2026-11', { erisim: 9000 }, H)); a.equal(slayt(r, 'gun').sakli, true); a.ok(slayt(r, 'ogrendik').cumleler.some(c => c.id === 'ogren.gun' && /neden göstermez/.test(c.dayanak)));
+});
+test('konuşma notu yalnız ekranda üretilir: sonuçta, yayın kopyasında ve müşteri yanıtında yoktur', async () => {
+  const { cagir, depo } = await cekli(), mus = { rol: 'onay', ad: 'M', marka: 'a' }; await cagir(ekipK, 'POST', 'rapor/cek', { marka: 'a', ay: '2026-11' }); const r = await cagir(ekipK, 'POST', 'rapor/uret', { marka: 'a', ay: '2026-11' }); await cagir(ekipK, 'POST', `rapor/${r.id}/yayimla`);
+  const S = uygula(r.sonuc), N = konusmaNotlari(S); for (const s of S) a.ok(N[s.id]?.soyle, s.id);
+  const kayit = JSON.stringify(await depo.al('rapor', r.id)), giden = JSON.stringify([await cagir(mus, 'GET', 'marka/a'), await cagir(mus, 'GET', `rapor/${r.id}/gorseller`)]); a.ok(giden.includes('ilk raporumuz')); for (const n of Object.values(N)) for (const t of [n.soyle, n.soru].filter(Boolean)) { a.ok(!kayit.includes(t), t); a.ok(!giden.includes(t), t); } a.ok(!/soyle|Sorulursa/i.test(giden));
+  // Gizlenen slaydın notu, gizlenen cümlenin bilgisi yoktur.
+  a.equal(konusmaNotlari(uygula(r.sonuc, { gizli: { ozet: true } })).ozet, undefined);
+});
+test('önceki turda yayımlanmış kopya değişmeden kalır ve not üretimi onu bozmaz', () => {
+  const eski = { kapak: { id: 'kapak', marka: 'M', ay: '2026-10' }, ozet: { id: 'ozet', cumleler: [{ id: 'ozet.ana', metin: 'Eski cümle.', dayanak: 'Erişim: 5; önceki ay 4' }], sayilar: [{ ad: 'erisim', etiket: 'Erişim', d: 5, k: 'meta', degisim: .25, ort3: 4 }] }, format: { id: 'format', olcu: 'Erişim', satirlar: [{ ad: 'Reels', n: 1, medyan: 3, kp: null, az: true, tip: 'reel' }], cumleler: [{ id: 'format.olcu', metin: 'x', dayanak: 'ortadaki değer 3' }] }, gun: { id: 'gun', satirlar: [], cumleler: [] } }, L = Object.values(eski), once = JSON.stringify(L);
+  const N = konusmaNotlari(L); a.ok(N.ozet.soyle && N.format.soyle && N.gun.soyle); a.equal(JSON.stringify(L), once); a.ok(kisaOzet(L).length);
 });

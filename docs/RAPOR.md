@@ -7,15 +7,20 @@ Akış: **veri → hesap → taslak → ekip kontrolü → yayımlama → sunum 
 2. Veri bölümündeki “Kontrol edin” notlarına bakın, sonra slaytları okuyun. "Düzenle" ile cümleyi değiştirin, boş bırakırsanız gizlenir; "Yorumunuz" kendi değerlendirmenizdir. Slaytları gizleyebilir, sırasını değiştirebilirsiniz.
 3. **Müşteriye yayımla.** Sonraki düzenlemeler, siz yeniden yayımlayana kadar müşteriye yansımaz. Slaytların yanındaki ayrıntı tabloları istenmiyorsa Slaytlar → Ayrıntı tabloları → **Gizle**.
 4. Yayımlayınca **Kısa özet** penceresi açılır: toplantı yoksa WhatsApp'a gidecek 4–5 satır ve link. Sonradan rapor başlığındaki düğmeyle de açılır; yayımlanan kopyadan yazılır.
-5. Toplantıda **Sun**: ok tuşları, dokunma, `f` tam ekran, Esc kapatır. **PDF**: yazdırma penceresinde "PDF olarak kaydet"; her slayt bir sayfadır.
-6. Kabul edilen öneri için **Önerileri plana ekle → Plana ekle**: sonraki ayın planına taslak içerik olur, müşteri görmez. Geçmiş ay için düğme çıkmaz; önerilen gün geçtiyse taslak tarihsiz girer.
+5. Toplantıdan önce **Konuşma notları**: her slayt için ne söyleyeceğiniz ve gelebilecek soru. Kopyalayıp telefonunuzda açın. Notlar slaytların altında da yazar; sunumda, PDF'te ve müşteride yoktur.
+6. Toplantıda **Sunum**: ok tuşları, dokunma, `f` tam ekran, Esc kapatır. **PDF**: yazdırma penceresinde "PDF olarak kaydet"; her slayt bir sayfadır.
+7. Kabul edilen öneri için **Önerileri plana ekle → Plana ekle**: sonraki ayın planına taslak içerik olur, müşteri görmez. Geçmiş ay için düğme çıkmaz; önerilen gün geçtiyse taslak tarihsiz girer.
 
 ## Sunumun akışı
-Kapak → Ayın özeti → Bu ay yayımlananlar (plan ve ızgara) → Öne çıkanlar → Eğilim → Türler → Sütunlar → Geçen ayın önerileri → Ne öğrendik → Gelecek ay. Verisi olmayan slayt çıkmaz.
+Kapak → Ayın özeti → Eğilim → Bu ay yayımlananlar (plan ve ızgara) → Öne çıkanlar → Türler → Sütunlar → Geçen ayın önerileri → Ne öğrendik → Gelecek ay. Verisi olmayan slayt çıkmaz.
 - **Başlık:** ana ölçü %10'dan az oynadıysa ve başka bir ölçü en az iki katı oynadıysa o öne geçer; ters yöndeki değişim aynı cümlede söylenir. Önceki değeri 30'un altındaki ölçü başlığa çıkmaz.
-- **Kendiliğinden gizlenen slaytlar:** fark bulunmayan yayın günü, kıyaslanamayan içerik türleri ve sütunları, en kalabalık yaş grubu ve şehri geçen ayla aynı olan takipçiler. Slaytlar bölümünden “Göster” ile açılır. Öneri çıkmayan ayda “Gelecek ay” da gizlidir; yorum yazınca açılır.
+- **Kendiliğinden gizlenen slaytlar:** yayın günü (fark varsa tek cümleyle “Ne öğrendik”te yazar), fark bulunmayan ya da kıyaslanamayan içerik türleri ve sütunları, en kalabalık yaş grubu ve şehri geçen ayla aynı olan takipçiler. Slaytlar bölümünden “Göster” ile açılır. Öneri çıkmayan ayda “Gelecek ay” da gizlidir; yorum yazınca açılır.
 - **Geçen ayın önerileri:** yalnız yayımlanmış raporun önerilerine bakar. Önce plana eklenen içeriğin yayımlanıp yayımlanmadığı, yoksa sayılabilen hedef (tür, sütun, konu adı) okunur. Metnini değiştirdiğiniz öneri yalnız plana eklendiyse izlenir.
-- **Ortadaki değer:** ortanca (medyan). Müşteriye bu adla ve kısa açıklamasıyla yazılır.
+- **Tipik içerik:** ortanca (medyan). Müşteriye bu adla ve kısa açıklamasıyla yazılır.
+- **Zayıf ay:** iki ay ya da daha uzun süren düşüş “Eğilim”in başlığı olur. Özette tipik içeriğin değişimi ve içerik sayısı yan yana durur; aralarında neden kurulmaz.
+- **Tekrar yok:** önceki ayın sayısı kartta yazıyorsa başlığın altında yinelenmez; tablodaki sayılar cümleye dökülmez; aynı şeyi isteyen iki öneriden biri kalır.
+- **Takipçi çizgisi:** ölçek en az %8 açıktır; birkaç kişilik oynama büyük düşüş gibi görünmez.
+- **Konuşma notu:** ekranda slaytlardan üretilir, hiçbir yere kaydedilmez.
 - **Yazı boyu:** 1920 px sunumda küçük yazı 25–31 px. Metin sığmazsa slayt ölçülerek küçülür.
 
 ## Veri kaynakları
