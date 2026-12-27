@@ -265,7 +265,10 @@ export const raporEylem = {
   async rpPlanla(o, b) {
     const { s, cagir } = o, id = b.dataset.id, r = o.bul('raporlar', id), g = uygula(r.sonuc, r.duzen).find(x => x.id === 'gelecek'), c = g.cumleler.find(x => x.id === b.dataset.c); b.disabled = true;
     // Önerilen gün geçtiyse tarih boş kalır; ay planında görünür.
-    const { icerikler } = await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: c.plan.map(p => ({ baslik: p.baslik, tip: p.tip, ay: g.ay, ...(p.sutun ? { sutun: p.sutun } : {}), ...(p.tarih > s.bugun ? { tarih: p.tarih } : {}), platform: ['Instagram'], icNot: `${ayAdi(r.ay)} raporundan: ${c.metin} ${c.dayanak || ''}`.trim() })) });
+    // Önceki deneme yarıda kaldıysa taslaklar zaten vardır: iç nottan tanınır, ikinci kez açılmaz.
+    const kaynak = `${ayAdi(r.ay)} raporundan: ${c.metin} ${c.dayanak || ''}`.trim(); await o.yenile();
+    const var_ = s.icerikler.filter(i => i.ay === g.ay && i.icNot === kaynak);
+    const { icerikler } = var_.length ? { icerikler: var_ } : await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: c.plan.map(p => ({ baslik: p.baslik, tip: p.tip, ay: g.ay, ...(p.sutun ? { sutun: p.sutun } : {}), ...(p.tarih > s.bugun ? { tarih: p.tarih } : {}), platform: ['Instagram'], icNot: kaynak })) });
     o.koy('raporlar', await cagir('PUT', 'rapor/' + id, { plan: { [c.id]: icerikler.map(i => i.id) } })); await o.yenile(); bildir(`${ayAdi(g.ay)} planına ${icerikler.length} taslak eklendi`);
   },
   async rpGizle(o, b) { await duzenle(o, b.dataset.id, { gizli: { [b.dataset.s]: !!b.dataset.v } }); },

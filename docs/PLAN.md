@@ -32,3 +32,7 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 **Müşteri gözüyle inceleme yapıldı; giderilenler:** çift dokunma ikinci içeriği onaylamaz; karar 15 dakika içinde geri alınır; onayla birlikte yazılan not iletilir; tam ekrandan çıkış; telefonda metin görünür; müşteriye "eksik" sayısı gösterilmez. **Eklenenler:** görselde işaret, son girişten beri, haftalık mesaj, takvimde sürükleme, Notion'dan taşıma ([TASIMA.md](TASIMA.md)).
 
 **Bir ay baştan sona yaşandı (boş sistem → rapor); giderilenler:** formda yazılan cihazda taslak kalır; geri tuşu önce pencereyi kapatır; kaydedilemeyen tablo hücresi durur; ayın 20'sinden sonra boş marka gelecek ayla açılır; revizyonda ana eylem yeni sürüm; ekip "Müşteride", müşteri "Sizi bekliyor" görür; ekip rozeti ekibin işini sayar; panoda bütün markaların sıradaki yayınları; yayımlananlar toplu işaretlenir; müşteride boş sekme gizli.
+
+**Son bağımsız inceleme (14 hata giderildi):** zamanlayıcı hatalı ya da çok hikâyeli markada diğerlerini bekletmez (25–30 marka simüle edildi); farklı tanımla ölçülen aylar kıyaslanmaz; cihazdaki taslaklar kişiye göre ayrı; toplu "yayımlandı" araya giren revizyonu ezmez; öneri iki kez plana eklenmez.
+
+**Açık:** gerçek Instagram hesabı, gerçek D1, iOS Safari, ekran okuyucu ve gerçek Drive/Figma linkleri denenmedi; ay tablosunda çakışmadan sonra "Yeniden dene" başkasının yazdığının üstüne geçer; bildirimdeki "Geri al"a klavyeyle ulaşmak zor.
