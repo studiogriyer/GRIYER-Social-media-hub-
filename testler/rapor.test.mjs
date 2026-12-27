@@ -178,3 +178,24 @@ test('bir ile altı marka: görsellerle birlikte çalışma başına sorgu 50’
   }
   console.log('# ' + olcum.join(' | '));
 });
+
+/* ---- ikinci bağımsız inceleme ---- */
+test('günlük iş: 15 markada hep hata verenler sırayı tıkamaz; çok hikâyeli hesaplar raporu durdurmaz', async () => {
+  const ID = Array.from({ length: 15 }, (_, n) => 'x' + String(n).padStart(2, '0')), KAYIT = (await Promise.all(ID.map(async id => [{ tur: 'marka', id, marka: null, veri: { id, ad: id } }, { tur: 'iganahtar', id, marka: id, veri: { id, marka: id, sifreli: await sifrele(env, 'IGtest_anahtar_0123456789_' + id, id), bitis: '2027-02-20T00:00:00.000Z', yenilendi: '2026-12-01T00:00:00.000Z' } }]))).flat(), E = (code, status = 400) => Response.json({ error: { code } }, { status });
+  // İlk ikisi her metriği tek tek reddettirip sonra düşer (en pahalı hata), üçüncünün anahtarı geçersizdir.
+  const pahali = (y, q) => y.endsWith('/me/media') ? E(4) : y.endsWith('/me/insights') && !/demogr/.test(q.get('metric')) ? E(100) : null, SENARYO = [[{ x00: pahali, x01: pahali, x02: () => E(190) }, 2, 12], [{}, 10, 15]];
+  for (const [bozuk, hikaye, beklenen] of SENARYO) {
+    const ham = bellekDepo(structuredClone(KAYIT)), bitti = new Set(); let db = 0, ag = 0, simdi; const depo = Object.fromEntries(Object.entries(ham).map(([k, f]) => [k, (...x) => { db += k === 'yazToplu' ? x[0].length : 1; return f.apply(ham, x); }]));
+    const getir = async u => { ag++; const q = new URL(u), y = q.pathname, r = bozuk[(q.searchParams.get('access_token') || '').slice(-3)]?.(y, q.searchParams); if (r) return r; if (y.endsWith('/me/stories')) return Response.json({ data: Array.from({ length: hikaye }, (_, k) => ({ id: '7' + k, media_type: 'IMAGE', timestamp: new Date(Date.parse(simdi) - 36e5 * (k + 1)).toISOString() })) }); if (/\/7\d+\/insights/.test(y)) return Response.json({ data: [{ name: 'reach', values: [{ value: 50 }] }] }); return sahteInstagram({ simdi: () => new Date(simdi) })(u); };
+    for (let g = 3; g <= 12; g++) for (const s of [3, 4, 5, 6, 19]) { simdi = `2026-12-${String(g).padStart(2, '0')}T${String(s).padStart(2, '0')}:00:00.000Z`; db = ag = 0; (await zamanli(env, { depo, getir, simdi })).rapor.forEach(x => bitti.add(x)); a.ok(db <= 50, 'sorgu ' + db); a.ok(ag <= 50, 'istek ' + ag); }
+    a.deepEqual([...bitti].sort(), ID.filter(x => !bozuk[x])); a.equal(bitti.size, beklenen); if (bozuk.x02) a.match((await ham.al('iganahtar', 'x02')).hata, /geçersiz/);
+  }
+});
+test('eğilim ve “en yüksek” sözü sayımı değişen ya da arası boş ayları karşılaştırmaz', () => {
+  const v = (ay, k, d, z = Z) => ({ ay, hesap: hesapTemizle({ [k]: d }, 'meta', z), icerikler: [] }), yap = (L, ay, simdi, raporAyar) => raporHazirla({ marka: { ...marka, raporAyar }, ay, veri: L.at(-1), gecmis: L.slice(0, -1), simdi });
+  let r = yap([v('2026-09', 'etkilesim', 91, '2026-10-03'), v('2026-08', 'etkilesim', 90, '2026-09-03'), v('2026-10', 'etkilesim', 92, '2026-11-03'), v('2026-11', 'etkilesim', 93, '2026-12-03'), v('2026-12', 'etkilesim', 400, '2027-01-03'), v('2027-01', 'etkilesim', 620, '2027-02-03')], '2027-01', '2027-02-05T00:00:00Z', { hedef: 'etkilesim' });
+  a.equal(slayt(r, 'ozet').cumleler[0].metin, 'Ocakta etkileşim aralığa göre %55 arttı.'); a.ok(!slayt(r, 'egilim').cumleler.some(c => c.id === 'egilim.uc')); a.equal(slayt(r, 'egilim').cumleler[0].dayanak, '2 ay karşılaştırıldı');
+  const A = L => L.map(([ay, d]) => v(ay, 'erisim', d)), uc = L => slayt(yap(A(L), '2026-11', '2026-12-05T00:00:00Z'), 'egilim').cumleler.find(c => c.id === 'egilim.uc');
+  a.equal(uc([['2026-01', 100], ['2026-02', 100], ['2026-03', 100], ['2026-07', 200], ['2026-08', 200], ['2026-11', 200]]), undefined); a.match(uc([['2026-06', 100], ['2026-07', 100], ['2026-08', 100], ['2026-09', 200], ['2026-10', 200], ['2026-11', 200]]).metin, /%100 yüksek/);
+  r = yap(A([['2025-11', 200], ['2026-10', 150], ['2026-11', 200]]), '2026-11', '2026-12-05T00:00:00Z', { hedef: 'erisim', hedefSayi: 200.5 }); a.equal(slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.yil').metin, 'Erişim geçen yılın aynı ayıyla aynı seviyede.'); a.match(slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.hedef').metin, /%99 kadarına/);
+});

@@ -121,7 +121,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
 
   for (const u of ek.uzantilar || []) { const s = await u({ depo, kim, yontem, p, govde, simdi, bugun, ekip, markaDenetle, olayYaz, paket }); if (s !== undefined) return s; }
 
-  if (yontem === 'GET' && p[0] === 'ben') return { rol: kim.rol, ad: kim.ad, marka: kim.marka || null, onizleme: !!kim.onizleme };
+  if (yontem === 'GET' && p[0] === 'ben') return { rol: kim.rol, ad: kim.ad, marka: kim.marka || null, baglanti: kim.baglanti || null, onizleme: !!kim.onizleme };
 
   if (yontem === 'GET' && p[0] === 'marka' && p[1]) {
     const marka = await markaDenetle(p[1]), b = await paket(depo, p[1]);
@@ -248,6 +248,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const i = await depo.al('icerik', p[1]); yok(i, 'İçerik bulunamadı', 404); yok(DURUMLAR.includes(govde.durum), 'Bilinmeyen durum');
     yok(govde.durum !== 'onayli', 'Onay, "Onayı kaydet" ile kimin verdiği yazılarak işlenir');
     if (govde.durum === i.durum) return i;
+    yok(govde.rv === undefined || (govde.rv || 0) === (i.rv || 0), 'Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.', 409);
     const y = await icerikYaz(i, { ...i, durum: govde.durum, guncel: simdi, ...(govde.durum === 'onayda' ? { gonderim: simdi } : {}) });
     await olayYaz({ marka: i.marka, icerik: i.id, tur: 'durum', metin: govde.durum, ic: govde.durum === 'taslak' });
     return y;

@@ -49,6 +49,7 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 `wrangler.toml` içindeki cron günlük işi çalıştırır: takipçi sayısı, açık hikâyeler, anahtar yenileme; ayın 3–12'si önceki ayın çekimi ve taslak rapor.
 - Hikâye metrikleri 24 saat açık kalır. Günde bir okuma, hikâyenin son saatlerini kaçırır; günde iki ya da daha çok çalışma daha doğru sonuç verir. İş 5 saatten sık tekrarlanmaz.
 - Ücretsiz Workers planında çalışma başına 50 dış istek ve 50 D1 sorgusu vardır. İş kendini 45 / 46 ile sınırlar; sığmayan marka sonraki çalışmaya kalır. Sahte yanıtlarla görseller dahil 1–6 markada her çalışmada bir marka bitti (en çok 45 sorgu); görselsiz 9 marka 6 çalışma sürdü. `wrangler.toml` bu yüzden günde beş çalışma kurar.
+- Hata veren marka sıranın sonuna geçer, ötekileri bekletmez. Ayın 6'sından sonra raporu bitmemiş marka varsa günlük okuma rapora yer bırakır; o günlerde çok hikâyeli hesaplarda bazı hikâyeler okunmadan kapanabilir. Sahte yanıtlarla 15 marka ayın 5–8'inde, 30 marka 11'inde bitti; aralarında hep hata veren markalar varken de sağlam olanların hepsi bitti.
 - Pages'te zamanlayıcı yoktur: ekip "Bu ayı al" düğmesini kullanır, hikâyeler toplanmaz.
 
 ## Raporun kuralları
@@ -58,7 +59,7 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 - Bir haftadan yeni gönderi "zayıf" sayılmaz.
 - Ay bitmeden alınan Instagram verisi tam ay sayılmaz: rapor “tamamlanmadı” der, kıyas yapılmaz, ay kapandıktan 48 saat sonra yeniden çekilir.
 - Müşteriye giden tabloda yalnız raporu yayımlanmış aylar ve bu ay vardır.
-- Araya verisiz ay girerse önceki ay oranı verilmez. İki ay farklı yoldan ölçüldüyse de verilmez.
+- Araya verisiz ay girerse önceki ay oranı verilmez. İki ay farklı yoldan ölçüldüyse de verilmez. Eğilim ve “en yüksek” cümleleri de yalnız aynı yolla ölçülen ayları karşılaştırır; “son üç ay, önceki üç ay” için altı ayın hepsi dolu olmalıdır.
 - Sütun kırılımı için gönderi hub içeriğiyle eşleşir: önce gönderi linki, sonra yakın tarih ve metin. En güvenlisi "Yayımlandı" derken linki yapıştırmaktır.
 
 ## Meta tarafında bilinenler

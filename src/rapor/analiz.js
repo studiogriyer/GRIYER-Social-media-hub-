@@ -102,7 +102,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
     const { ad, v } = ana, a = metrikAdi(ad).toLocaleLowerCase('tr'), o = hesapDegeri(onceki, ad), k = kiyas(v, o, ad);
     const D = `${metrikAdi(ad)}: ${sayi(v.d)}${o ? `; önceki ay ${sayi(o.d)}` : ''}`;
     // Kesintisiz geriye giden aylar içinde en yüksek mi?
-    let n = 0, ust = true; for (let i = 1; i < 12; i++) { const x = hesapDegeri(V(ayEkle(ay, -i)), ad); if (!x) break; n++; if (x.d >= v.d) { ust = false; break; } }
+    let n = 0, ust = true; for (let i = 1; i < 12; i++) { const x = hesapDegeri(V(ayEkle(ay, -i)), ad); if (!x || kiyas(v, x, ad).neden) break; n++; if (x.d >= v.d) { ust = false; break; } }
     if (yarim) ozet.push(c('ozet.ana', `${AYLAR[no(ay)]} verisi henüz tamamlanmadı: ${a} okunabilen günlerde ${sayi(v.d)}.`, `${istanbul(v.z || simdi).tarih.split('-').reverse().join('.')} tarihine kadar okundu. Eksik ay önceki ayla kıyaslanmaz.`));
     else if (kismi) ozet.push(c('ozet.ana', `${AYLAR[no(ay)]} sürüyor: ${a} şimdiye kadar ${sayi(v.d)}.`, `${istanbul(simdi).tarih.split('-').reverse().join('.')} itibarıyla. Ay bitmeden önceki ayla kıyaslanmaz.`));
     else if (k.o == null) ozet.push(c('ozet.ana', `${DA[no(ay)]} ${a} ${sayi(v.d)} oldu.${!onceki && !gecmis.some(x => x.ay < ay) ? ' Bu ilk raporumuz; kıyas gelecek ay başlıyor.' : ''}`, k.neden ? `${D}. ${k.neden}, bu yüzden oran verilmedi.` : D));
@@ -117,11 +117,11 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
         : `${DA[no(ay)]} ${soz(bas1, true)}${bas1 === ben && k.o > 0 && ust && n >= 3 ? ` ve son ${n + 1} ayın en yüksek değerine ulaştı` : ''}${iki ? '; ' + (sabit(iki) ? `${metrikAdi(iki.ad).toLocaleLowerCase('tr')} aynı seviyede kaldı` : soz(iki)) : ''}`;
       ozet.push(c('ozet.ana', metin + '.', D2));
     }
-    const hd = Number(ayar.hedefSayi); if (ad === ayar.hedef && hd > 0 && !kismi) ozet.push(c('ozet.hedef', v.d >= hd ? `Aylık ${a} hedefine ulaşıldı.` : `Aylık ${a} hedefinin ${yuzde(v.d / hd)} kadarına ulaşıldı.`, `Hedef ${sayi(hd)}, gerçekleşen ${sayi(v.d)}`));
+    const hd = Number(ayar.hedefSayi); if (ad === ayar.hedef && hd > 0 && !kismi) ozet.push(c('ozet.hedef', v.d >= hd ? `Aylık ${a} hedefine ulaşıldı.` : `Aylık ${a} hedefinin ${yuzde(Math.min(.99, v.d / hd))} kadarına ulaşıldı.`, `Hedef ${sayi(hd)}, gerçekleşen ${sayi(v.d)}`));
     const o3 = kismi || k.o == null ? null : ucAyOrt(V, ay, ad, v), f3 = degisim(v.d, o3);
     if (f3 != null) ozet.push(c('ozet.ort', `${metrikAdi(ad)} önceki üç ayın ortalaması${Math.abs(f3) < .03 ? 'yla aynı seviyede' : `ndan ${yuzde(Math.abs(f3))} ${f3 > 0 ? 'yüksek' : 'düşük'}`}.`, `Ortalama ${sayi(o3)}, bu ay ${sayi(v.d)}`));
     const gy = hesapDegeri(gecenYil, ad), kg = kiyas(v, gy, ad);
-    if (!kismi && kg.o != null) ozet.push(c('ozet.yil', `Geçen yılın aynı ayına göre ${a} ${yuzde(Math.abs(kg.o))} ${kg.o >= 0 ? 'daha yüksek' : 'daha düşük'}.`, `${AYLAR[no(ay)]} ${ay.slice(0, 4) - 1}: ${sayi(gy.d)}`));
+    if (!kismi && kg.o != null) ozet.push(c('ozet.yil', Math.abs(kg.o) < .03 ? `${metrikAdi(ad)} geçen yılın aynı ayıyla aynı seviyede.` : `Geçen yılın aynı ayına göre ${a} ${yuzde(Math.abs(kg.o))} ${kg.o > 0 ? 'daha yüksek' : 'daha düşük'}.`, `${AYLAR[no(ay)]} ${ay.slice(0, 4) - 1}: ${sayi(gy.d)}`));
   }
   const T = hesapDegeri(veri, 'takipci'), T0 = hesapDegeri(onceki, 'takipci');
   if (T && T0 && !kismi) { const f = T.d - T0.d; ozet.push(c('ozet.takipci', f === 0 ? 'Takipçi sayısı değişmedi.' : `Takipçi sayısı ${sayi(Math.abs(f))} kişi ${f > 0 ? 'arttı' : 'azaldı'}.`, `${sayi(T0.d)} → ${sayi(T.d)}`)); }
@@ -134,10 +134,12 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
   const seri = ad => { const L = []; for (let i = 11; i >= 0; i--) { const a = ayEkle(ay, -i), v = hesapDegeri(V(a), ad); L.push({ ay: a, d: v?.d ?? null, kismi: a === ay && kismi }); } while (L.length && L[0].d == null) L.shift(); return L; };
   const egAd = ana?.ad, sa = egAd ? seri(egAd) : [], st = seri('takipci'), dolu = l => l.filter(x => x.d != null).length;
   if (dolu(sa) >= 3) {
-    const kap = sa.filter(x => x.d != null && !x.kismi), ust = kap.reduce((a, b) => b.d > a.d ? b : a), C = [], son3 = kap.slice(-3), once3 = kap.slice(-6, -3);
+    // Cümleler yalnız son ayla aynı tanımla ölçülen ayları karşılaştırır; üç aylık kıyas için altı ay da kesintisiz olmalı.
+    const tam = sa.filter(x => !x.kismi), sonAy = tam.findLast(x => x.d != null), denk = x => x.d != null && !kiyas(hesapDegeri(V(sonAy.ay), egAd), hesapDegeri(V(x.ay), egAd), egAd).neden;
+    const kap = tam.filter(denk), ust = kap.reduce((a, b) => b.d > a.d ? b : a), C = [], alti = tam.slice(-6), son3 = alti.slice(-3), once3 = alti.slice(0, -3);
     const ustC = c('egilim.ust', `En yüksek ${metrikAdi(egAd).toLocaleLowerCase('tr')} ${AYLAR[no(ust.ay)].toLocaleLowerCase('tr')} ayında: ${sayi(ust.d)}.`, `${kap.length} ay karşılaştırıldı`);
-    if (once3.length === 3) { const o = degisim(medyan(son3.map(x => x.d)), medyan(once3.map(x => x.d))); if (o != null) C.push(c('egilim.uc', Math.abs(o) < .03 ? `${metrikAdi(egAd)} son üç ayda önceki üç ayla aynı seviyede.` : `${metrikAdi(egAd)} son üç ayda önceki üç aydan ${yuzde(Math.abs(o))} ${o > 0 ? 'yüksek' : 'düşük'}.`, `Her üç ayın ortadaki değeri: ${sayi(medyan(once3.map(x => x.d)))} → ${sayi(medyan(son3.map(x => x.d)))}`)); }
-    const duz = ust.d - Math.min(...kap.map(x => x.d)) < ust.d * .03; C.push(duz ? c('egilim.ust', `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC); const te = st.filter(x => x.d != null);
+    if (alti.length === 6 && alti.every(denk)) { const o = degisim(medyan(son3.map(x => x.d)), medyan(once3.map(x => x.d))); if (o != null) C.push(c('egilim.uc', Math.abs(o) < .03 ? `${metrikAdi(egAd)} son üç ayda önceki üç ayla aynı seviyede.` : `${metrikAdi(egAd)} son üç ayda önceki üç aydan ${yuzde(Math.abs(o))} ${o > 0 ? 'yüksek' : 'düşük'}.`, `Her üç ayın ortadaki değeri: ${sayi(medyan(once3.map(x => x.d)))} → ${sayi(medyan(son3.map(x => x.d)))}`)); }
+    const duz = ust.d - Math.min(...kap.map(x => x.d)) < ust.d * .03; if (kap.length > 1) C.push(duz ? c('egilim.ust', `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC); const te = st.filter(x => x.d != null);
     if (te.length >= 3) C.push(c('egilim.takipci', te.at(-1).d === te[0].d ? `Takipçi sayısı bu dönemde değişmedi: ${sayi(te[0].d)}.` : `Takipçi sayısı bu dönemde ${sayi(te[0].d)} seviyesinden ${sayi(te.at(-1).d)} seviyesine ${te.at(-1).d > te[0].d ? 'çıktı' : 'indi'}.`, `${AYLAR[no(te[0].ay)]} ${te[0].ay.slice(0, 4)} – ${AYLAR[no(te.at(-1).ay)]} ${te.at(-1).ay.slice(0, 4)}`));
     S.push({ id: 'egilim', seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...(dolu(st) >= 3 ? [{ ad: 'takipci', etiket: 'Takipçi', cizgi: true, noktalar: st }] : [])], cumleler: C });
   }

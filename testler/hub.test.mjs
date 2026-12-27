@@ -140,3 +140,9 @@ test('ekip panosu: sıradaki yayınların kapağı, revizyon notu iki kez sayıl
   await c('POST', `icerik/${k.id}/durum`, { durum: 'yayinda' }); a.equal((await c('GET', 'markalar', {}, '2027-02-01T09:00:00Z')).markalar[0].raporEksik, '2027-01');
   a.equal((await c('GET', 'marka/' + m.id, {}, undefined, mus)).ozet, undefined);
 });
+
+test('pencere açıkken değişen içerik “yayında” yapılmaz; ben yanıtı kişiyi ayırır', async () => {
+  const depo = bellekDepo([{ tur: 'marka', id: 'm', marka: null, veri: { id: 'm', ad: 'M' } }, { tur: 'icerik', id: 'i', marka: 'm', veri: { id: 'i', marka: 'm', ay: '2027-01', baslik: 'x', durum: 'onayli', guncel: 'g', rv: 3 } }]), E = { rol: 'ekip', ad: 'E' }, M = { rol: 'onay', ad: 'A', marka: 'm', baglanti: 'b1' };
+  await istek(depo, M, 'POST', 'icerik/i/olay', { tur: 'revizyon', metin: 'dur', surum: 0, guncel: 'g' }); await a.rejects(istek(depo, E, 'POST', 'icerik/i/durum', { durum: 'yayinda', rv: 3 }), { kod: 409 }); a.equal((await depo.al('icerik', 'i')).durum, 'revizyon');
+  a.equal((await istek(depo, E, 'POST', 'icerik/i/durum', { durum: 'yayinda', rv: 4 })).durum, 'yayinda'); a.equal((await istek(depo, M, 'GET', 'ben')).baglanti, 'b1');
+});

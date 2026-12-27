@@ -147,20 +147,24 @@ function sayan(depo, b) {
 }
 /**
  * Günlük iş. Her gün: takipçi sayısı, açık hikâyeler, anahtar yenileme. Ayın 3–12'si: önceki ay ve taslak rapor.
- * Bir çalışmaya sığmayan marka sonraki çalışmaya kalır. Günde birden çok çalışması güvenlidir.
+ * Bir çalışmaya sığmayan marka sonraki çalışmaya kalır; hata veren marka sıranın sonuna geçer. Günde birden çok çalışması güvenlidir.
  */
 export async function zamanli(env, ek = {}) {
   if (!env.DB && !ek.depo) return { atlandi: 'veritabanı yok' }; if (!sifreHazir(env)) return { atlandi: 'IG_SIFRE yok' };
   const simdi = ek.simdi || new Date().toISOString(), { tarih, ay: buAy } = istanbul(simdi), gun = +tarih.slice(8), onceki = ayEkle(buAy, -1), butce = { ag: 45, db: 46 }, getir = ek.getir || ((...a) => fetch(...a));
   const depo = sayan(ek.depo || d1Depo(env.DB), butce), sonuc = { gunluk: [], rapor: [], hata: [], kaldi: [] };
-  const M = new Map((await depo.liste('marka')).map(m => [m.id, m])), B = (await depo.liste('iganahtar')).filter(b => M.has(b.marka) && !M.get(b.marka).arsiv).sort((a, c) => String(a.gunluk || '').localeCompare(c.gunluk || '')), hazir = [];
+  const M = new Map((await depo.liste('marka')).map(m => [m.id, m])), B = (await depo.liste('iganahtar')).filter(b => M.has(b.marka) && !M.get(b.marka).arsiv), hazir = [];
+  const son = b => [b.gunluk || '', b.denendi || ''].sort()[1]; B.sort((a, c) => son(a).localeCompare(son(c)));
+  // Ayın 6'sında raporu bitmemiş marka varsa günlük okuma ona yer bırakır; çok hikâyeli hesaplar raporu ayın sonuna atamaz.
+  const pencere = gun >= 3 && gun <= 12, pay = pencere && gun >= 6 && B.some(b => b.rapor !== onceki) ? { ag: 28, db: 30 } : { ag: 0, db: 0 };
 
   for (const ilk of B) {
     let b = ilk;
-    if (butce.ag < 6 || butce.db < 8) { sonuc.kaldi.push(b.marka); continue; }
+    if (butce.db < 2) { sonuc.kaldi.push(b.marka); continue; }
     try {
       let al = await istemci({ env, bag: b, getir, butce });
       if (Date.parse(simdi) - Date.parse(b.gunluk || 0) > 5 * 36e5) {
+        if (butce.ag < 6 + pay.ag || butce.db < 8 + pay.db) { sonuc.kaldi.push(b.marka); if (pay.ag) hazir.push({ b, al }); continue; }
         if (Date.parse(b.bitis) - Date.parse(simdi) < 25 * 864e5 && Date.parse(simdi) - Date.parse(b.yenilendi) > 25 * 36e5) {
           const j = await jetonYenile(al, simdi); if (j) { const y = await bagYaz(depo, b, { sifreli: await sifrele(env, j.jeton, b.marka), bitis: j.bitis, yenilendi: simdi }); if (!y) continue; b = y; al = await istemci({ env, bag: b, getir, butce }); }
         }
@@ -171,17 +175,18 @@ export async function zamanli(env, ek = {}) {
         const y = await bagYaz(depo, b, { hesap: h.username || b.hesap, gunluk: simdi, hata: null }); if (!y) continue; b = y; sonuc.gunluk.push(b.marka);
       }
       hazir.push({ b, al });
-    } catch (e) { sonuc.hata.push({ marka: b.marka, hata: e.message }); if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message }); }
+    } catch (e) { sonuc.hata.push({ marka: b.marka, hata: e.message }); if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message, denendi: simdi }); }
   }
   // Son günlerin verisi 48 saate kadar gecikebilir; bu yüzden ayın 3'ünden önce çekilmez.
-  if (gun >= 3 && gun <= 12) for (const { b, al } of hazir) {
+  // Daha önce hata veren marka en sona kalır: her çalışmada istek hakkını tüketip ötekileri bekletmez.
+  if (pencere) for (const { b, al } of hazir.filter(x => x.b.rapor !== onceki).sort((a, c) => (a.b.denendi || '').localeCompare(c.b.denendi || ''))) {
     if (butce.ag < 12 || butce.db < 22) { sonuc.kaldi.push(b.marka); continue; }
     try {
-      const v = await depo.al('raporveri', kimlikli(b.marka, onceki)); const tam = cekimKesin(v?.cekim, onceki); if (tam && v.cekim.taslak) continue;
+      const v = await depo.al('raporveri', kimlikli(b.marka, onceki)); const tam = cekimKesin(v?.cekim, onceki); if (tam && v.cekim.taslak) { await bagYaz(depo, b, { rapor: onceki }); continue; }
       const y = tam ? v : await ayCek({ depo, al, marka: b.marka, ay: onceki, simdi }); if (!y.cekim.bitti) { sonuc.kaldi.push(b.marka); continue; }
       const r = await depo.al('rapor', kimlikli(b.marka, onceki)); if (r?.durum !== 'yayinda' && dolu(y)) { await uret({ depo, marka: M.get(b.marka), ay: onceki, simdi, getir, butce, gorselSinir: Math.max(0, Math.min(GORSEL, butce.ag - 12, butce.db - 14)) }); sonuc.rapor.push(b.marka); }
-      await veriYaz(depo, b.marka, onceki, v => ({ ...v, cekim: { ...v.cekim, taslak: true } }));
-    } catch (e) { sonuc.hata.push({ marka: b.marka, hata: e.message }); if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message }); }
+      await veriYaz(depo, b.marka, onceki, v => ({ ...v, cekim: { ...v.cekim, taslak: true } })); await bagYaz(depo, b, { rapor: onceki, denendi: null });
+    } catch (e) { sonuc.hata.push({ marka: b.marka, hata: e.message }); if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message, denendi: simdi }); }
   }
   return sonuc;
 }

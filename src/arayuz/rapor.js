@@ -1,5 +1,5 @@
 // Aylık rapor ekranı: solda liste, veri kaynağı ve düzenleme; sağda slaytlar. Aynı slaytlar tam ekranda sunulur ve PDF'e basılır.
-import { html, ham, bildir, pencere, kopyala, tarih, kisaTarih, ayAdi, ayKay, AYLAR, TIP } from './yardimci.js';
+import { html, ham, bildir, geriYeri, pencere, kopyala, tarih, kisaTarih, ayAdi, ayKay, AYLAR, TIP } from './yardimci.js';
 import { bolum, kapali } from './ekranlar.js';
 import { baglantiCoz } from '../baglanti.js';
 import { HESAP, ICERIK, KAYNAK, istanbul } from '../rapor/sema.js';
@@ -164,13 +164,13 @@ const ayarOzeti = (a = {}) => `Ana ölçü: ${metrikAdi(a.hedef || 'erisim').toL
 
 /* ---- sunum ---- */
 function sun(s, r) {
-  const v = goruntu(s, r), d = document.createElement('dialog'); d.className = 'rp-sunum'; d.setAttribute('aria-label', ayAdi(v.ay) + ' raporu, sunum');
+  const v = goruntu(s, r), once = document.activeElement, d = document.createElement('dialog'); d.className = 'rp-sunum'; d.setAttribute('aria-label', ayAdi(v.ay) + ' raporu, sunum');
   d.innerHTML = html`<div class="rp-sahne" tabindex="-1"><div class="rp-film">${slaytHtml(v, s.rpG?.[r.id])}</div><nav><button data-y="-1" aria-label="Önceki slayt">←</button><span class="rp-sayac" aria-live="polite"></span><button data-y="1" aria-label="Sonraki slayt">→</button><button data-kapat aria-label="Sunumu kapat">×</button></nav></div>`.s;
   for (const i of d.querySelectorAll('img')) i.loading = 'eager';
-  document.body.append(d); d.showModal();
+  document.body.append(d); d.showModal(); geriYeri();
   const sahne = d.firstElementChild, film = sahne.firstElementChild, L = [...film.children], dikey = () => matchMedia('(max-width:720px)').matches; let n = 0, bas = null;
   const goster = y => { n = Math.max(0, Math.min(L.length - 1, y)); L.forEach((x, k) => { x.classList.toggle('acik', k === n); if (k === n) sigdir([x]); x.inert = !dikey() && k !== n; }); d.querySelector('.rp-sayac').textContent = `${n + 1} / ${L.length}`; if (dikey()) L[n].scrollIntoView({ block: 'start' }); };
-  const kapat = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); d.close(); d.remove(); removeEventListener('resize', yenile); };
+  const kapat = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); d.close(); d.remove(); removeEventListener('resize', yenile); (once?.isConnected ? once : document.querySelector('[data-is=rpSun]'))?.focus({ preventScroll: true }); };
   const yenile = () => goster(n), git2 = y => goster(n + y);
   d.addEventListener('keydown', e => { const y = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (e.key === ' ' && e.target.closest('button,a')) return; if (y) { e.preventDefault(); git2(y); } else if (e.key === 'Home') goster(0); else if (e.key === 'End') goster(L.length - 1); else if (e.key === 'f') tam(); });
   for (const ad of ['cancel', 'gerigel']) d.addEventListener(ad, e => { e.preventDefault(); kapat(); });

@@ -21,13 +21,28 @@ export const DURUM = { taslak: 'Taslak', onayda: 'Onayda', revizyon: 'Revizyonda
 export const TIP = { post: 'Post', carousel: 'Kaydırmalı', reel: 'Reels', story: 'Hikâye' };
 export const durumEt = d => html`<span class="durum d-${d}"><i></i>${DURUM[d]}</span>`;
 
-const bellek = (() => { try { localStorage.setItem('hub.d', '1'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
-export { bellek };
+const depo = (() => { try { localStorage.setItem('hub.d', '1'); return localStorage; } catch { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
+// Yarım yazı ve son giriş, linkin sahibine göre ayrı tutulur: ortak bilgisayarda kimse başkasının yazdığını görmez.
+let kisi = ''; const ad = k => /^hub\.(not|form|toplu|giris)\./.test(k) ? k + '@' + kisi : k;
+export const bellekKisi = k => { kisi = k; };
+export const bellek = { getItem: k => depo.getItem(ad(k)), setItem: (k, v) => depo.setItem(ad(k), v), removeItem: k => depo.removeItem(ad(k)) };
+
+/** Sayfa doğrudan linkle açıldıysa geri tuşunun kapatacağı bir geçmiş kaydı yoktur; ilk pencere kendisininkini ekler. */
+let gezildi = false, eklendi = false, adres = globalThis.location?.href;
+export const geriYeri = () => { if (!gezildi && !eklendi) { history.pushState(null, '', adres = location.href); eklendi = true; } };
+/** Açık pencere geri tuşunu karşıladıysa true döner. */
+export const geriKarsila = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); return !!d && !d.dispatchEvent(new Event('gerigel', { cancelable: true })); };
+if (globalThis.window) {
+  addEventListener('hashchange', () => { gezildi = true; adres = location.href; });
+  addEventListener('popstate', () => { if (location.href !== adres || !eklendi) return; eklendi = false; if (geriKarsila() && document.querySelector('dialog[open]')) geriYeri(); });
+}
 
 let zam;
+// Kapanan bildirim boşaltılır; görünmeyen “Geri al” klavyeyle basılamaz.
+const sustur = e => { clearTimeout(zam); e.className = ''; zam = setTimeout(() => e.replaceChildren(), 260); };
 export function bildir(metin, hata = false, geri) {
-  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al'; b.onclick = () => { e.className = ''; geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
-  clearTimeout(zam); zam = setTimeout(() => { e.className = ''; }, geri ? 10000 : hata ? 6000 : 3200);
+  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al'; b.onclick = () => { sustur(e); geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
+  const sure = geri ? 10000 : hata ? 6000 : 3200, bitir = () => { if (e.contains(document.activeElement)) zam = setTimeout(bitir, sure); else sustur(e); }; clearTimeout(zam); zam = setTimeout(bitir, sure);
 }
 export async function kopyala(metin) {
   try { await navigator.clipboard.writeText(metin); bildir('Kopyalandı'); }
@@ -46,7 +61,7 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
   // Tarayıcının geri tuşu önce pencereyi kapatır, sayfadan çıkarmaz.
   d.addEventListener('gerigel', e => { e.preventDefault(); if (!dur()) kapat(); });
   d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) birak(); });
-  d.showModal(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
+  d.showModal(); geriYeri(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }
 
 /** Tekrarlanan satırlar: her satır birkaç kutu; son satıra yazınca yenisi açılır. */
@@ -70,11 +85,13 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
       const ekle = k => { const a = alanlar.find(x => x.ad === k), y = d.querySelector(`[data-satirlar="${k}"]`); y.insertAdjacentHTML('beforeend', satirKutulari(a, y.children.length).s); };
       f.addEventListener('input', e => { const y = e.target.closest('.satir-kutu'); if (y && !y.nextElementSibling) ekle(y.parentElement.dataset.satirlar); });
       if (sakla) {
-        const fark = () => Object.fromEntries(Object.entries(al()).filter(([k, x]) => x !== (ilk[k] ?? '')));
+        // Her alan, yazılmaya başlandığı andaki kayıtlı hâliyle saklanır; arada başkası değiştirdiyse söylenir.
+        const esas = {}, fark = () => Object.fromEntries(Object.entries(al()).filter(([k, x]) => x !== (ilk[k] ?? '')).map(([k, x]) => [k, [x, esas[k] ?? ilk[k] ?? '']]));
         let o; try { o = JSON.parse(bellek.getItem(yer)); } catch { /* bozuk kayıt */ }
         if (o && Object.keys(o).length) {
-          for (const [k, x] of Object.entries(o)) { const [a, n] = k.split('.'); while (n && n < 50 && !f.elements[k] && f.querySelector(`[data-satirlar="${a}"]`)) ekle(a); if (f.elements[k]) f.elements[k].value = x; }
-          f.querySelector('.alanlar').insertAdjacentHTML('beforebegin', '<p class="soluk">Yarım kalan yazınız geri geldi.</p>'); f.dispatchEvent(new Event('input', { bubbles: true }));
+          const degisen = new Set(); for (const [k, [x, onceki]] of Object.entries(o)) { const [a, n] = k.split('.'); while (n && n < 50 && !f.elements[k] && f.querySelector(`[data-satirlar="${a}"]`)) ekle(a); if (f.elements[k]) f.elements[k].value = x;
+            if (onceki == null) continue; esas[k] = onceki; const simdiki = ilk[k] ?? ''; if (simdiki !== onceki && simdiki !== x) { degisen.add(alanlar.find(y => y.ad === a).etiket); if (!n) d.querySelector(`[data-ek="${k}"]`).innerHTML = html`<p class="uyari">Şu anki hâli: ${simdiki || 'boş'}</p>`.s; } }
+          f.querySelector('.alanlar').insertAdjacentHTML('beforebegin', html`<p class="soluk">Yarım kalan yazınız geri geldi.</p>${degisen.size ? html`<p class="uyari">Siz yazdıktan sonra değişti: ${[...degisen].join(', ')}. Kaydederseniz sizin yazdığınız geçer.</p>` : ''}`.s); f.dispatchEvent(new Event('input', { bubbles: true }));
         }
         f.addEventListener('input', () => bellek.setItem(yer, JSON.stringify(fark()))); d.addEventListener('birakildi', () => bellek.removeItem(yer));
       }

@@ -129,3 +129,5 @@ main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-tasl
 .bekliyor main{opacity:.55;transition:opacity .2s .25s}.aciliyor{display:grid;place-items:center;min-height:90dvh;color:var(--soluk)}
 #marka-sec{max-width:240px;text-overflow:ellipsis}
 @media(max-width:720px){.ust [data-is=yedek]{display:none}}
+/* klavye ve dokunma: sabit karar çubuğu odağı örtmez, küçük düğmeler basılabilir boydadır */
+.panel:has(.karar-bar){scroll-padding-bottom:84px}.gun-no,.yazi{min-width:24px;min-height:24px}@media(max-width:960px){html:has(.karar-bar){scroll-padding-bottom:96px}}@media(max-width:720px){.gun-no{min-height:36px}.ay-kunye input[type=date]{flex:1 0 100%}}
