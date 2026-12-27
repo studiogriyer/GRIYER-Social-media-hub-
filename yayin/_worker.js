@@ -555,9 +555,22 @@ function d1Depo(db) {
       await ekle(tur, veri).run();
       return veri;
     },
-    // Hepsi yazılır ya da hiçbiri. D1 bunu tek işlem sayar.
+    // Hepsi yazılır ya da hiçbiri. Kayıtlar tek JSON değeriyle gider: yüzlerce kayıt da ücretsiz planın istek başına 50 sorgusuna sığar.
     async yazToplu(l) {
-      if (l.length) await db.batch(l.map(([tur, veri]) => ekle(tur, veri)));
+      const z = (/* @__PURE__ */ new Date()).toISOString(), P = [[]];
+      let boy = 0;
+      for (const [tur, veri] of l) {
+        const r = [tur, veri.id, veri.marka || null, JSON.stringify(veri)];
+        if (boy && boy + r[3].length > 4e5) {
+          P.push([]);
+          boy = 0;
+        }
+        P.at(-1).push(r);
+        boy += r[3].length;
+      }
+      if (l.length) await db.batch(P.map((p) => db.prepare(`INSERT INTO kayit(tur,id,marka,veri,guncel)
+        SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),? FROM json_each(?) WHERE true
+        ON CONFLICT(tur,id) DO UPDATE SET marka=excluded.marka, veri=excluded.veri, guncel=excluded.guncel`).bind(z, JSON.stringify(p))));
     },
     // Arada başkası yazdıysa dokunmaz ve false döner.
     async yazKosullu(tur, veri, rv) {
@@ -859,7 +872,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     if (kap.length > 1 && !soylendi) C.push(duz ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
     const te = st.filter((x) => x.d != null), tf = te.length ? te.at(-1).d - te[0].d : 0, DAN = te.length ? DA[no(te[0].ay)].toLocaleLowerCase("tr") + "n" : "";
     if (te.length >= 3) C.push(c("egilim.takipci", te.at(-1).d === te[0].d ? `Takipçi sayısı ${DAN} bu yana değişmedi.` : Math.abs(tf) < te[0].d * 5e-3 ? `Takipçi sayısı ${DAN} bu yana aynı seviyede.` : `Takipçi sayısı ${DAN} bu yana ${sayi(Math.abs(tf))} kişi ${tf > 0 ? "arttı" : "azaldı"}.`, `${sayi(te[0].d)} → ${sayi(te.at(-1).d)}`));
-    S.push({ id: "egilim", seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...dolu2(st) >= 3 ? [{ ad: "takipci", etiket: "Takipçi", cizgi: true, noktalar: st }] : []], cumleler: C });
+    S.push({ id: "egilim", seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...egAd !== "takipci" && dolu2(st) >= 3 ? [{ ad: "takipci", etiket: "Takipçi", cizgi: true, noktalar: st }] : []], cumleler: C });
   }
   const oneriler = [], ogren = [];
   const satirYap = (ad, l, ek = {}) => ({ ad, n: l.length, medyan: medyan(l.map(deger)), kp: l.filter((i) => i.kp != null).length ? medyan(l.map((i) => i.kp)) : null, az: l.filter((i) => deger(i) != null).length < 3, ...ek });

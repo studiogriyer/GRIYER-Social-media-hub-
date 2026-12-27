@@ -1,0 +1,84 @@
+// Tarayıcıda koşar: yazarken veri kaybı. Playwright bu bilgisayarda yoksa atlanır (npm paketi olarak gerekmez).
+import test from 'node:test'; import a from 'node:assert/strict';
+import { spawn, execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { once } from 'node:events';
+let tarayici, sunucu, cerez, neden = false; const PORT = 20000 + process.pid % 20000, KOK = `http://localhost:${PORT}`, SIFRE = 'yerel-deneme-sifresi';
+try {
+  let pw; try { pw = await import('playwright'); } catch { pw = createRequire(execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() + '/')('playwright'); }
+  tarayici = await (pw.chromium || pw.default.chromium).launch();
+} catch { neden = 'Playwright yok'; }
+if (tarayici) { sunucu = spawn(process.execPath, ['--no-warnings', 'araclar/yerel.mjs'], { env: { ...process.env, PORT, DB: ':memory:', BOS: '', EKIP_SIFRE: SIFRE } }); await once(sunucu.stdout, 'data'); }
+test.after(async () => { await tarayici?.close(); sunucu?.kill(); });
+
+const api = async (y, yol, g, h = { cookie: cerez }) => { const r = await fetch(`${KOK}/api/${yol}`, { method: y, headers: { 'x-hub': '1', ...h }, body: y === 'GET' ? undefined : JSON.stringify(g || {}) }); return { v: await r.json(), h: r.headers }; };
+const icerik = async (id, m = 'nova') => (await api('GET', 'marka/' + m)).v.icerikler.find(i => i.id === id);
+async function sayfa(yol, ekip = true) {
+  cerez ||= (await api('POST', 'giris', { ad: 'Eslem', sifre: SIFRE }, {})).h.get('set-cookie').split(';')[0];
+  const c = await tarayici.newContext({ viewport: { width: 1300, height: 900 } }); if (ekip) { const [name, value] = cerez.split('='); await c.addCookies([{ name, value, url: KOK }]); }
+  // Dışarıya istek çıkmaz: yalnız yerel sunucu; erişim yoklaması da sahte yanıt alır.
+  await c.route(u => u.origin !== KOK, r => r.abort()); await c.route('**/denetle', r => r.fulfill({ json: { id: 'yok', marka: 'nova' } }));
+  const p = await c.newPage(); await p.goto(KOK + yol); return p;
+}
+async function tablo() {
+  const p = await sayfa('/ekip#nova.icerik'); await p.click('[data-is=kip][data-v=tablo]'); await p.waitForSelector('.ay-satir');
+  const [A, B] = await p.$$eval('.ay-satir', l => l.map(x => x.dataset.id)), h = (id, k) => p.locator(`.ay-satir[data-id="${id}"] [data-hucre=${k}]`), durum = id => p.locator(`.ay-satir[data-id="${id}"] [role=status]`);
+  return { p, A, B, h, durum, yaz: async (id, k, v) => { await h(id, k).fill(v); await h(id, k).blur(); } };
+}
+const T = (ad, f) => test(ad, { skip: neden, timeout: 30000 }, f);
+
+T('ay tablosu: çakışmadan sonra ekranda eski kalan öteki hücre sessizce ezilmez', async () => {
+  const { p, A, B, durum, yaz } = await tablo();
+  await api('PUT', 'icerik/' + A, { metin: 'arkadaş metni' }); await api('PUT', 'icerik/' + B, { baslik: 'Arkadaşın başlığı' });
+  await yaz(A, 'saat', '11:11'); await p.waitForFunction(x => /Kaydedilmedi/.test(document.querySelector(`[data-id="${x}"] [role=status]`).textContent), A);
+  await yaz(B, 'baslik', 'Benim başlığım'); await durum(B).getByText('Arkadaşın başlığı').waitFor(); a.equal((await icerik(B)).baslik, 'Arkadaşın başlığı');
+  await durum(B).getByText('Benimkini yaz').click(); await durum(B).getByText('Kaydedildi').waitFor(); a.equal((await icerik(B)).baslik, 'Benim başlığım'); await p.context().close();
+});
+T('ay tablosu: iki hücre beklerken biri kaydedilse de ötekinin çakışması görünür; “Onunkini al” yalnız onu bırakır', async () => {
+  const { p, A, h, durum, yaz } = await tablo(), kapat = r => r.abort();
+  await p.route('**/api/icerik/**', kapat); await yaz(A, 'baslik', 'Benim iki'); await yaz(A, 'metin', 'Benim metnim'); await durum(A).getByText('Tekrar dene').waitFor(); await p.waitForTimeout(150);
+  await api('PUT', 'icerik/' + A, { baslik: 'Onun iki' }); await p.unroute('**/api/icerik/**', kapat);
+  await durum(A).getByText('Tekrar dene').click(); await durum(A).getByText('Onun iki').waitFor(); await p.waitForTimeout(400);
+  a.match(await durum(A).textContent(), /Onun iki/); a.equal((await icerik(A)).baslik, 'Onun iki');
+  await durum(A).getByText('Onunkini al').click(); a.equal(await h(A, 'baslik').inputValue(), 'Onun iki'); a.equal(await h(A, 'metin').inputValue(), 'Benim metnim');
+  if (await durum(A).getByText('Tekrar dene').count()) { await durum(A).getByText('Tekrar dene').click(); await durum(A).getByText('Kaydedildi').waitFor(); }
+  const son = await icerik(A); a.equal(son.metin, 'Benim metnim'); a.equal(son.baslik, 'Onun iki'); await p.context().close();
+});
+T('ay tablosu: kayıt sürerken marka değişirse sıradaki hücre kaybolmaz, içerik öteki markaya karışmaz', async () => {
+  const { p, A, yaz } = await tablo(); await p.route('**/api/icerik/**', async r => { await new Promise(t => setTimeout(t, 400)); await r.continue(); });
+  await yaz(A, 'baslik', 'Hızlı başlık'); await yaz(A, 'metin', 'Hızlı metin'); await p.evaluate(() => { location.hash = '#kiyi.icerik'; }); await p.waitForTimeout(1500);
+  const son = await icerik(A); a.equal(son.baslik, 'Hızlı başlık'); a.equal(son.metin, 'Hızlı metin');
+  await p.evaluate(ay => { location.hash = '#kiyi.icerik.' + ay; }, son.ay); await p.waitForTimeout(300); a.ok(!(await p.textContent('main')).includes('Hızlı başlık')); await p.context().close();
+});
+T('sekmeye dönünce: tazeleme sürerken yazılan not ve odak kaybolmaz, ekran görülmeden eskimez', async () => {
+  const anahtar = (await api('GET', 'marka/nova')).v.baglantilar.find(k => k.rol === 'onay').anahtar, p = await sayfa('/m/' + anahtar + '#karar.n2', false); await p.waitForSelector('#yorum');
+  await api('PUT', 'icerik/n2', { metin: 'Bambaşka metin' }); let birak; const bekle = new Promise(t => { birak = t; }); await p.route('**/api/marka/nova', async r => { await bekle; await r.continue(); });
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.focus('#yorum'); await p.keyboard.type('Bir '); birak(); await p.waitForTimeout(500); await p.keyboard.type('iki');
+  a.equal(await p.inputValue('#yorum'), 'Bir iki'); a.ok(!(await p.textContent('main')).includes('Bambaşka metin'));
+  // Ekranda eski metin duruyorsa onay da eskisine aittir: sunucu reddeder, yenisi gösterilir.
+  await p.click('[data-is=onayla]'); await p.getByText('Bambaşka metin').first().waitFor(); a.equal((await icerik('n2')).durum, 'onayda'); await p.context().close();
+});
+T('ekran yeniden çizilince “Müşteri görmesin” seçimi ve yazma yeri kalır', async () => {
+  const p = await sayfa('/ekip#nova.icerik.n3'); await p.waitForSelector('#yorum'); let birak; const bekle = new Promise(t => { birak = t; });
+  await p.route('**/denetle', async r => { await bekle; await r.fulfill({ json: { id: 'yok', marka: 'nova' } }); }); await p.click('[data-is=denetleHepsi]');
+  await p.check('[name=ic]'); await p.focus('#yorum'); await p.keyboard.type('Müşteri '); birak(); await p.waitForTimeout(400); await p.keyboard.type('bilmesin');
+  a.equal(await p.inputValue('#yorum'), 'Müşteri bilmesin'); a.ok(await p.isChecked('[name=ic]')); await p.click('[data-form=yorum] button'); await p.locator('.olay.ic').getByText('Müşteri bilmesin').waitFor(); a.ok(!await p.isChecked('[name=ic]')); await p.context().close();
+});
+T('paylaşım denetimi bitince ay tablosunda yazılmakta olan hücre silinmez', async () => {
+  const p = await sayfa('/ekip#nova.icerik.n3'); await p.waitForSelector('#yorum'); let birak; const bekle = new Promise(t => { birak = t; });
+  await p.route('**/denetle', async r => { await bekle; await r.fulfill({ json: { id: 'yok', marka: 'nova' } }); }); await p.click('[data-is=denetleHepsi]'); await p.evaluate(() => { location.hash = '#nova.icerik'; });
+  await p.click('[data-is=kip][data-v=tablo]'); await p.focus('.ay-satir textarea'); await p.keyboard.press('End'); await p.keyboard.type(' yarım'); birak(); await p.waitForTimeout(400); await p.keyboard.type(' cümle');
+  a.match(await p.locator('.ay-satir textarea').first().inputValue(), /yarım cümle/); await p.context().close();
+});
+T('ay tablosu: aynı hücre art arda iki kez değişince kendi yazdığımız çakışma sayılmaz', async () => {
+  const { p, A, durum, yaz } = await tablo(); await p.route('**/api/icerik/**', async r => { await new Promise(t => setTimeout(t, 300)); await r.continue(); });
+  await yaz(A, 'baslik', 'İlk yazdığım'); await yaz(A, 'baslik', 'Son yazdığım'); await p.waitForTimeout(1000); a.match(await durum(A).textContent(), /Kaydedildi/); a.equal((await icerik(A)).baslik, 'Son yazdığım'); await p.context().close();
+});
+T('ay tablosu: kaydedilemeyen tür seçimi ekran değişince de durur ve yeniden denenir', async () => {
+  const { p, A, h, durum } = await tablo(), kapat = r => r.abort(); await p.route('**/api/icerik/**', kapat); await h(A, 'tip').selectOption('story'); await durum(A).getByText('Tekrar dene').waitFor();
+  await p.click('[data-is=kip][data-v=liste]'); await p.click('[data-is=kip][data-v=tablo]'); await p.unroute('**/api/icerik/**', kapat); a.equal(await h(A, 'tip').inputValue(), 'story');
+  await durum(A).getByText('Tekrar dene').click(); await durum(A).getByText('Kaydedildi').waitFor(); a.equal((await icerik(A)).tip, 'story'); await p.context().close();
+});
+T('ayın odağı kaydedilirken başkasının eklediği plan klasörü silinmez', async () => {
+  const p = await sayfa('/ekip#nova.icerik'), ay = (await api('GET', 'marka/nova')).v.bugun.slice(0, 7); await p.evaluate(x => { location.hash = '#nova.icerik.' + x; }, ay); await p.click('[data-is=odak]');
+  await api('PUT', 'donem/nova/' + ay, { klasor: 'https://drive.google.com/drive/folders/ornekYeni' }); await p.fill('#f-odak', 'Yeni odak'); await p.click('dialog .ana'); await p.waitForSelector('dialog', { state: 'detached' });
+  const d = (await api('GET', 'marka/nova')).v.donemler.find(x => x.ay === ay); a.equal(d.odak, 'Yeni odak'); a.match(d.klasor, /ornekYeni/); await p.context().close();
+});

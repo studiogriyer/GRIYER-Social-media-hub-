@@ -159,7 +159,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
     const soylendi = C.length && ust.ay === ay && /en yüksek değerine/.test(ozet[0]?.metin);
     const duz = ust.d - Math.min(...kap.map(x => x.d)) < ust.d * .03; if (kap.length > 1 && !soylendi) C.push(duz ? c('egilim.ust', `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC); const te = st.filter(x => x.d != null), tf = te.length ? te.at(-1).d - te[0].d : 0, DAN = te.length ? DA[no(te[0].ay)].toLocaleLowerCase('tr') + 'n' : '';
     if (te.length >= 3) C.push(c('egilim.takipci', te.at(-1).d === te[0].d ? `Takipçi sayısı ${DAN} bu yana değişmedi.` : Math.abs(tf) < te[0].d * .005 ? `Takipçi sayısı ${DAN} bu yana aynı seviyede.` : `Takipçi sayısı ${DAN} bu yana ${sayi(Math.abs(tf))} kişi ${tf > 0 ? 'arttı' : 'azaldı'}.`, `${sayi(te[0].d)} → ${sayi(te.at(-1).d)}`));
-    S.push({ id: 'egilim', seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...(dolu(st) >= 3 ? [{ ad: 'takipci', etiket: 'Takipçi', cizgi: true, noktalar: st }] : [])], cumleler: C });
+    S.push({ id: 'egilim', seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...(egAd !== 'takipci' && dolu(st) >= 3 ? [{ ad: 'takipci', etiket: 'Takipçi', cizgi: true, noktalar: st }] : [])], cumleler: C });
   }
 
   /* ---- grup karşılaştırması: 3'ten az içerikli grup iddiaya girmez ---- */

@@ -237,3 +237,8 @@ test('yüzde, ay adı ve sıralama ekleri doğru yazılır', () => {
     a.equal(slayt(r, 'ozet').cumleler.find(c => c.id === 'ozet.hedef').metin, `Aylık erişim hedefinin ${s} ulaşıldı.`);
   }
 });
+test('yalnız takipçi girilen markada eğilim slaydı aynı grafiği iki kez çizmez', () => {
+  const v = (ay, d) => ({ id: 'm:' + ay, marka: 'm', ay, hesap: { takipci: { d, k: 'elle', z: '2027-01-02T00:00:00Z' } }, icerikler: [] });
+  const r = raporHazirla({ marka: { id: 'm', ad: 'M' }, ay: '2026-12', veri: v('2026-12', 1300), gecmis: [v('2026-10', 1000), v('2026-11', 1100)], simdi: '2027-01-05T09:00:00Z' });
+  a.deepEqual(r.slaytlar.find(s => s.id === 'egilim').seriler.map(x => x.ad), ['takipci']);
+});

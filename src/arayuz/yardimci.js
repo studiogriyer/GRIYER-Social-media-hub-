@@ -16,7 +16,7 @@ export const kisaTarih = t => { if (!t) return ''; const g = gun(t); return +g.s
 export const haftaGunu = t => (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7;
 export const gunFarki = (a, b) => Math.round((Date.parse(gun(b)) - Date.parse(gun(a))) / 864e5);
 export const yakin = (t, bugun) => { const f = gunFarki(bugun, t); return f === 0 ? 'bugün' : f === 1 ? 'yarın' : f === -1 ? 'dün' : f > 0 ? f + ' gün sonra' : -f + ' gün önce'; };
-export const saat = z => new Date(z).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const saat = z => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const DURUM = { taslak: 'Taslak', onayda: 'Onayda', revizyon: 'Revizyonda', onayli: 'Onaylı', yayinda: 'Yayında' };
 export const TIP = { post: 'Tekli', carousel: 'Kaydırmalı', reel: 'Reels', story: 'Hikâye' };
 export const durumEt = d => html`<span class="durum d-${d}"><i></i>${DURUM[d]}</span>`;

@@ -232,7 +232,7 @@ var yakin = (t, bugun) => {
   const f = gunFarki(bugun, t);
   return f === 0 ? "bugün" : f === 1 ? "yarın" : f === -1 ? "dün" : f > 0 ? f + " gün sonra" : -f + " gün önce";
 };
-var saat = (z) => new Date(z).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+var saat = (z) => new Date(z).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 var DURUM = { taslak: "Taslak", onayda: "Onayda", revizyon: "Revizyonda", onayli: "Onaylı", yayinda: "Yayında" };
 var TIP = { post: "Tekli", carousel: "Kaydırmalı", reel: "Reels", story: "Hikâye" };
 var durumEt = (d) => html`<span class="durum d-${d}"><i></i>${DURUM[d]}</span>`;
@@ -702,8 +702,8 @@ function icerik(s) {
 var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Tekrar dene</button>`;
 var kayitsiz = (c) => c === void 0 ? KAYITSIZ : html`Başkası bunu “${String(c || "boş").slice(0, 80)}” yaptı. <button class="yazi" data-is="hucreDene">Benimkini yaz</button> <button class="yazi" data-is="hucreBirak">Onunkini al</button>`;
 var ayTablosu = (s, l) => l.length ? html`<p class="levha-ad"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span></p><datalist id="ekip-adlari">${ekipAdlari(s).map((x) => html`<option value="${x}">`)}</datalist><div class="ay-tablo">${l.map((i) => {
-  const y = s.hucre?.[i.id] || {}, h = (k, tip, ad2, ek = "") => html`<input type="${tip}" ${ek} data-hucre="${k}" value="${y[k] ?? i[k] ?? ""}" aria-label="${ad2}: ${i.baslik}">`;
-  return html`<div class="ay-satir" data-id="${i.id}"><a href="${git(s, "icerik", i.id)}" aria-label="${i.baslik} içeriğini aç">${kucuk(surumler(s, i).kapak)}</a><div class="ay-kunye">${h("baslik", "text", "Başlık")}<div>${h("tarih", "date", "Yayın tarihi")}${h("saat", "time", "Saat")}<select data-hucre="tip" aria-label="Tür: ${i.baslik}">${Object.entries(TIP).map(([k, ad2]) => html`<option value="${k}" ${k === i.tip ? ham("selected") : ""}>${ad2}</option>`)}</select></div><div class="ay-durum">${durumEt(i.durum)}${h("sorumlu", "text", "Sorumlu", ham('list="ekip-adlari" placeholder="Sorumlu" autocomplete="off"'))}<small role="status" class="${Object.keys(y).length ? "uyari" : ""}">${Object.keys(y).length ? kayitsiz(s.cakis?.[i.id]) : ""}</small></div></div><textarea data-hucre="metin" rows="4" placeholder="Metin" aria-label="Metin: ${i.baslik}">${y.metin ?? i.metin ?? ""}</textarea></div>`;
+  const y = s.hucre?.[i.id] || {}, g = (k) => s.gorulen?.[i.id]?.[k] ?? i[k] ?? "", h = (k, tip, ad2, ek = "") => html`<input type="${tip}" ${ek} data-hucre="${k}" data-gorulen="${g(k)}" value="${y[k] ?? i[k] ?? ""}" aria-label="${ad2}: ${i.baslik}">`;
+  return html`<div class="ay-satir" data-id="${i.id}"><a href="${git(s, "icerik", i.id)}" aria-label="${i.baslik} içeriğini aç">${kucuk(surumler(s, i).kapak)}</a><div class="ay-kunye">${h("baslik", "text", "Başlık")}<div>${h("tarih", "date", "Yayın tarihi")}${h("saat", "time", "Saat")}<select data-hucre="tip" data-gorulen="${g("tip")}" aria-label="Tür: ${i.baslik}">${Object.entries(TIP).map(([k, ad2]) => html`<option value="${k}" ${k === (y.tip ?? i.tip) ? ham("selected") : ""}>${ad2}</option>`)}</select></div><div class="ay-durum">${durumEt(i.durum)}${h("sorumlu", "text", "Sorumlu", ham('list="ekip-adlari" placeholder="Sorumlu" autocomplete="off"'))}<small role="status" class="${Object.keys(y).length ? "uyari" : ""}">${Object.keys(y).length ? kayitsiz(Object.values(s.cakis?.[i.id] || {})[0]) : ""}</small></div></div><textarea data-hucre="metin" data-gorulen="${g("metin")}" rows="4" placeholder="Metin" aria-label="Metin: ${i.baslik}">${y.metin ?? i.metin ?? ""}</textarea></div>`;
 })}</div>` : html`<p class="kuyu-bos">Bu ay boş. “Toplu ekle” ile başlayın.</p>`;
 var aySec = (ay) => html`<span class="ay-sec"><button class="simge" data-is="ay" data-n="-1" aria-label="Önceki ay">←</button><b>${ayAdi(ay)}</b><button class="simge" data-is="ay" data-n="1" aria-label="Sonraki ay">→</button></span>`;
 function takvim(s) {
@@ -1831,14 +1831,14 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
   };
   const bul = (l, id) => s[l].find((x) => x.id === id);
   const koy = (l, x) => {
-    if (!x) return;
+    if (!x || x.marka && x.marka !== s.marka?.id) return;
     const n = s[l].findIndex((y) => y.id === x.id);
     n < 0 ? s[l].push(x) : s[l][n] = x;
   };
   const link = (k) => `${kokAdres || location.origin}/m/${k.anahtar}`;
-  async function yukle(id) {
+  async function yukle(id, uygun) {
     const y = await cagir2("GET", "marka/" + encodeURIComponent(id));
-    if (s.hedef !== void 0 && s.hedef !== id) throw Object.assign(new Error("eski yanıt"), { iptal: true });
+    if (s.hedef !== void 0 && s.hedef !== id || uygun && !uygun()) throw Object.assign(new Error("eski yanıt"), { iptal: true });
     Object.assign(s, y);
     s.ay = s.ay || varsayilanAy();
     const once = s.imza;
@@ -1924,6 +1924,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla2 || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector(".detay-sol .serit")?.scrollLeft || 0;
     const yer = yeni ? [] : [".panel", ".kuyu"].map((x) => document.querySelector(x)?.scrollTop || 0);
+    const yf = kok.querySelector("[data-form=yorum]"), yk = yf?.querySelector("#yorum"), not = yf && { id: yf.dataset.id, ic: yf.querySelector("[name=ic]")?.checked, yer: document.activeElement === yk && [yk.selectionStart, yk.selectionEnd] };
     const canli = document.body.moveBefore && kok.querySelector(".kuyu .sahne:has(iframe[src])");
     if (canli) document.body.moveBefore(canli, null);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? "markalar" : "simdi"}" aria-label="Ana sayfa">GRIYER</a>
@@ -1967,6 +1968,15 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
         x.focus({ preventScroll: true });
       }
     }
+    const yn = not && kok.querySelector(`[data-form=yorum][data-id="${CSS.escape(not.id)}"]`);
+    if (yn) {
+      if (not.ic) yn.querySelector("[name=ic]").checked = true;
+      if (not.yer && !document.querySelector("dialog[open]")) {
+        const x = yn.querySelector("#yorum");
+        x.focus({ preventScroll: true });
+        x.setSelectionRange(...not.yer);
+      }
+    }
     document.title = (pano2 ? "Sosyal Medya" : s.marka.ad) + " · GRIYER";
     kok.querySelectorAll(".serit").forEach((x) => {
       x.onscroll = () => sayacGuncelle(x);
@@ -1981,6 +1991,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       alt.querySelector("[data-is=kirik]").dataset.id = t.id;
     }
   }
+  const hucrede = () => !!document.activeElement?.closest?.(".ay-tablo");
   const yenile = async () => {
     await yukle(s.marka.id);
     ciz();
@@ -2104,7 +2115,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       }
     }
     if (n) bildir(`${n} dosyayı müşteri açamıyor. Paylaşım ayarını kontrol edin.`, true);
-    if (!document.querySelector("dialog[open]")) ciz();
+    if (!document.querySelector("dialog[open]") && !hucrede()) ciz();
   }
   function teslimFormu({ t, icerik: icerik2, yeniSurum }) {
     const coklu = icerik2 && !t;
@@ -2480,8 +2491,8 @@ ${nere(x)}`;
     },
     odak() {
       const d = s.donemler.find((x) => x.ay === s.ay) || {};
-      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], degisti: linkDegisti, async kaydet(v) {
-        koy("donemler", await cagir2("PUT", `donem/${s.marka.id}/${s.ay}`, v));
+      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], degisti: linkDegisti, async kaydet(_, d2, fark2) {
+        koy("donemler", await cagir2("PUT", `donem/${s.marka.id}/${s.ay}`, fark2));
         ciz();
       } });
     },
@@ -2600,16 +2611,30 @@ ${nere(x)}`;
       } });
     }
   };
+  const duz = (x) => String(x ?? "").replace(/\r\n?/g, "\n"), birak = (ad2, id, h) => {
+    const y = s[ad2]?.[id];
+    if (!y) return;
+    delete y[h];
+    if (!Object.keys(y).length) delete s[ad2][id];
+  }, tut2 = (ad2, id, h, v) => {
+    s[ad2] = { ...s[ad2], [id]: { ...s[ad2]?.[id], [h]: v } };
+  };
+  const cakisan = (id) => Object.keys(s.cakis?.[id] || {})[0], hucreBitti = (id, h) => ["hucre", "cakis", "gorulen"].forEach((ad2) => birak(ad2, id, h));
   IS.hucreBirak = (b) => {
     const id = b.closest(".ay-satir").dataset.id;
-    delete s.hucre[id];
-    delete s.cakis[id];
+    hucreBitti(id, cakisan(id));
     ciz();
   };
   IS.hucreDene = (b) => {
-    const r = b.closest(".ay-satir");
-    if (s.cakis) delete s.cakis[r.dataset.id];
-    for (const h of Object.keys(s.hucre?.[r.dataset.id] || {})) r.querySelector(`[data-hucre=${h}]`).dispatchEvent(new Event("change", { bubbles: true }));
+    const r = b.closest(".ay-satir"), id = r.dataset.id, c = cakisan(id);
+    for (const h of c ? [c] : Object.keys(s.hucre?.[id] || {})) {
+      const x = r.querySelector(`[data-hucre=${h}]`);
+      if (c) {
+        x.dataset.gorulen = s.cakis[id][h];
+        birak("cakis", id, h);
+      }
+      x.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   };
   const ortam = { s, cagir: cagir2, ciz, yenile, git: git3, koy, bul, form, pencere, bildir, link };
   document.addEventListener("click", (e) => {
@@ -2649,6 +2674,7 @@ ${nere(x)}`;
     try {
       const y = await cagir2("POST", `icerik/${f.dataset.id}/olay`, { tur: "yorum", metin: v.get("metin"), ic: !!v.get("ic") });
       koy("olaylar", y.olay);
+      f.reset();
       f.querySelector("textarea").value = "";
       bellek.removeItem("hub.not." + f.dataset.id);
       ciz();
@@ -2658,39 +2684,53 @@ ${nere(x)}`;
       g.disabled = false;
     }
   });
-  const sira = {};
+  const sira = {}, benim = {};
   document.addEventListener("change", (e) => {
     const h = e.target.dataset.hucre, r = h && e.target.closest(".ay-satir");
     if (!r) return;
-    const id = r.dataset.id, n = r.querySelector("[role=status]"), deger = e.target.value, marka = s.marka.id;
+    const x = e.target, id = r.dataset.id, n = r.querySelector("[role=status]"), deger = x.value, marka = s.marka.id, ilk = bul("icerikler", id), gorulen = x.dataset.gorulen;
     n.className = "";
     n.textContent = "Kaydediliyor…";
-    sira[id] = (sira[id] || Promise.resolve()).then(async () => {
-      if (s.marka?.id !== marka) return;
+    sira[id] = (sira[id] || Promise.resolve()).then(async (once) => {
+      const burada = () => s.marka?.id === marka, son = () => [burada() && bul("icerikler", id), once, ilk].filter(Boolean).sort((a, c) => (c.rv || 0) - (a.rv || 0))[0];
+      const degisti = () => {
+        const v = duz(son()[h]);
+        if (v === duz(gorulen) || v === duz(deger) || v === benim[id + h]) return false;
+        tut2("cakis", id, h, v);
+        return true;
+      };
+      const kalan = () => {
+        const v = s.hucre?.[id];
+        n.className = v ? "uyari" : "";
+        if (v) n.innerHTML = kayitsiz(s.cakis?.[id]?.[cakisan(id)]).s;
+        return !!v;
+      };
+      let y;
       try {
-        const y = await cagir2("PUT", "icerik/" + id, { [h]: deger || null, rv: bul("icerikler", id).rv || 0 });
+        if (degisti()) throw new Error("Başkası değiştirdi");
+        y = await cagir2("PUT", "icerik/" + id, { [h]: deger || null, rv: son().rv || 0 });
         koy("icerikler", y);
-        if (s.cakis) delete s.cakis[id];
-        if (s.hucre?.[id]) {
-          delete s.hucre[id][h];
-          if (!Object.keys(s.hucre[id]).length) delete s.hucre[id];
+        hucreBitti(id, h);
+        x.dataset.gorulen = benim[id + h] = duz(y[h]);
+        if (!kalan()) {
+          n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + " planına taşındı" : "Kaydedildi";
         }
-        n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + " planına taşındı" : "Kaydedildi";
         r.querySelector(".durum").outerHTML = durumEt(y.durum).s;
-        if (h === "sorumlu") document.getElementById("ekip-adlari").innerHTML = html`${ekipAdlari(s).map((x) => html`<option value="${x}">`)}`.s;
-      } catch (x) {
-        s.hucre = { ...s.hucre, [id]: { ...s.hucre?.[id], [h]: deger } };
-        n.className = "uyari";
-        n.title = x.message;
-        if (x.kod === 409) {
-          const once = bul("icerikler", id)?.[h] ?? "";
+        if (h === "sorumlu" && burada()) document.getElementById("ekip-adlari")?.replaceChildren(...ekipAdlari(s).map((v) => Object.assign(document.createElement("option"), { value: v })));
+      } catch (z) {
+        tut2("hucre", id, h, deger);
+        tut2("gorulen", id, h, gorulen);
+        n.title = z.message;
+        if (z.kod === 409 && burada()) {
           await yukle(marka).catch(() => {
           });
-          const simdi2 = bul("icerikler", id)?.[h] ?? "";
-          if (once !== simdi2) s.cakis = { ...s.cakis, [id]: simdi2 };
+          degisti();
         }
-        n.innerHTML = kayitsiz(s.cakis?.[id]).s;
+        kalan();
+        if (!burada()) bildir(`“${ilk.baslik}” kaydedilemedi. Yazdığınız ay tablosunda duruyor.`, true);
       }
+      if (!r.isConnected && burada() && !hucrede() && !document.querySelector("dialog[open]")) ciz();
+      return y || once;
     });
   });
   document.addEventListener("change", (e) => {
@@ -2771,6 +2811,7 @@ ${nere(x)}`;
     if (geriKarsila()) return history.pushState(null, "", e.oldURL);
     yonlendir();
   });
+  const mesgul = () => !!(document.querySelector("dialog[open], .ay-tablo, .isaret-kip") || document.getElementById("yorum")?.value || document.fullscreenElement);
   document.addEventListener("visibilitychange", async () => {
     if (!document.hidden && !s.marka && s.hedef === null && !document.querySelector("dialog[open]")) try {
       const y = await cagir2("GET", "markalar");
@@ -2780,9 +2821,9 @@ ${nere(x)}`;
       }
     } catch {
     }
-    if (document.hidden || !s.marka || document.querySelector("dialog[open]") || document.getElementById("yorum")?.value || document.querySelector(".ay-tablo") || document.fullscreenElement) return;
+    if (document.hidden || !s.marka || mesgul()) return;
     try {
-      if (await yukle(s.marka.id)) ciz();
+      if (await yukle(s.marka.id, () => !mesgul())) ciz();
     } catch {
     }
   });

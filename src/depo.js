@@ -27,8 +27,14 @@ export function d1Depo(db) {
       return (await s.all()).results.map(coz);
     },
     async yaz(tur, veri) { await ekle(tur, veri).run(); return veri; },
-    // Hepsi yazılır ya da hiçbiri. D1 bunu tek işlem sayar.
-    async yazToplu(l) { if (l.length) await db.batch(l.map(([tur, veri]) => ekle(tur, veri))); },
+    // Hepsi yazılır ya da hiçbiri. Kayıtlar tek JSON değeriyle gider: yüzlerce kayıt da ücretsiz planın istek başına 50 sorgusuna sığar.
+    async yazToplu(l) {
+      const z = new Date().toISOString(), P = [[]]; let boy = 0; // D1'de bir değer en çok 2 MB olabilir
+      for (const [tur, veri] of l) { const r = [tur, veri.id, veri.marka || null, JSON.stringify(veri)]; if (boy && boy + r[3].length > 4e5) { P.push([]); boy = 0; } P.at(-1).push(r); boy += r[3].length; }
+      if (l.length) await db.batch(P.map(p => db.prepare(`INSERT INTO kayit(tur,id,marka,veri,guncel)
+        SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),? FROM json_each(?) WHERE true
+        ON CONFLICT(tur,id) DO UPDATE SET marka=excluded.marka, veri=excluded.veri, guncel=excluded.guncel`).bind(z, JSON.stringify(p))));
+    },
     // Arada başkası yazdıysa dokunmaz ve false döner.
     async yazKosullu(tur, veri, rv) {
       const y = await db.prepare("UPDATE kayit SET veri=?, guncel=? WHERE tur=? AND id=? AND COALESCE(json_extract(veri,'$.rv'),0)=?").bind(JSON.stringify(veri), new Date().toISOString(), tur, veri.id, rv || 0).run();
