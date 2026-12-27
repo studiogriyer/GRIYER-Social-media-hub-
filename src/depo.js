@@ -1,4 +1,4 @@
-// Depo: iki uygulama, tek arayüz. al / liste / yaz / yazToplu / yazKosullu / girisYaz / sil / icerikSil / markaSil
+// Depo: iki uygulama, tek arayüz. al / liste / yaz / yazYeni / yazToplu / yazKosullu / sorumluYaz / girisYaz / sil / icerikSil / markaSil
 export function bellekDepo(baslangic = [], degisti = () => {}) {
   const m = new Map(baslangic.map(r => [r.tur + '/' + r.id, r]));
   const kopya = x => (x ? structuredClone(x) : null);
@@ -8,6 +8,8 @@ export function bellekDepo(baslangic = [], degisti = () => {}) {
     async yaz(tur, veri) { m.set(tur + '/' + veri.id, { tur, id: veri.id, marka: veri.marka || null, veri: kopya(veri) }); degisti([...m.values()]); return veri; },
     async yazToplu(l) { for (const [tur, veri] of l) m.set(tur + '/' + veri.id, { tur, id: veri.id, marka: veri.marka || null, veri: kopya(veri) }); degisti([...m.values()]); },
     async yazKosullu(tur, veri, rv) { const e = m.get(tur + '/' + veri.id); if (!e || (e.veri.rv || 0) !== (rv || 0)) return false; await this.yaz(tur, veri); return true; },
+    async yazYeni(tur, veri) { if (m.has(tur + '/' + veri.id)) return false; await this.yaz(tur, veri); return true; },
+    async sorumluYaz(marka, idler, ad) { let n = 0; for (const id of idler) { const e = m.get('icerik/' + id); if (e?.marka === marka && !String(e.veri.sorumlu || '').trim()) { await this.yaz('icerik', { ...e.veri, sorumlu: ad, rv: (e.veri.rv || 0) + 1 }); n++; } } return n; },
     async girisYaz(id, anahtar, zaman, gun) { const e = m.get('baglanti/' + id); if (e && e.veri.anahtar === anahtar) await this.yaz('baglanti', { ...e.veri, sonGiris: zaman, gun }); },
     async icerikSil(id) { for (const [k, r] of m) if ((r.tur === 'icerik' && r.id === id) || (['teslim', 'olay'].includes(r.tur) && r.veri.icerik === id)) m.delete(k); degisti([...m.values()]); },
     async sil(tur, id) { m.delete(tur + '/' + id); degisti([...m.values()]); },
@@ -39,6 +41,17 @@ export function d1Depo(db) {
     async yazKosullu(tur, veri, rv) {
       const y = await db.prepare("UPDATE kayit SET veri=?, guncel=? WHERE tur=? AND id=? AND COALESCE(json_extract(veri,'$.rv'),0)=?").bind(JSON.stringify(veri), new Date().toISOString(), tur, veri.id, rv || 0).run();
       return y.meta.changes > 0;
+    },
+    // Kayıt yoksa ekler; arada başkası eklediyse dokunmaz ve false döner.
+    async yazYeni(tur, veri) {
+      const y = await db.prepare('INSERT INTO kayit(tur,id,marka,veri,guncel) VALUES(?,?,?,?,?) ON CONFLICT(tur,id) DO NOTHING').bind(tur, veri.id, veri.marka || null, JSON.stringify(veri), new Date().toISOString()).run();
+      return y.meta.changes > 0;
+    },
+    // Tek sorgu: yalnız sorumlusu boş olanlara, yalnız bu alan yazılır; o anda verilen onay ya da yazılan metin ezilmez.
+    async sorumluYaz(marka, idler, ad) {
+      const y = await db.prepare(`UPDATE kayit SET veri=json_set(veri,'$.sorumlu',?,'$.rv',COALESCE(json_extract(veri,'$.rv'),0)+1), guncel=?
+        WHERE tur='icerik' AND marka=? AND id IN (SELECT value FROM json_each(?)) AND TRIM(COALESCE(json_extract(veri,'$.sorumlu'),''))=''`).bind(ad, new Date().toISOString(), marka, JSON.stringify(idler)).run();
+      return y.meta.changes;
     },
     // Yalnız giriş alanlarını günceller; kapatılmış bir link bu yoldan geri açılamaz.
     async girisYaz(id, anahtar, zaman, gun) { await db.prepare("UPDATE kayit SET veri=json_set(veri,'$.sonGiris',?,'$.gun',?) WHERE tur='baglanti' AND id=? AND json_extract(veri,'$.anahtar')=?").bind(zaman, gun, id, anahtar).run(); },

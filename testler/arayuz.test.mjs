@@ -82,3 +82,53 @@ T('ayın odağı kaydedilirken başkasının eklediği plan klasörü silinmez',
   await api('PUT', 'donem/nova/' + ay, { klasor: 'https://drive.google.com/drive/folders/ornekYeni' }); await p.fill('#f-odak', 'Yeni odak'); await p.click('dialog .ana'); await p.waitForSelector('dialog', { state: 'detached' });
   const d = (await api('GET', 'marka/nova')).v.donemler.find(x => x.ay === ay); a.equal(d.odak, 'Yeni odak'); a.match(d.klasor, /ornekYeni/); await p.context().close();
 });
+
+/* ---- iki kişi aynı anda: ayın önceliği, strateji, marka ayarı, takvim ---- */
+const marka = async () => (await api('GET', 'marka/nova')).v, kapandi = p => p.waitForSelector('dialog', { state: 'detached' }), kaydet = p => p.click('dialog .ana');
+T('ayın önceliği: iki kişi aynı anda yazarsa ikincinin yazısı kaybolmaz, birincininki sessizce silinmez', async () => {
+  const p = await sayfa('/m/' + (await marka()).baglantilar.find(k => k.rol === 'onay').anahtar + '#simdi', false); await p.click('[data-is=brief]'); const ay = await p.getAttribute('[data-is=brief]', 'data-ay');
+  const brief = async () => (await marka()).donemler.find(d => d.ay === ay); await api('PUT', 'donem/nova/' + ay, { brief: 'Ece: fuar var', odak: 'Ekibin odağı' });
+  await p.fill('#f-brief', 'Defne: lansman var'); await kaydet(p); await p.locator('.form-hata').getByText('başkası').waitFor();
+  a.equal((await brief()).brief, 'Ece: fuar var'); a.equal(await p.inputValue('#f-brief'), 'Defne: lansman var'); a.match(await p.textContent('[data-ek=brief]'), /Ece: fuar var/);
+  // Yeniden uyarısız kaydetmek bilinçli seçimdir; ekibin alanı durur.
+  await kaydet(p); await kapandi(p); a.equal((await brief()).brief, 'Defne: lansman var'); a.equal((await brief()).odak, 'Ekibin odağı'); await p.context().close();
+});
+T('strateji: farklı alanlar birleşir; aynı alan sorulur, listeye eklenen satır ve yazı kaybolmaz', async () => {
+  const p = await sayfa('/ekip#nova.strateji'), ac = () => p.click('[data-is=strateji]'), once = (await marka()).marka; await ac();
+  await api('PUT', 'marka/nova', { kitle: 'Ece kitle', sutunlar: [{ ad: 'Ece sütunu', hedef: 40 }] }); await p.fill('#f-ton', 'Benim tonum'); await kaydet(p); await kapandi(p);
+  let m = (await marka()).marka; a.equal(m.ton, 'Benim tonum'); a.equal(m.kitle, 'Ece kitle'); a.equal(m.sutunlar[0].ad, 'Ece sütunu'); a.deepEqual(m.odak, once.odak);
+  await ac(); await api('PUT', 'marka/nova', { odak: [...once.odak, { ad: 'Ece konusu', donem: 'Mart' }], ton: 'Ece tonu' }); await p.locator('[data-satirlar=odak] .satir-kutu:last-child input').first().fill('Benim konum'); await kaydet(p); await p.locator('.form-hata').getByText('Odak konular').waitFor();
+  a.match(await p.textContent('[data-ek=odak]'), /Ece konusu/); m = (await marka()).marka; a.equal(m.odak.at(-1).ad, 'Ece konusu');
+  // Uyarıdan sonra ilk kez dokunulan alan da eski hâliyle ezilmez.
+  await p.fill('#f-ton', 'Yine benim'); await kaydet(p); await p.locator('.form-hata').getByText('Dil ve ton').waitFor(); a.match(await p.textContent('[data-ek=ton]'), /Ece tonu/); a.equal((await marka()).marka.ton, 'Ece tonu');
+  await kaydet(p); await kapandi(p); m = (await marka()).marka; a.equal(m.ton, 'Yine benim'); a.equal(m.odak.at(-1).ad, 'Benim konum'); a.equal(m.kitle, 'Ece kitle'); await p.context().close();
+});
+T('marka ayarı: yalnız değişen alan yazılır, aynı alan sorulur', async () => {
+  const p = await sayfa('/ekip#nova.simdi'); await p.click('[data-is=markaDuzenle]'); await api('PUT', 'marka/nova', { kisi: 'Yeni Kişi', aylikHedef: { post: 9 } });
+  await p.fill('#f-hesap', '@yenihesap'); await kaydet(p); await kapandi(p); let m = (await marka()).marka; a.equal(m.hesap, 'yenihesap'); a.equal(m.kisi, 'Yeni Kişi'); a.equal(m.aylikHedef.post, 9);
+  await p.click('[data-is=markaDuzenle]'); await api('PUT', 'marka/nova', { aylikHedef: { post: 7, reel: 2 } }); await p.fill('#f-h_post', '5'); await kaydet(p); await p.locator('.form-hata').getByText('başkası').waitFor(); m = (await marka()).marka; a.equal(m.aylikHedef.post, 7); a.match(await p.textContent('[data-ek=h_post]'), /7/); a.equal(await p.inputValue('#f-h_post'), '5'); await p.context().close();
+});
+T('takvim: arada başka güne alınan içerik sürüklemeyle ezilmez; değişen metin sürüklemeyle birleşir', async () => {
+  const p = await sayfa('/ekip#nova.takvim'); await p.waitForSelector('[data-tasi][draggable=true]'); const id = await p.getAttribute('[data-tasi][draggable=true]', 'data-tasi'), ilk = (await icerik(id)).tarih, ay = ilk.slice(0, 7), [G1, G2, G3] = ['27', '26', '25'].map(g => `${ay}-${g}`).map((g, n) => g === ilk ? `${ay}-2${4 - n}` : g);
+  const surukle = g => p.evaluate(([x, y]) => { const d = new DataTransfer(), o = document.querySelector(`[data-tasi="${x}"]`), h = document.querySelector(`[data-gun="${y}"]`), f = (e, t) => e.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: d })); f(o, 'dragstart'); f(h, 'dragover'); f(h, 'drop'); }, [id, g]);
+  const bild = m => p.locator('#bildirim').getByText(m).waitFor();
+  await api('PUT', 'icerik/' + id, { tarih: G1 }); await surukle(G2); await bild('az önce başkası'); a.equal((await icerik(id)).tarih, G1); await p.waitForSelector(`[data-gun="${G1}"] [data-tasi="${id}"]`);
+  await api('PUT', 'icerik/' + id, { kredi: 'Ece kredisi' }); await surukle(G2); await bild('gününe alındı'); let y = await icerik(id); a.equal(y.tarih, G2); a.equal(y.kredi, 'Ece kredisi');
+  // Geri al da arada başkasının seçtiği günü bozmaz.
+  await api('PUT', 'icerik/' + id, { tarih: G3 }); await p.click('#bildirim button'); await bild('az önce başkası'); y = await icerik(id); a.equal(y.tarih, G3); await p.context().close();
+});
+T('ay tablosu: “Boş olanların sorumlusu” yalnız boşlara yazar, iş bitince düğme kalkar', async () => {
+  const { p, A, B, h, durum, yaz } = await tablo(), dugme = p.locator('[data-is=sorumluAta]'); await yaz(A, 'sorumlu', 'Mert'); await durum(A).getByText('Kaydedildi').waitFor(); await yaz(B, 'sorumlu', ''); await p.waitForTimeout(300);
+  const once = (await marka()).icerikler; await dugme.click(); await p.fill('#f-sorumlu', 'Işıl'); await kaydet(p); await kapandi(p); await p.locator('#bildirim').getByText('sorumlusu yazıldı').waitFor();
+  a.equal(await h(A, 'sorumlu').inputValue(), 'Mert'); a.equal(await h(B, 'sorumlu').inputValue(), 'Işıl'); a.ok(await dugme.isHidden()); const ay = (await icerik(B)).ay;
+  for (const i of (await marka()).icerikler) { const e = once.find(x => x.id === i.id); a.equal(i.durum, e.durum); a.equal(i.guncel, e.guncel); a.equal(i.sorumlu || '', e.sorumlu || (i.ay === ay ? 'Işıl' : '')); }
+  await yaz(B, 'sorumlu', ''); await dugme.waitFor(); await p.context().close();
+});
+T('rapor: yayımlanmamış önceki ayların eğilimde göründüğü yalnız ekibe, yalnız gerektiğinde yazar', async () => {
+  const m = await marka(), R = m.raporlar.toSorted((x, y) => y.ay.localeCompare(x.ay)), taslak = R.find(r => r.durum !== 'yayinda'), yayinda = R.find(r => r.durum === 'yayinda'), p = await sayfa('/ekip#nova.raporlar.' + taslak.id); const s = await p.textContent('.rp-acikta'); a.match(s, /^Eğilim grafiği, raporu yayımlanmamış şu ayların toplamlarını da gösterir: [^.]+ \d{4}\.$/); a.equal(await p.locator('.rp-acikta').count(), 1);
+  const AD = ay => new Date(ay + '-01').toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' }); for (const r of R.filter(r => r.durum === 'yayinda')) a.ok(!s.includes(AD(r.ay)));
+  await p.evaluate(x => { location.hash = '#nova.raporlar.' + x; }, yayinda.id); await p.waitForTimeout(200); a.equal(await p.locator('.rp-acikta').count(), 0);
+  // Slayt gizlenince bilgi de kalkar.
+  await api('PUT', 'rapor/' + taslak.id, { gizli: { egilim: true } }); await p.goto(KOK + '/ekip'); await p.goto(KOK + '/ekip#nova.raporlar.' + taslak.id); await p.waitForSelector('[data-is=rpYayimla]'); a.equal(await p.locator('.rp-acikta').count(), 0); await api('PUT', 'rapor/' + taslak.id, { gizli: { egilim: false } }); await p.context().close();
+  const q = await sayfa('/m/' + m.baglantilar.find(k => k.rol === 'onay').anahtar + '#raporlar', false); await q.waitForSelector('.rp-liste'); a.ok(!(await q.textContent('body')).includes('raporu yayımlanmamış')); await q.context().close();
+});

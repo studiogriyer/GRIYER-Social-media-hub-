@@ -187,6 +187,7 @@ function temizle(tur, g) {
   return c;
 }
 var guncelSurum = (teslimler, icerikId) => teslimler.reduce((m, t) => t.icerik === icerikId && (t.surum || 1) > m ? t.surum || 1 : m, 0);
+var acilmayanlar = (teslimler) => new Set(teslimler.filter((t) => t.icerik && (t.kirik || t.erisim === "kapali") && (t.surum || 1) === guncelSurum(teslimler, t.icerik)).map((t) => t.icerik));
 function yanitBekleyen(olaylar) {
   const son = {};
   for (const o of [...olaylar].sort((a, c) => a.zaman.localeCompare(c.zaman))) {
@@ -202,7 +203,7 @@ var eksikler = (i, teslimler) => {
 };
 function isListesi(b, bugun) {
   const sonra = (n) => new Date(Date.parse(bugun) + n * 864e5).toISOString().slice(0, 10), O = b.olaylar || [];
-  const not = Object.fromEntries(yanitBekleyen(O).map((o) => [o.icerik, o])), kirik = new Set(b.teslimler.filter((t) => t.kirik || t.erisim === "kapali").map((t) => t.icerik));
+  const not = Object.fromEntries(yanitBekleyen(O).map((o) => [o.icerik, o])), kirik = acilmayanlar(b.teslimler);
   const revNotu = (i) => O.filter((o) => o.icerik === i.id && o.tur === "revizyon").sort((a, c) => a.zaman.localeCompare(c.zaman)).pop();
   return b.icerikler.flatMap((i) => {
     const d = i.durum, acik = d !== "yayinda", rev = d === "revizyon", n = rev ? revNotu(i) : not[i.id], once = (g) => acik && !!i.tarih && i.tarih <= sonra(g);
@@ -256,7 +257,11 @@ function musteriPaketi(b) {
 }
 var musteriIcerigi = ({ icNot, sorumlu, ...i }) => i;
 var musteriOlayi = ({ bag, ...o }) => o;
-var musteriMarkasi = ({ raporAyar, arsiv, ...m }) => m;
+var musteriMarkasi = ({ raporAyar, arsiv, rv, ...m }) => m;
+var ayni = (a, b) => {
+  const d = (x) => x === "" || x == null || Array.isArray(x) && !x.length ? null : JSON.stringify(x);
+  return d(a) === d(b);
+};
 async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   const simdi = (ek.simdi ? ek.simdi() : /* @__PURE__ */ new Date()).toISOString(), bugun = gunu(simdi);
   const p = yol.split("/").filter(Boolean), ekip = kim.rol === "ekip";
@@ -271,6 +276,17 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const v = { ...y, rv: (e.rv || 0) + 1 };
     yok(await depo.yazKosullu("icerik", v, e.rv), "Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.", 409);
     return v;
+  };
+  const cakismaz = (e, v) => govde.rv === void 0 || (govde.rv || 0) === (e?.rv || 0) || !!govde.gorulen && Object.keys(v).every((k) => ayni(e?.[k], govde.gorulen[k]) || ayni(e?.[k], v[k]));
+  const alanYaz = async (tur2, id, ilk, v, ek2) => {
+    for (let n = 0; n < 4; n++) {
+      const e = await depo.al(tur2, id);
+      yok(e || ilk, "Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
+      yok(cakismaz(e, v), "Siz yazarken başkası da bunu değiştirdi. Son hâlini görüp tekrar deneyin.", 409);
+      const y = { ...e || ilk, ...v, ...ek2, rv: (e?.rv || 0) + 1 };
+      if (e ? await depo.yazKosullu(tur2, y, e.rv) : await depo.yazYeni(tur2, y)) return y;
+    }
+    throw new Hata(409, "Bu kayıt az önce değişti. Tekrar deneyin.");
   };
   yok(!kim.onizleme || yontem === "GET", "Önizlemedesiniz: ekip oturumu açıkken müşteri adına işlem yapılamaz.", 403);
   const markaDenetle = async (id) => {
@@ -336,12 +352,12 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     await markaDenetle(marka);
     yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ""), AY_YOK);
     yok(kim.rol !== "izle", IZLEYEN, 403);
-    const id = marka + ":" + ay, e = await depo.al("donem", id) || { id, marka, ay }, y = { ...e };
+    const id = marka + ":" + ay, y = {}, ek2 = {};
     if ("brief" in govde) {
       y.brief = String(govde.brief || "").slice(0, 6e3);
-      y.briefKim = kim.ad;
-      y.briefRol = ekip ? "ekip" : "musteri";
-      y.briefZaman = simdi;
+      ek2.briefKim = kim.ad;
+      ek2.briefRol = ekip ? "ekip" : "musteri";
+      ek2.briefZaman = simdi;
     }
     if (ekip && "odak" in govde) y.odak = String(govde.odak || "").slice(0, 1e3);
     if (ekip && "klasor" in govde) {
@@ -349,7 +365,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       yok(!govde.klasor || u, LINK_YOK);
       y.klasor = u ? u.href : null;
     }
-    return depo.yaz("donem", y);
+    return alanYaz("donem", id, { id, marka, ay }, y, ek2);
   }
   if (yontem === "POST" && p[0] === "teslim" && p[2] === "kirik") {
     const t = await depo.al("teslim", p[1]);
@@ -388,7 +404,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   if (yontem === "PUT" && p[0] === "marka" && p[1]) {
     const m = await markaDenetle(p[1]), v = temizle("marka", govde);
     yok(!("ad" in v) || v.ad, "Marka adını yazın");
-    return depo.yaz("marka", { ...m, ...v });
+    return alanYaz("marka", m.id, null, v);
   }
   if (yontem === "DELETE" && p[0] === "marka" && p[1]) {
     const m = await markaDenetle(p[1]);
@@ -403,6 +419,12 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const l = (await depo.liste("icerik", { marka: p[1] })).filter((i) => idler.has(i.id) && (i.durum === "taslak" || i.durum === "revizyon")).map((i) => ({ ...i, durum: "onayda", gonderim: simdi, guncel: simdi, rv: (i.rv || 0) + 1 }));
     await depo.yazToplu(l.flatMap((i) => [["icerik", i], ["olay", olay({ marka: p[1], icerik: i.id, tur: "gonderim", metin: "" })]]));
     return { icerikler: l };
+  }
+  if (yontem === "POST" && p[0] === "marka" && p[2] === "sorumlu") {
+    await markaDenetle(p[1]);
+    const { sorumlu } = temizle("icerik", { sorumlu: govde.sorumlu }), idler = [].concat(govde.idler || []).map(String).slice(0, 500);
+    yok(sorumlu, "Sorumlunun adını yazın");
+    return { sayi: await depo.sorumluYaz(p[1], idler, sorumlu) };
   }
   if (yontem === "POST" && p[0] === "marka" && p[2] === "toplu") {
     await markaDenetle(p[1]);
@@ -489,7 +511,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         }
       }
       if (tur === "icerik") {
-        yok(govde.rv === void 0 || (govde.rv || 0) === (e.rv || 0), "Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.", 409);
+        yok(cakismaz(e, v), "Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.", 409);
         yok(!("baslik" in v) || v.baslik, "Başlığı yazın");
         yok(!("ay" in v) || v.ay, "Ayı seçin");
         const metinDegisti = ["metin", "metin2"].some((k) => k in v && (v[k] || "") !== (e[k] || ""));
@@ -576,6 +598,17 @@ function d1Depo(db) {
     async yazKosullu(tur, veri, rv) {
       const y = await db.prepare("UPDATE kayit SET veri=?, guncel=? WHERE tur=? AND id=? AND COALESCE(json_extract(veri,'$.rv'),0)=?").bind(JSON.stringify(veri), (/* @__PURE__ */ new Date()).toISOString(), tur, veri.id, rv || 0).run();
       return y.meta.changes > 0;
+    },
+    // Kayıt yoksa ekler; arada başkası eklediyse dokunmaz ve false döner.
+    async yazYeni(tur, veri) {
+      const y = await db.prepare("INSERT INTO kayit(tur,id,marka,veri,guncel) VALUES(?,?,?,?,?) ON CONFLICT(tur,id) DO NOTHING").bind(tur, veri.id, veri.marka || null, JSON.stringify(veri), (/* @__PURE__ */ new Date()).toISOString()).run();
+      return y.meta.changes > 0;
+    },
+    // Tek sorgu: yalnız sorumlusu boş olanlara, yalnız bu alan yazılır; o anda verilen onay ya da yazılan metin ezilmez.
+    async sorumluYaz(marka, idler, ad) {
+      const y = await db.prepare(`UPDATE kayit SET veri=json_set(veri,'$.sorumlu',?,'$.rv',COALESCE(json_extract(veri,'$.rv'),0)+1), guncel=?
+        WHERE tur='icerik' AND marka=? AND id IN (SELECT value FROM json_each(?)) AND TRIM(COALESCE(json_extract(veri,'$.sorumlu'),''))=''`).bind(ad, (/* @__PURE__ */ new Date()).toISOString(), marka, JSON.stringify(idler)).run();
+      return y.meta.changes;
     },
     // Yalnız giriş alanlarını günceller; kapatılmış bir link bu yoldan geri açılamaz.
     async girisYaz(id, anahtar2, zaman, gun) {
@@ -932,8 +965,8 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
       C.push(c("kitle.yas", `Takipçilerin ${yuzdesi(b.pay)} ${/\+$/.test(b.ad) ? parseInt(b.ad) + " yaş ve üzerinde" : b.ad.replace("-", "⁠-⁠") + " yaşında"}.`, "Yaşı bilinen takipçiler içinde en kalabalık grup"));
     }
     if (s.length) C.push(c("kitle.sehir", `En kalabalık şehir ${s[0].ad}.`, `${sayi(s[0].d)} takipçi`));
-    const ok = onceki?.kitle, enust = (l) => [...l || []].sort((a, b) => b.d - a.d)[0]?.ad, ayni = ok && enust(ok.yas) === enust(kt.yas) && enust(ok.sehir) === enust(kt.sehir);
-    S.push({ id: "kitle", yas: y, sehir: s, cumleler: C, ...ayni ? { sakli: true } : {} });
+    const ok = onceki?.kitle, enust = (l) => [...l || []].sort((a, b) => b.d - a.d)[0]?.ad, ayni2 = ok && enust(ok.yas) === enust(kt.yas) && enust(ok.sehir) === enust(kt.sehir);
+    S.push({ id: "kitle", yas: y, sehir: s, cumleler: C, ...ayni2 ? { sakli: true } : {} });
   }
   const okunan = (i) => (Date.parse(i.z || simdi) - Date.parse(i.tarih)) / 864e5 >= 7;
   const gorsel = (i) => {
@@ -1444,7 +1477,8 @@ var uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, govde, si
     yok2(!ad || ad === b.username.toLowerCase() || govde.yine, `Anahtar @${b.username} hesabına ait; markada @${ad} yazıyor. Doğruysa “Yine de bağla”yı işaretleyin.`, 409);
     const kayit = { id: m.id, marka: m.id, sifreli: await sifrele(env, jeton, m.id), hesap: b.username, bitis: new Date(Date.parse(simdi) + 60 * 864e5).toISOString(), zaman: simdi, yenilendi: simdi, baglayan: kim.ad, rv: 1 + Math.floor(Math.random() * 2 ** 40) };
     await depo.yaz("iganahtar", kayit);
-    if (!m.hesap) await depo.yaz("marka", { ...m, hesap: b.username });
+    const g = m.hesap ? null : await depo.al("marka", m.id);
+    if (g && !g.hesap) await depo.yazKosullu("marka", { ...g, hesap: b.username, rv: (g.rv || 0) + 1 }, g.rv);
     return acikBag(kayit);
   }
   if (yontem === "POST" && p[1] === "ayir") {
@@ -1644,8 +1678,8 @@ var b64y = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,
 var cerez = (r, ad) => (r.headers.get("cookie") || "").split(/;\s*/).map((x) => x.split("=")).find((x) => x[0] === ad)?.[1];
 var jwks = { zaman: 0, takim: "", keys: [] };
 async function anahtarlar(kok, kid) {
-  const yas = Date.now() - jwks.zaman, ayni = jwks.takim === kok;
-  if (!ayni || yas > 36e5 || yas > 6e4 && !jwks.keys.some((k) => k.kid === kid)) {
+  const yas = Date.now() - jwks.zaman, ayni2 = jwks.takim === kok;
+  if (!ayni2 || yas > 36e5 || yas > 6e4 && !jwks.keys.some((k) => k.kid === kid)) {
     const y = await (await fetch(kok + "/cdn-cgi/access/certs")).json();
     if (Array.isArray(y.keys)) jwks = { zaman: Date.now(), takim: kok, keys: y.keys };
   }

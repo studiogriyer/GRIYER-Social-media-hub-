@@ -105,7 +105,7 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
       }
       f.addEventListener('submit', async e => {
         e.preventDefault(); if (ana.disabled) return; ana.disabled = true; h.textContent = '';
-        try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== ilk[k]))); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
+        try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (ilk[k] ?? '')))); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
       });
       const s = d.querySelector('.sil'); let emin = false;
       s?.addEventListener('click', async () => { if (!emin) { emin = true; s.textContent = sil.uyari || 'Emin misiniz? Geri alınamaz'; return; } try { await sil.yap(); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; } });

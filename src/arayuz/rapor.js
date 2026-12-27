@@ -129,12 +129,19 @@ function musteriPaneli(s, r, v) {
     ${bolum(no++, 'Raporlar', liste(s, r.id), `${s.raporlar.length} ay`)}${tablolar(v, no)}</article>`;
 }
 
+/** Eğilim slaydında toplamı görünen ama raporu müşteriye açılmamış önceki aylar. */
+const yayimsizAylar = (s, r) => [...new Set((uygula(r.sonuc, r.duzen).find(x => x.id === 'egilim')?.seriler || []).flatMap(x => x.noktalar).filter(n => n.d != null && n.ay < r.ay && !s.raporlar.some(x => x.ay === n.ay && x.durum === 'yayinda')).map(n => n.ay))].sort();
+/** Aynı yılın ayları yılı bir kez yazar: Kasım, Aralık 2025, Ocak 2026 */
+const ayListesi = L => L.map((a, n) => (L[n + 1]?.slice(0, 4) === a.slice(0, 4) ? AYLAR[a.slice(5) - 1] : ayAdi(a))).join(', ');
+
 function ekipPaneli(s, r, ay) {
   const K = s.rp?.marka === s.marka.id ? s.rp : null, kay = K?.aylar.find(x => x.ay === ay), bag = K?.bag, S = r ? uygula(r.sonuc, r.duzen, { gizliler: true }) : [], deg = r && degistiMi(r), yayinda = r?.durum === 'yayinda', id = r?.id || '';
   const verili = (K?.aylar || []).filter(a => !s.raporlar.some(x => x.ay === a.ay)).slice(0, 6).map(a => ({ id: s.marka.id + ':' + a.ay, ay: a.ay })); let no = 1;
+  const acikta = r ? yayimsizAylar(s, r) : [];
   const kaynakSatiri = (ad, alt, dugme) => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${ad}</b><small>${alt}</small></span></span><span class="deger">${dugme}</span></div>`;
   return html`<article class="sayfa panel"><header class="panel-ust"><div class="panel-ad"><h1>${ayAdi(ay)} raporu</h1>${r ? durum(r) : html`<span class="rozetcik">Hazırlanmadı</span>`}</div>
       <div class="araclar">${r ? html`${!yayinda || deg ? html`<button class="dugme ana" data-is="rpYayimla" data-id="${id}">${yayinda ? 'Değişikliği yayımla' : 'Müşteriye yayımla'}</button>` : ''}${sunDugmeleri(false)}${yayinda ? html`<button class="dugme" data-is="rpKisa" data-id="${id}">Kısa özet</button>` : ''}<button class="dugme" data-is="rpNotlar" data-id="${id}">Konuşma notları</button>` : kay ? html`<button class="dugme ana" data-is="rpUret" data-ay="${ay}">Raporu hazırla</button>` : ''}</div>
+      ${acikta.length && (!yayinda || deg) ? html`<small class="rp-acikta">Eğilim grafiği, raporu yayımlanmamış ${acikta.length > 1 ? 'şu ayların toplamlarını' : 'şu ayın toplamını'} da gösterir: ${ayListesi(acikta)}.</small>` : ''}
       ${r ? html`<small>${yayinda ? `${tarih(r.yayin.yayinTarihi)} tarihinde ${r.yayimlayan || 'ekip'} yayımladı, sürüm ${r.yayin.surum}.` : 'Müşteri bu raporu siz yayımlayana kadar görmez.'}</small>` : ''}</header>
     ${bolum(no++, 'Raporlar', html`${liste(s, r?.id || s.marka.id + ':' + ay, verili)}${s.raporlar.length + verili.length ? '' : html`<p class="soluk">Henüz rapor yok.</p>`}<button class="dugme" data-is="rpYeni">+ Başka ay</button>`, `${s.raporlar.length} rapor`)}
     ${bolum(no++, 'Veri', !K ? html`<p class="soluk">Veri bilgisi alınıyor…</p>` : html`

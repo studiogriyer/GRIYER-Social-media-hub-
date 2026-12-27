@@ -2,7 +2,7 @@
 import { html, ham, bellek, AYLAR, GUNLER, ayAdi, ayKay, tarih, kisaTarih, haftaGunu, yakin, gunFarki, saat, DURUM, TIP, durumEt } from './yardimci.js';
 import { kucuk, sahne, telefonda } from './onizleme.js';
 import { baglantiCoz } from '../baglanti.js';
-import { yanitBekleyen, isSirala, sadeAd, sorumluMu } from '../cekirdek.js';
+import { yanitBekleyen, acilmayanlar, isSirala, sadeAd, sorumluMu } from '../cekirdek.js';
 
 /* ---- ortak parçalar: teklif-os düzeni. Solda açılır bölümlü panel, sağda etiketli önizleme alanı ---- */
 export const kapali = new Set();
@@ -151,8 +151,10 @@ export function icerik(s) {
 const KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Tekrar dene</button>`;
 /** Aynı hücreyi bu sırada başkası değiştirdiyse hangisinin kalacağını kullanıcı seçer. */
 export const kayitsiz = c => c === undefined ? KAYITSIZ : html`Başkası bunu “${String(c || 'boş').slice(0, 80)}” yaptı. <button class="yazi" data-is="hucreDene">Benimkini yaz</button> <button class="yazi" data-is="hucreBirak">Onunkini al</button>`;
+/** Ayın sorumlusu yazılmamış içerikleri; kaydedilmeyi bekleyen ad yazılmış sayılır. */
+export const sorumlusuz = s => s.icerikler.filter(i => i.ay === s.ay && !i.sorumlu && !s.hucre?.[i.id]?.sorumlu);
 // Ayın bütün metin ve tarihleri tek ekranda yazılır; her hücre çıkınca kaydedilir.
-const ayTablosu = (s, l) => l.length ? html`<p class="levha-ad"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span></p><datalist id="ekip-adlari">${ekipAdlari(s).map(x => html`<option value="${x}">`)}</datalist><div class="ay-tablo">${l.map(i => { const y = s.hucre?.[i.id] || {}, g = k => s.gorulen?.[i.id]?.[k] ?? i[k] ?? '', h = (k, tip, ad, ek = '') => html`<input type="${tip}" ${ek} data-hucre="${k}" data-gorulen="${g(k)}" value="${y[k] ?? i[k] ?? ''}" aria-label="${ad}: ${i.baslik}">`;
+const ayTablosu = (s, l) => l.length ? html`<p class="levha-ad ay-ust"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span><button class="dugme" data-is="sorumluAta" ${sorumlusuz(s).length ? '' : ham('hidden')}>Boş olanların sorumlusu</button></p><datalist id="ekip-adlari">${ekipAdlari(s).map(x => html`<option value="${x}">`)}</datalist><div class="ay-tablo">${l.map(i => { const y = s.hucre?.[i.id] || {}, g = k => s.gorulen?.[i.id]?.[k] ?? i[k] ?? '', h = (k, tip, ad, ek = '') => html`<input type="${tip}" ${ek} data-hucre="${k}" data-gorulen="${g(k)}" value="${y[k] ?? i[k] ?? ''}" aria-label="${ad}: ${i.baslik}">`;
   return html`<div class="ay-satir" data-id="${i.id}"><a href="${git(s, 'icerik', i.id)}" aria-label="${i.baslik} içeriğini aç">${kucuk(surumler(s, i).kapak)}</a><div class="ay-kunye">${h('baslik', 'text', 'Başlık')}<div>${h('tarih', 'date', 'Yayın tarihi')}${h('saat', 'time', 'Saat')}<select data-hucre="tip" data-gorulen="${g('tip')}" aria-label="Tür: ${i.baslik}">${Object.entries(TIP).map(([k, ad]) => html`<option value="${k}" ${k === (y.tip ?? i.tip) ? ham('selected') : ''}>${ad}</option>`)}</select></div><div class="ay-durum">${durumEt(i.durum)}${h('sorumlu', 'text', 'Sorumlu', ham('list="ekip-adlari" placeholder="Sorumlu" autocomplete="off"'))}<small role="status" class="${Object.keys(y).length ? 'uyari' : ''}">${Object.keys(y).length ? kayitsiz(Object.values(s.cakis?.[i.id] || {})[0]) : ''}</small></div></div><textarea data-hucre="metin" data-gorulen="${g('metin')}" rows="4" placeholder="Metin" aria-label="Metin: ${i.baslik}">${y.metin ?? i.metin ?? ''}</textarea></div>`; })}</div>` : html`<p class="kuyu-bos">Bu ay boş. “Toplu ekle” ile başlayın.</p>`;
 const aySec = ay => html`<span class="ay-sec"><button class="simge" data-is="ay" data-n="-1" aria-label="Önceki ay">←</button><b>${ayAdi(ay)}</b><button class="simge" data-is="ay" data-n="1" aria-label="Sonraki ay">→</button></span>`;
 
@@ -253,11 +255,11 @@ export function pano(s) {
     html`<div class="levha-ad"><b>Markalar</b>${M.length ? html`<button class="dugme" data-is="markaEkle">+ Marka</button>` : ''}</div>${M.length ? html`<div class="kartlar">${M.map(m => html`<a class="kart-k" href="#${m.id}.simdi"><div class="kart-bas"><b>${m.ad}</b>${m.ozet.revizyon ? html`<span class="rozetcik">${m.ozet.revizyon} revizyon</span>` : ''}</div><div class="sayilar">${say('Taslak', m.ozet.taslak)}${say('Müşteride', m.ozet.onayda)}${say('Onaylı', m.ozet.onayli)}</div><dl class="bilgi"><div><dt>Sıradaki yayın</dt><dd>${m.ozet.siradaki ? kisaTarih(m.ozet.siradaki) : 'plan yok'}</dd></div><div><dt>Müşteri girişi</dt><dd>${m.sonGiris ? yakin(m.sonGiris, b) : 'hiç girmedi'}</dd></div></dl></a>`)}</div>${yakinlar}` : html`<p class="kuyu-bos">Markalar ve sıradaki yayınların görselleri burada görünür.</p>`}`, 'acik');
 }
 export function ekipSimdi(s) {
-  const I = s.icerikler, not = yanitBekleyen(s.olaylar).filter(o => I.find(i => i.id === o.icerik)?.durum !== 'revizyon'), g = [
+  const I = s.icerikler, not = yanitBekleyen(s.olaylar).filter(o => I.find(i => i.id === o.icerik)?.durum !== 'revizyon'), kirik = acilmayanlar(s.teslimler), g = [
     ['Yanıt bekleyen notlar', I.filter(i => not.some(o => o.icerik === i.id)), i => html`<small class="alinti">${not.find(o => o.icerik === i.id).metin}</small>`],
     ['Yayın tarihi geçenler', I.filter(i => i.tarih && i.tarih < s.bugun && i.durum !== 'yayinda'), i => html`<b>${yakin(i.tarih, s.bugun)}</b>${durumEt(i.durum)}`],
     ['Revizyon istenenler', I.filter(i => i.durum === 'revizyon'), i => { const o = s.olaylar.filter(x => x.icerik === i.id && x.tur === 'revizyon').pop(); return o ? html`<small class="alinti">${o.metin}</small>` : durumEt(i.durum); }],
-    ['Önizlemesi açılmayanlar', I.filter(i => s.teslimler.some(t => t.icerik === i.id && (t.kirik || t.erisim === 'kapali'))), () => 'Paylaşımı kontrol et'],
+    ['Önizlemesi açılmayanlar', I.filter(i => kirik.has(i.id)), () => 'Paylaşımı kontrol et'],
     ['Müşteride bekleyenler', I.filter(i => i.durum === 'onayda'), i => html`<b>${gunFarki(i.gonderim || s.bugun, s.bugun) || 'bugün'}${gunFarki(i.gonderim || s.bugun, s.bugun) ? ' gündür' : ''}</b><small>${i.tarih ? kisaTarih(i.tarih) + ' yayını' : ''}</small>`],
     ['Yayına hazır', I.filter(i => i.durum === 'onayli' && !(i.tarih < s.bugun)), i => html`<b>${i.tarih ? yakin(i.tarih, s.bugun) : 'tarih yok'}</b>`],
     ['Gönderilmeyi bekleyen taslaklar', I.filter(i => i.durum === 'taslak'), i => ayAdi(i.ay)]].filter(x => x[1].length);

@@ -97,7 +97,9 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
     const ad = m.hesap?.replace(/^@/, '').toLowerCase(); yok(!ad || ad === b.username.toLowerCase() || govde.yine, `Anahtar @${b.username} hesabına ait; markada @${ad} yazıyor. Doğruysa “Yine de bağla”yı işaretleyin.`, 409);
     // Bitişi yanıtta gelmez; panelden üretilen anahtar 60 gün geçerlidir ve zamanı gelince kendiliğinden yenilenir.
     const kayit = { id: m.id, marka: m.id, sifreli: await sifrele(env, jeton, m.id), hesap: b.username, bitis: new Date(Date.parse(simdi) + 60 * 864e5).toISOString(), zaman: simdi, yenilendi: simdi, baglayan: kim.ad, rv: 1 + Math.floor(Math.random() * 2 ** 40) };
-    await depo.yaz('iganahtar', kayit); if (!m.hesap) await depo.yaz('marka', { ...m, hesap: b.username }); return acikBag(kayit);
+    await depo.yaz('iganahtar', kayit); 
+    // Instagram yanıtı beklenirken yazılan strateji ezilmez.
+    const g = m.hesap ? null : await depo.al('marka', m.id); if (g && !g.hesap) await depo.yazKosullu('marka', { ...g, hesap: b.username, rv: (g.rv || 0) + 1 }, g.rv); return acikBag(kayit);
   }
   if (yontem === 'POST' && p[1] === 'ayir') { const m = await markaDenetle(govde.marka); await depo.sil('iganahtar', m.id); return { tamam: true }; }
   if (yontem === 'POST' && p[1] === 'cek') {
