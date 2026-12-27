@@ -19,4 +19,4 @@ document.addEventListener('click', e => {
   if (b.dataset.demo === 'sifirla') bellek.removeItem(AD); else bellek.setItem('hub.demo.rol', b.dataset.demo);
   history.replaceState(null, '', '#'); location.reload();
 });
-baslat({ cagir, ben: { ...kim }, kokAdres: 'https://hub.ornek.com', demo: html`<span class="demo-sec"><span class="parcali"><button data-demo="musteri" aria-pressed="${rol !== 'ekip'}">Müşteri</button><button data-demo="ekip" aria-pressed="${rol === 'ekip'}">Ekip</button></span><button class="yazi" data-demo="sifirla">Demoyu sıfırla</button></span>` });
+baslat({ cagir, ben: { ...kim }, kokAdres: 'https://hub.ornek.com', demo: html`<span class="demo-sec"><span class="parcali"><button data-demo="musteri" aria-pressed="${String(rol !== 'ekip')}">Müşteri</button><button data-demo="ekip" aria-pressed="${String(rol === 'ekip')}">Ekip</button></span><button class="yazi" data-demo="sifirla">Demoyu sıfırla</button></span>` });

@@ -49,7 +49,7 @@ export function yanitBekleyen(olaylar) {
   const son = {};
   for (const o of [...olaylar].sort((a, c) => a.zaman.localeCompare(c.zaman))) {
     if (!o.icerik) continue;
-    if (o.rol === 'musteri' && o.tur === 'yorum') son[o.icerik] = o;
+    if (o.rol === 'musteri' && (o.tur === 'yorum' || (o.tur === 'onay' && o.metin))) son[o.icerik] = o;
     else if (o.rol === 'ekip' && ((o.tur === 'yorum' && !o.ic) || ['cozuldu', 'surum', 'gonderim'].includes(o.tur))) delete son[o.icerik];
   }
   return Object.values(son);
@@ -139,8 +139,15 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin, surum, ic: ekip && !!govde.ic }), icerik: sun(i) };
     }
     if (tur === 'cozuldu' && ekip) return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum, ic: true }), icerik: i };
-    yok(tur === 'onay' || tur === 'revizyon', 'Bilinmeyen işlem');
+    yok(['onay', 'revizyon', 'geriAl'].includes(tur), 'Bilinmeyen işlem');
     yok(kim.rol !== 'izle', 'Bu link yalnız görüntüleme içindir', 403);
+    // Kişi yalnız kendi son kararını, 15 dakika içinde ve içerik o günden beri değişmediyse geri alır.
+    if (tur === 'geriAl') {
+      const son = (await depo.liste('olay', { marka: i.marka })).filter(o => o.icerik === i.id && ['onay', 'revizyon'].includes(o.tur) && o.zaman === i.karar).pop();
+      yok(son && son.kim === kim.ad && son.rol === (ekip ? 'ekip' : 'musteri') && i.guncel === i.karar && Date.parse(simdi) - Date.parse(i.karar) < 9e5, 'Bu karar artık geri alınamıyor. Not yazarak bize iletebilirsiniz.', 409);
+      const yeni = await icerikYaz(i, { ...i, durum: 'onayda', karar: null, guncel: simdi, revizyonSayisi: Math.max(0, (i.revizyonSayisi || 0) - (son.tur === 'revizyon' ? 1 : 0)) });
+      return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum }), icerik: sun(yeni) };
+    }
     yok(['onayda', 'onayli', 'revizyon'].includes(i.durum), 'Bu içerik karar beklemiyor', 409);
     if (tur === 'revizyon') yok(metin, 'Neyin değişmesini istediğinizi kısaca yazın');
     // Karar, ekranda görülen sürüme aittir.

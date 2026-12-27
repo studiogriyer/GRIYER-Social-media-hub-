@@ -25,9 +25,9 @@ const bellek = (() => { try { localStorage.setItem('hub.d', '1'); return localSt
 export { bellek };
 
 let zam;
-export function bildir(metin, hata = false) {
-  const e = document.getElementById('bildirim'); e.textContent = metin; e.className = 'acik' + (hata ? ' hata' : '');
-  clearTimeout(zam); zam = setTimeout(() => { e.className = ''; }, hata ? 6000 : 3200);
+export function bildir(metin, hata = false, geri) {
+  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al'; b.onclick = () => { e.className = ''; geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
+  clearTimeout(zam); zam = setTimeout(() => { e.className = ''; }, geri ? 10000 : hata ? 6000 : 3200);
 }
 export async function kopyala(metin) {
   try { await navigator.clipboard.writeText(metin); bildir('Kopyalandı'); }
@@ -40,8 +40,10 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
   let kirli = false; d.addEventListener('input', () => { kirli = true; });
   const kapat = () => { d.close(); };
   d.addEventListener('close', () => d.remove());
-  let uyarildi = false; d.addEventListener('cancel', e => { const h = d.querySelector('.form-hata'); if (e.target === d && kirli && h && !uyarildi) { e.preventDefault(); uyarildi = true; h.textContent = 'Yazdıklarınız kaydedilmedi. Kapatmak için Esc’e yeniden basın.'; } });
-  d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') || (e.target === d && !kirli)) kapat(); });
+  // Yazı varsa ilk kapatma denemesi uyarır, ikincisi kapatır.
+  let uyarildi = false; const dur = () => { const h = d.querySelector('.form-hata'); if (!kirli || !h || uyarildi) return false; uyarildi = true; h.textContent = 'Yazdıklarınız kaydedilmedi. Yine de kapatmak için bir kez daha basın.'; return true; };
+  d.addEventListener('cancel', e => { if (e.target === d && dur()) e.preventDefault(); });
+  d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) kapat(); });
   d.showModal(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }
 

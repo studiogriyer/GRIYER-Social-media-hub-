@@ -33,7 +33,8 @@ export function sahne(liste, tip) {
   return html`<div class="sahne" tabindex="0" aria-label="Önizleme">
     <div class="serit">${liste.map(x => html`<div class="yaprak">${buyuk(x, tip)}</div>`)}</div>
     ${liste.length > 1 ? html`<button class="ok sol" data-is="kaydir" data-yon="-1" aria-label="Önceki görsel">←</button><button class="ok sag" data-is="kaydir" data-yon="1" aria-label="Sonraki görsel">→</button><span class="sayac">1 / ${liste.length}</span>` : ''}
-  </div><div class="sahne-alt" data-idler="${liste.map(x => x.id).join(' ')}">${kaynakta(t, c)}<button class="dugme" data-is="tamekran">Tam ekran</button><button class="yazi" data-is="kirik" data-id="${t.id}">Önizleme açılmıyor mu?</button></div>`;
+    <button class="tam-kapat" data-is="tamkapat" aria-label="Tam ekrandan çık">×</button>
+  </div><div class="sahne-alt" data-idler="${liste.map(x => x.id).join(' ')}">${kaynakta(t, c)}<button class="dugme" data-is="tamekran">Tam ekran</button><button class="yazi" data-is="kirik" data-id="${t.id}">Açılmıyor mu?</button></div>`;
 }
 
 /** Görsel açılmazsa: küçükte yazılı karoya, büyükte çerçeveye düş. */
@@ -47,9 +48,10 @@ export function gorselHatasi(e) {
 
 /** Instagram'da nasıl görünür: hesap, oran ve metnin kesildiği yer. */
 export function telefonda(i, liste, marka) {
-  const t = liste[0], c = t && baglantiCoz(t.url), g = t && (t.kapak || c?.gorsel || c?.kucuk), m = i.metin || '', kisa = m.length > 125;
+  const m = i.metin || '', kes = m.length > 125 ? Math.max(m.lastIndexOf(' ', 125), 80) : m.length;
+  const g = t => { const c = baglantiCoz(t.url), u = t.kapak || c?.gorsel || c?.kucuk; return html`<div class="yaprak">${u ? img(u, '', i.baslik) : html`<span>${c?.ad || 'Görsel yok'}</span>`}</div>`; };
   return html`<div class="telefon ${i.tip === 'reel' || i.tip === 'story' ? 'dikey' : ''}"><div class="tel-ust"><i>${(marka.ad || '?')[0]}</i><b>${marka.hesap || marka.ad}</b></div>
-    <div class="tel-gorsel">${g ? img(g, '', i.baslik) : html`<span>Görsel yok</span>`}${liste.length > 1 ? html`<em>1/${liste.length}</em>` : ''}</div>
-    <p><b>${marka.hesap || marka.ad}</b> ${m.slice(0, 125)}${kisa ? html`<span class="soluk">… devamı</span>` : ''}</p></div>
-    <p class="soluk orta">İlk 125 karakter akışta görünür; kalanı “devamı”na basınca açılır.</p>`;
+    <div class="tel-gorsel"><div class="serit">${liste.length ? liste.map(g) : html`<div class="yaprak">Görsel yok</div>`}</div>${liste.length > 1 ? html`<span class="sayac">1 / ${liste.length}</span><button class="ok sol" data-is="kaydir" data-yon="-1" aria-label="Önceki görsel">←</button><button class="ok sag" data-is="kaydir" data-yon="1" aria-label="Sonraki görsel">→</button>` : ''}</div>
+    <p><b>${marka.hesap || marka.ad}</b> ${m.slice(0, kes)}${kes < m.length ? html`<button class="devam" data-is="devam">… devamı</button><span hidden>${m.slice(kes)}</span>` : ''}</p></div>
+    <p class="soluk orta">Akışta metnin yaklaşık ilk 125 karakteri görünür.</p>`;
 }

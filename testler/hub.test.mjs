@@ -90,3 +90,14 @@ test('takvimde olmayan gün ve bozuk alan biçimi reddedilir', async () => {
   a.equal((await ekip('POST', 'icerik', { marka: A.id, baslik: 'x', ay: '2027-02', tarih: '2027-02-31' })).kod, 400); a.equal((await ekip('PUT', 'icerik/' + i1.id, { platform: 'Instagram' })).kod, 400);
   a.equal((await cagir('POST', 'giris', null)).kod, 401);
 });
+
+test('kişi kendi son kararını geri alır; içerik değiştiyse ya da başkasınınsa alamaz; onay notu yanıt bekler', async () => {
+  const oz = async () => (await ekip('GET', 'markalar')).v.markalar.find(m => m.id === A.id).ozet, al = async () => (await ma('GET', 'marka/' + A.id)).v.icerikler.find(x => x.id === i1.id);
+  await ekip('POST', `icerik/${i1.id}/durum`, { durum: 'onayda' }); let i = await al(); const n = i.revizyonSayisi || 0;
+  const k = (g, m) => ma('POST', `icerik/${i1.id}/olay`, { tur: g, surum: 2, metin: m, guncel: i.guncel });
+  a.equal((await k('onay', 'ama logo küçülsün')).v.icerik.durum, 'onayli'); a.equal((await oz()).notlar.length, 1);
+  const c = mus((await ekip('POST', 'baglanti', { marka: A.id, ad: 'Başkası' })).v.anahtar); a.equal((await c('POST', `icerik/${i1.id}/olay`, { tur: 'geriAl' })).kod, 409);
+  a.equal((await k('geriAl')).v.icerik.durum, 'onayda'); a.equal((await k('geriAl')).kod, 409);
+  i = await al(); await k('revizyon', 'x'); a.equal((await al()).revizyonSayisi, n + 1); a.equal((await k('geriAl')).v.icerik.revizyonSayisi, n);
+  i = await al(); await k('onay'); await ekip('PUT', 'icerik/' + i1.id, { saat: '09:15' }); a.equal((await k('geriAl')).kod, 409);
+});
