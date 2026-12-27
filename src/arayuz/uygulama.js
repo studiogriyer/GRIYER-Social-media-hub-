@@ -228,6 +228,13 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     });
   });
   document.addEventListener('change', e => { if (e.target.dataset.degis === 'marka') location.hash = '#' + e.target.value + '.' + (s.yol[0] || 'simdi').replace('karar', 'simdi'); });
+  // Takvimde sürükleyerek tarih değiştirme (ekip). Klavye ve telefonda aynı iş ay tablosundan ya da içerik formundan yapılır.
+  let tasinan = null; const hedefGun = e => tasinan && e.target.closest?.('[data-gun]'), izSil = () => document.querySelectorAll('.gun.uzerinde').forEach(x => x.classList.remove('uzerinde'));
+  const tasi = async (id, gun, geri) => { const eski = bul('icerikler', id).tarih; if (eski === gun) return; try { koy('icerikler', await cagir('PUT', 'icerik/' + id, { tarih: gun })); ciz(); bildir(`“${bul('icerikler', id).baslik}” ${tarih(gun)} gününe alındı`, false, geri ? undefined : () => tasi(id, eski, true)); } catch (x) { bildir(x.message, true); if (x.kod === 409) await yenile(); } };
+  document.addEventListener('dragstart', e => { const a = e.target.closest?.('[data-tasi][draggable=true]'); tasinan = a?.dataset.tasi || null; if (a) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', a.dataset.tasi); } });
+  document.addEventListener('dragover', e => { const g = hedefGun(e); izSil(); if (g) { e.preventDefault(); g.classList.add('uzerinde'); } });
+  document.addEventListener('drop', e => { const g = hedefGun(e), id = tasinan; izSil(); tasinan = null; if (g) { e.preventDefault(); tasi(id, g.dataset.gun); } });
+  document.addEventListener('dragend', () => { tasinan = null; izSil(); });
   document.addEventListener('error', gorselHatasi, true);
   document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } });
