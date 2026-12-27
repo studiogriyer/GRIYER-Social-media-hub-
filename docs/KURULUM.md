@@ -20,7 +20,7 @@ Komut kendi `griyer-hub` veritabanını açar; teklif sistemine (`griyer-os`) do
 **Önce yalnız bakmak isterseniz** 3. maddedeki komut yerine bunu yapıştırın. Dosyaları indirir, Cloudflare'da hiçbir şeyi değiştirmez:
 
 ```
-mkdir -p ~/griyer-hub && curl -fL https://github.com/studiogriyer/GRIYER-Social-media-hub-/archive/refs/heads/claude/social-media-hub-page-873mq8.tar.gz | tar xz --strip-components=1 -C ~/griyer-hub && cd ~/griyer-hub && npm install && npm run kur -- --prova
+mkdir -p ~/griyer-hub && curl -fL https://github.com/studiogriyer/GRIYER-Social-media-hub-/archive/refs/heads/claude/social-media-hub-page-873mq8.tar.gz | tar xz --strip-components=1 -C ~/griyer-hub && cd ~/griyer-hub && npm install --cache .npm-onbellek && npm run kur -- --prova
 ```
 Bu Mac'te Cloudflare'a daha önce girilmediyse "Cloudflare girişi yok" deyip biter; bu normaldir. Asıl kurulum da aynı listeyi gösterir ve siz Enter'a basmadan hiçbir şeyi değiştirmez.
 

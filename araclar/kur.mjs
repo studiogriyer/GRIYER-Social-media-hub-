@@ -13,7 +13,9 @@ const PROVA = process.argv.includes('--prova') || !!process.env.npm_config_prova
 const TANINMAYAN = process.argv.slice(2).filter(x => x !== '--prova');
 const YEREL = 'wrangler.yerel.toml', EN_AZ_NODE = [22, 19];
 const BEKLE = Number(process.env.KUR_BEKLE_MS || 5000), DENEME = Number(process.env.KUR_DENEME || 30);
-const ortam = { ...process.env, PATH: [process.env.PATH, yol('node_modules', '.bin')].join(delimiter), NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', WRANGLER_NO_SKILLS_UPDATE_PROMPTS: 'true' };
+// npm önbelleği klasörün içindedir: ~/.npm eskiden sudo ile kullanıldıysa oraya yazılamaz ve kurulum EACCES ile durur.
+const ONBELLEK = yol('.npm-onbellek');
+const ortam = { ...process.env, npm_config_cache: ONBELLEK, PATH: [process.env.PATH, yol('node_modules', '.bin')].join(delimiter), NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', WRANGLER_NO_SKILLS_UPDATE_PROMPTS: 'true' };
 
 class Dur extends Error { constructor(mesaj, ayrinti) { super(mesaj); this.ayrinti = ayrinti; } }
 const yaz = (m = '') => console.log(m), adim = m => yaz('\n→ ' + m), iyi = m => yaz('  ✓ ' + m), not = m => yaz('  · ' + m), dikkat = m => yaz('  ! ' + m);
@@ -190,12 +192,12 @@ async function kur() {
 
   adim('Gerekli araçlar');
   if (PROVA) {
-    if ((await wrangler(['--version'])).yok) { dikkat('Araçlar henüz kurulu değil. Gerçek kurulum bunları kendisi indirir. Provanın devamı için önce `npm install` yazın.'); return; }
+    if ((await wrangler(['--version'])).yok) { dikkat('Araçlar henüz kurulu değil. Gerçek kurulum bunları kendisi indirir. Provanın devamı için önce `npm install --cache .npm-onbellek` yazın.'); return; }
     iyi('Kurulu');
   } else {
     not('Hazırlanıyor (ilk seferde bir iki dakika)…');
     const y = await calistir('npm', ['install', '--no-audit', '--no-fund']);
-    zorunlu(y, 'Gerekli araçlar indirilemedi.'); iyi('Hazır');
+    zorunlu(y, 'Gerekli araçlar indirilemedi.'); rmSync(ONBELLEK, { recursive: true, force: true }); iyi('Hazır');
   }
 
   adim('Cloudflare girişi');

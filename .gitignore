@@ -1,4 +1,5 @@
 node_modules/
+.npm-onbellek/
 *.sqlite*
 .dev.vars
 ozel/

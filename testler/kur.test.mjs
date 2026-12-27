@@ -47,7 +47,7 @@ function ortam(t, durum = {}) {
   for (const d of ['araclar', 'sunucu', 'bin', 'yayin/fonts']) mkdirSync(join(k, d), { recursive: true });
   for (const d of ['araclar/kur.mjs', 'wrangler.toml', 'sunucu/sema.sql', 'package.json']) copyFileSync(join(REPO, d), join(k, d));
   writeFileSync(join(k, 'araclar/derle.mjs'), "import{writeFileSync}from'node:fs';writeFileSync(new URL('../derlendi',import.meta.url),'1')");
-  writeFileSync(join(k, 'bin/wrangler'), SAHTE); writeFileSync(join(k, 'bin/npm'), `#!${process.execPath}\nrequire('fs').writeFileSync('npm-calisti','1')`);
+  writeFileSync(join(k, 'bin/wrangler'), SAHTE); writeFileSync(join(k, 'bin/npm'), `#!${process.execPath}\nrequire('fs').writeFileSync('npm-calisti',process.env.npm_config_cache||'')`);
   writeFileSync(join(k, 'bin/package.json'), '{"type":"commonjs"}');
   for (const d of ['wrangler', 'npm']) chmodSync(join(k, 'bin', d), 0o755);
   const dosya = join(k, 'durum.json'), S = { giris: true, hesaplar: TEK, db: [{ name: 'griyer-os', uuid: OS_DB }], gizli: null, adres: ADRES, cagri: [], ...durum };
@@ -78,6 +78,7 @@ test('ilk kurulum: veritabanı, tablo, yayın, iki anahtar; şifre bir kez gör�
   assert.match(o.toml(), new RegExp(`^account_id = "hesap-1"$[^]*^database_id = "${DB}"$`, 'm'));
   const sql = o.oku().cagri.find(c => c.a[1] === 'execute').a; assert.ok(sql.includes('--remote')); assert.match(sql.at(-1), /^CREATE TABLE IF NOT EXISTS[^]*CREATE INDEX IF NOT EXISTS/);
   assert.ok(existsSync(join(o.k, 'derlendi')) && existsSync(join(o.k, 'npm-calisti')));
+  assert.match(readFileSync(join(o.k, 'npm-calisti'), 'utf8'), /\.npm-onbellek$/, 'kullanıcının ~/.npm klasörüne dokunulmaz');
   assert.equal(readFileSync(join(o.k, 'wrangler.toml'), 'utf8'), readFileSync(join(REPO, 'wrangler.toml'), 'utf8')); zararsiz(o);
 });
 
