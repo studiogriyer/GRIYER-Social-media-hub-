@@ -3,6 +3,7 @@ name = "griyer-hub"
 main = "yayin/_worker.js"
 compatibility_date = "2026-10-01"
 no_bundle = true
+keep_vars = true # panelden eklenen ACCESS_* değişkenleri yayında silinmesin
 
 [assets]
 directory = "yayin"

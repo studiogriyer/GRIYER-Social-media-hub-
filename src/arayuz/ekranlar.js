@@ -2,6 +2,7 @@
 import { html, ham, AYLAR, GUNLER, ayAdi, ayKay, tarih, kisaTarih, haftaGunu, yakin, gunFarki, saat, DURUM, TIP, durumEt } from './yardimci.js';
 import { kucuk, sahne, telefonda } from './onizleme.js';
 import { baglantiCoz } from '../baglanti.js';
+import { yanitBekleyen } from '../cekirdek.js';
 
 /* ---- ortak parçalar: teklif-os düzeni. Solda açılır bölümlü panel, sağda etiketli önizleme alanı ---- */
 export const kapali = new Set();
@@ -62,7 +63,7 @@ export function karar(s, id) {
   return detay(s, i, sira);
 }
 
-const OLAY = { gonderim: 'onaya gönderdi', surum: 'yeni sürüm ekledi', durum: 'durumu değiştirdi', yenidenOnay: 'yeniden onaya aldı', onay: 'onayladı', revizyon: 'revizyon istedi', yorum: '' };
+const OLAY = { gonderim: 'onaya gönderdi', surum: 'yeni sürüm ekledi', durum: 'durumu değiştirdi', yenidenOnay: 'yeniden onaya aldı', cozuldu: 'notu yanıtlandı saydı', onay: 'onayladı', revizyon: 'revizyon istedi', yorum: '' };
 export function detay(s, i, sira) {
   const v = surumler(s, i), secili = Math.min(s.surum || v.son, v.son), liste = v.al(secili), n = sira ? sira.findIndex(x => x.id === i.id) : -1;
   const kararli = s.ben.rol !== 'izle' && (i.durum === 'onayda' || i.durum === 'onayli'), hak = s.marka.revizyonHakki, eski = secili < v.son;
@@ -73,7 +74,7 @@ export function detay(s, i, sira) {
       <header class="panel-ust"><div class="panel-ad"><h1>${i.baslik}</h1>${durumEt(i.durum)}</div><p class="soluk">${TIP[i.tip]}${i.sutun ? ' · ' + i.sutun : ''}</p>
       ${M ? html`<div class="ekip-eylem"><button class="dugme" data-is="icerikDuzenle" data-id="${i.id}">Düzenle</button>
         ${i.durum === 'taslak' || i.durum === 'revizyon' ? html`<button class="dugme ana" data-is="gonder" data-id="${i.id}">Onaya gönder</button>` : ''}
-        ${i.durum === 'onayda' ? html`<button class="dugme" data-is="onayKaydet" data-id="${i.id}">Dışarıdan gelen kararı kaydet</button><button class="dugme" data-is="durum" data-id="${i.id}" data-v="taslak">Geri çek</button>` : ''}
+        ${['onayda', 'revizyon'].includes(i.durum) ? html`<button class="dugme" data-is="onayKaydet" data-id="${i.id}">Dışarıdan gelen kararı kaydet</button>` : ''}${i.durum === 'onayda' ? html`<button class="dugme" data-is="durum" data-id="${i.id}" data-v="taslak">Geri çek</button>` : ''}
         ${i.durum === 'onayli' ? html`<button class="dugme ana" data-is="yayinla" data-id="${i.id}">Yayımlandı</button>` : ''}
         ${i.durum === 'yayinda' ? html`<button class="dugme" data-is="durum" data-id="${i.id}" data-v="onayda">Yeniden onaya al</button>` : ''}</div>` : ''}</header>
       ${bolum(++no, 'Metin', html`<div class="metin">${i.metin ? html`<p>${i.metin}</p><button class="yazi" data-is="kopyalaMetin" data-k="metin">Metni kopyala</button>` : html`<p class="soluk">Metin henüz eklenmedi.</p>`}
@@ -84,8 +85,8 @@ export function detay(s, i, sira) {
         ${hak && (i.revizyonSayisi || kararli) ? html`<div><dt>Revizyon</dt><dd>${i.revizyonSayisi || 0} / ${hak} kullanıldı</dd></div>` : ''}
         ${i.yayinUrl ? html`<div><dt>Yayında</dt><dd><a href="${i.yayinUrl}" target="_blank" rel="noopener">Gönderiyi aç</a></dd></div>` : ''}</dl>`, i.tarih ? kisaTarih(i.tarih) : 'tarih yok')}
       ${s.ekip && i.icNot ? bolum(++no, 'İç not', html`<p class="oku">${i.icNot}</p>`, 'müşteri görmez') : ''}
-      ${olay.length || s.ben.rol !== 'izle' ? bolum(++no, 'Notlar ve kararlar', html`<div class="akis">${olay.map(o => html`<div class="olay ${o.tur} ${o.ic ? 'ic' : ''}"><p><b>${o.adina || o.kim}</b> ${o.tur === 'durum' ? `durumu “${DURUM[o.metin] || o.metin}” yaptı` : OLAY[o.tur]}${o.surum && (o.tur === 'onay' || o.tur === 'revizyon') ? ` · v${o.surum}` : ''}${o.adina ? html`<small> (${o.kim} kaydetti)</small>` : ''}${o.ic && o.tur === 'yorum' ? html`<small> iç not</small>` : ''}<time>${saat(o.zaman)}</time></p>${o.metin && !['durum', 'surum'].includes(o.tur) ? html`<p class="soz">${o.metin}</p>` : ''}</div>`)}
-        <form data-form="yorum" data-id="${i.id}"><label class="gizli" for="yorum">Not yazın</label><textarea id="yorum" name="metin" rows="2" placeholder="Not yazın"></textarea><div>${s.ekip ? html`<label class="kutu"><input type="checkbox" name="ic"> Müşteri görmesin</label>` : ''}<span class="bosluk"></span><button class="dugme">Gönder</button></div></form></div>`, olay.length || '') : ''}
+      ${olay.length || s.ben.rol !== 'izle' ? bolum(++no, 'Notlar ve kararlar', html`${s.ekip && yanitBekleyen(s.olaylar).some(o => o.icerik === i.id) ? html`<p class="bekler">Müşterinin notu yanıt bekliyor. <button class="yazi" data-is="cozuldu" data-id="${i.id}">Yanıtlandı say</button></p>` : ''}<div class="akis">${olay.map(o => html`<div class="olay ${o.tur} ${o.ic ? 'ic' : ''}"><p><b>${o.adina || o.kim}</b> ${o.tur === 'tarih' ? `yayın tarihini ${o.metin.split('>').map(x => tarih(x) || 'belirsiz').join(' → ')} yaptı` : o.tur === 'durum' ? `durumu “${DURUM[o.metin] || o.metin}” yaptı` : OLAY[o.tur]}${o.surum && (o.tur === 'onay' || o.tur === 'revizyon') ? ` · v${o.surum}` : ''}${o.adina ? html`<small> (${o.kim} kaydetti)</small>` : ''}${o.ic && o.tur === 'yorum' ? html`<small> iç not</small>` : ''}<time>${saat(o.zaman)}</time></p>${o.metin && !['durum', 'surum', 'tarih'].includes(o.tur) ? html`<p class="soz">${o.metin}</p>` : ''}</div>`)}
+        ${s.ben.rol !== 'izle' ? html`<form data-form="yorum" data-id="${i.id}"><label class="gizli" for="yorum">Not yazın</label><textarea id="yorum" name="metin" rows="2" placeholder="Not yazın"></textarea><div>${s.ekip ? html`<label class="kutu"><input type="checkbox" name="ic"> Müşteri görmesin</label>` : ''}<span class="bosluk"></span><button class="dugme">Gönder</button></div></form>` : ''}</div>`, olay.length || '') : ''}
       ${!s.ekip && kararli ? html`<div class="karar-bar">${eski ? html`<p>Eski sürüme bakıyorsunuz.</p><button class="dugme ana" data-is="surum" data-v="${v.son}">v${v.son} sürümüne geç</button>`
         : html`<button class="dugme" data-is="revizyon" data-id="${i.id}">Revizyon iste</button>${i.durum === 'onayda' ? html`<button class="dugme ana" data-is="onayla" data-id="${i.id}">Onayla</button>` : html`<span class="tamam">Onayladınız</span>`}`}</div>` : ''}
     </aside>
@@ -96,7 +97,7 @@ export function detay(s, i, sira) {
         <span class="bosluk"></span>${n >= 0 && sira.length > 1 ? html`<span class="soluk">${n + 1} / ${sira.length}</span><a class="dugme simge" aria-label="Önceki içerik" href="${git(s, 'karar', sira[(n - 1 + sira.length) % sira.length].id)}">←</a><a class="dugme simge" aria-label="Sonraki içerik" href="${git(s, 'karar', sira[(n + 1) % sira.length].id)}">→</a>` : ''}</div>
       ${s.gorunum === 'telefon' ? telefonda(i, liste, s.marka) : sahne(liste, i.tip)}
       ${M ? html`<div class="ekip-dosya"><button class="dugme" data-is="teslimEkle" data-id="${i.id}">+ Dosya linki</button>${v.son ? html`<button class="dugme" data-is="teslimEkle" data-id="${i.id}" data-yeni="1">+ Yeni sürüm (v${v.son + 1})</button>` : ''}
-        ${liste.map((t, k) => html`<button class="yazi" data-is="teslimDuzenle" data-id="${t.id}">${k + 1}. dosya${t.kirik ? ' · müşteride açılmadı' : t.erisim === 'kapali' ? ' · paylaşıma kapalı' : ''}</button>`)}</div>` : ''}
+        ${liste.map((t, k) => html`<button class="yazi" data-is="teslimDuzenle" data-id="${t.id}">${k + 1}. dosya${t.kirik ? ' · müşteride açılmadı' : t.erisim === 'kapali' ? ' · paylaşıma kapalı' : ''}</button>`)}${v.son ? html`<button class="yazi" data-is="denetleHepsi" data-id="${i.id}">Paylaşımı yeniden denetle</button>` : ''}</div>` : ''}
     </section></div>`;
 }
 
@@ -104,8 +105,8 @@ export function detay(s, i, sira) {
 export function icerik(s) {
   const ay = s.ay, l = sirala(s.icerikler.filter(i => i.ay === ay)), d = s.donemler.find(x => x.ay === ay) || {};
   const taslak = l.filter(i => i.durum === 'taslak'), hedef = s.marka.aylikHedef || {}, H = Object.entries(hedef).filter(([, n]) => +n);
-  const izgara = s.kip === 'izgara';
-  const arac = html`<div class="araclar">${aySec(ay)}<span class="parcali"><button data-is="kip" data-v="liste" aria-pressed="${!izgara}">Görseller</button><button data-is="kip" data-v="izgara" aria-pressed="${izgara}">Profil ızgarası</button></span></div>
+  const izgara = s.kip === 'izgara', tablo = s.ekip && s.kip === 'tablo';
+  const arac = html`<div class="araclar">${aySec(ay)}<span class="parcali"><button data-is="kip" data-v="liste" aria-pressed="${!izgara && !tablo}">Görseller</button><button data-is="kip" data-v="izgara" aria-pressed="${izgara}">Profil ızgarası</button>${s.ekip ? html`<button data-is="kip" data-v="tablo" aria-pressed="${tablo}">Tablo</button>` : ''}</span></div>
     ${s.ekip ? html`<div class="araclar"><button class="dugme" data-is="icerikEkle">+ İçerik</button><button class="dugme" data-is="toplu">Toplu ekle</button>${taslak.length ? html`<button class="dugme ana" data-is="gonderToplu">Onaya gönder (${taslak.length})</button>` : ''}</div>` : ''}`;
   let no = 0; const B = [];
   if (d.odak || s.ekip) B.push(bolum(++no, 'Ayın odağı', html`<div class="brief">${d.odak ? html`<p class="oku">${d.odak}</p>` : html`<p class="soluk">Bu ay neyi anlatıyoruz? Müşteri içeriklere bakmadan önce bunu okur.</p>`}${s.ekip ? html`<button class="dugme" data-is="odak">${d.odak || d.klasor ? 'Düzenle' : 'Yaz'}</button>` : ''}</div>`, d.odak ? '' : 'boş'));
@@ -115,10 +116,13 @@ export function icerik(s) {
   if (d.brief) B.push(bolum(++no, 'Müşterinin öncelikleri', briefKutusu(s, ay, d), d.briefKim));
   if (!l.length && !d.klasor) B.push(s.ekip ? bos(`${ayAdi(ay)} henüz boş.`, 'En hızlısı: Drive linklerini satır satır yapıştırmak. Başlık, tarih ve tür kendiliğinden ayrılır.', html`<button class="dugme ana" data-is="toplu">Toplu ekle</button>`) : bos(`${ayAdi(ay)} planı hazırlanıyor.`, 'Hazır olduğunda size haber vereceğiz.'));
   const hepsi = izgara ? sirala(s.icerikler.filter(i => i.tip !== 'story' && i.ay <= ay)).reverse() : [];
-  const sag = izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map(i => html`<a href="${git(s, 'icerik', i.id)}" class="${i.durum === 'yayinda' ? '' : 'planli'}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos('Izgarada gösterilecek içerik yok.')}</div>`
+  const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map(i => html`<a href="${git(s, 'icerik', i.id)}" class="${i.durum === 'yayinda' ? '' : 'planli'}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos('Izgarada gösterilecek içerik yok.')}</div>`
     : html`${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([{ id: 'klasor', url: d.klasor, baslik: ayAdi(ay) + ' planı' }], '')}</div>` : ''}${l.length || !d.klasor ? levhalar(s, l, 'Bu ayın görselleri burada görünecek.') : ''}`;
-  return iki(panel('İçerik', l.length ? `${l.length} içerik` : '', arac, B), sag, izgara ? 'izgarada' : '');
+  return iki(panel('İçerik', l.length ? `${l.length} içerik` : '', arac, B), sag, izgara || tablo ? 'izgarada' : '');
 }
+// Ayın bütün metin ve tarihleri tek ekranda yazılır; her hücre çıkınca kaydedilir.
+const ayTablosu = (s, l) => l.length ? html`<p class="levha-ad"><b>Ay tablosu</b><span>Hücreden çıkınca kaydedilir</span></p><div class="ay-tablo">${l.map(i => { const h = (k, tip, ad) => html`<input type="${tip}" data-hucre="${k}" value="${i[k] || ''}" aria-label="${ad}: ${i.baslik}">`;
+  return html`<div class="ay-satir" data-id="${i.id}"><a href="${git(s, 'icerik', i.id)}" aria-label="${i.baslik} içeriğini aç">${kucuk(surumler(s, i).kapak)}</a><div class="ay-kunye">${h('baslik', 'text', 'Başlık')}<div>${h('tarih', 'date', 'Yayın tarihi')}${h('saat', 'time', 'Saat')}<select data-hucre="tip" aria-label="Tür: ${i.baslik}">${Object.entries(TIP).map(([k, ad]) => html`<option value="${k}" ${k === i.tip ? ham('selected') : ''}>${ad}</option>`)}</select></div><div class="ay-durum">${durumEt(i.durum)}<small role="status"></small></div></div><textarea data-hucre="metin" rows="4" placeholder="Metin" aria-label="Metin: ${i.baslik}">${i.metin || ''}</textarea></div>`; })}</div>` : html`<p class="kuyu-bos">Bu ay boş. “Toplu ekle” ile başlayın.</p>`;
 const aySec = ay => html`<span class="ay-sec"><button class="simge" data-is="ay" data-n="-1" aria-label="Önceki ay">←</button><b>${ayAdi(ay)}</b><button class="simge" data-is="ay" data-n="1" aria-label="Sonraki ay">→</button></span>`;
 
 /* ---- 02 Takvim ---- */
@@ -129,7 +133,7 @@ export function takvim(s) {
   const etk = e => html`<button class="etk" data-is="${s.ekip ? 'etkinlikDuzenle' : 'etkinlik'}" data-id="${e.id}">${e.ad}</button>`;
   const ic = i => html`<a class="ic ${i.durum}" href="${git(s, 'icerik', i.id)}">${kucuk(surumler(s, i).kapak)}<span>${i.saat ? i.saat + ' ' : ''}${i.baslik}</span></a>`;
   const G = Array.from({ length: gun }, (_, k) => ({ n: k + 1, t: T(k + 1), ...gunluk(T(k + 1)) }));
-  return sayfa('Takvim', html`${s.ekip ? html`<button class="dugme" data-is="etkinlikEkle">+ Etkinlik</button>` : ''}${aySec(ay)}`, html`<div class="takvim"><div class="gun-ad">${GUNLER.map(g => html`<span>${g}</span>`)}</div><div class="gunler">${Array.from({ length: on }, () => html`<div class="gun dis"></div>`)}${G.map(g => html`<div class="gun ${g.t === s.bugun ? 'bugun' : ''} ${g.i.length || g.e.length ? '' : 'bosgun'}"><b>${g.n}<em>${GUNLER[haftaGunu(g.t)]}</em></b>${g.e.map(etk)}${g.i.map(ic)}</div>`)}</div>
+  return sayfa('Takvim', html`${s.ekip ? html`<button class="dugme" data-is="etkinlikEkle">+ Etkinlik</button>` : ''}${aySec(ay)}`, html`<div class="takvim"><div class="gun-ad">${GUNLER.map(g => html`<span>${g}</span>`)}</div><div class="gunler">${Array.from({ length: on }, () => html`<div class="gun dis"></div>`)}${G.map(g => html`<div class="gun ${g.t === s.bugun ? 'bugun' : ''} ${g.i.length || g.e.length ? '' : 'bosgun'}">${s.ekip ? html`<button class="gun-no" data-is="icerikEkle" data-tarih="${g.t}" aria-label="${tarih(g.t)} gününe içerik ekle">${g.n}<em>${GUNLER[haftaGunu(g.t)]}</em><i>+</i></button>` : html`<b>${g.n}<em>${GUNLER[haftaGunu(g.t)]}</em></b>`}${g.e.map(etk)}${g.i.map(ic)}</div>`)}</div>
       ${G.every(g => !g.i.length && !g.e.length) ? html`<p class="soluk bos-ay">Bu ay için planlanmış bir şey yok.</p>` : ''}</div>
       ${belirsiz.length ? bolum(1, 'Tarihi kesinleşmeyenler', html`${belirsiz.map(e => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${e.ad}</b><small>${e.yer || ''}</small></span></span><span class="deger">${e.belirsiz}${s.ekip ? html` <button class="yazi" data-is="etkinlikDuzenle" data-id="${e.id}">Düzenle</button>` : ''}</span></div>`)}`, `${belirsiz.length} etkinlik`) : ''}`);
 }
@@ -165,23 +169,34 @@ export function dosyalar(s) {
 
 /* ---- Ekip: bütün markalar ---- */
 export function pano(s) {
-  const M = s.markalar.filter(m => !m.arsiv), b = s.bugun, is = [];
+  const M = s.markalar.filter(m => !m.arsiv), A = s.markalar.filter(m => m.arsiv), b = s.bugun, is = [], yol = (m, ...p) => '#' + [m.id, ...p].join('.');
+  const topla = k => M.flatMap(m => (m.ozet[k] || []).map(x => ({ ...x, m })));
+  const not = topla('notlar').sort((a, c) => a.zaman.localeCompare(c.zaman)), rev = topla('revizyonlar'), yay = topla('yayinlar').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || ''))), brf = topla('briefler');
   for (const m of M) {
-    const o = m.ozet, g = '#' + m.id + '.';
-    if (o.revizyon) is.push({ o: 0, m, t: `${o.revizyon} revizyon bizde`, g: g + 'simdi' });
-    if (o.kirik) is.push({ o: 1, m, t: `${o.kirik} önizleme müşteride açılmıyor`, g: g + 'simdi' });
-    if (o.geciken) is.push({ o: 2, m, t: `${o.geciken} içeriğin yayın tarihi geçti`, g: g + 'simdi' });
-    if (o.onayda && o.enEski && gunFarki(o.enEski, b) >= 3) is.push({ o: 3, m, t: `${o.onayda} içerik ${gunFarki(o.enEski, b)} gündür onayda`, hatirlat: 1 });
-    if (m.raporTaslak) is.push({ o: 4, m, t: 'Rapor taslağı kontrol bekliyor', g: g + 'raporlar' });
-    if (o.taslak) is.push({ o: 5, m, t: `${o.taslak} taslak henüz gönderilmedi`, g: g + 'icerik' });
+    const o = m.ozet, bek = o.onayda && o.enEski ? gunFarki(o.enEski, b) : 0, yakinYayin = o.onayda && o.siradaki && gunFarki(b, o.siradaki) <= 2;
+    if (o.kirik) is.push({ o: 1, m, t: `${o.kirik} önizleme müşteride açılmıyor`, g: yol(m, 'simdi') });
+    if (o.geciken) is.push({ o: 2, m, t: `${o.geciken} içeriğin yayın tarihi geçti`, g: yol(m, 'simdi') });
+    if (o.onayda && (bek >= 3 || yakinYayin)) is.push({ o: yakinYayin ? 0 : 3, m, t: `${o.onayda} içerik ${bek ? bek + ' gündür' : 'bugünden beri'} onayda`, hatirlat: 1 });
+    if (m.raporTaslak) is.push({ o: 4, m, t: 'Rapor taslağı kontrol bekliyor', g: yol(m, 'raporlar') });
+    if (o.taslak) is.push({ o: 5, m, t: `${o.taslak} taslak henüz gönderilmedi`, g: yol(m, 'icerik') });
   }
   is.sort((a, c) => a.o - c.o);
+  const mesajli = x => satir({ git: yol(x.m, 'icerik', x.id), ic: html`<span class="yazi-kol"><b>${x.baslik}</b><small>${x.m.ad}${x.kim ? ' · ' + x.kim : ''}</small>${x.metin ? html`<span class="alinti">${x.metin}</span>` : ''}</span>`, deger: x.zaman ? yakin(x.zaman, b) : x.tarih ? kisaTarih(x.tarih) : '' });
+  let no = 0; const B = [];
+  if (not.length) B.push(bolum(++no, 'Yanıt bekleyen notlar', not.map(mesajli), `${not.length} not`));
+  if (rev.length) B.push(bolum(++no, 'Revizyon istenenler', rev.map(mesajli), `${rev.length} içerik`));
+  if (yay.length) B.push(bolum(++no, 'Bugün ve yarın yayımlanacaklar', yay.map(x => satir({ git: yol(x.m, 'icerik', x.id), ic: html`<span class="yazi-kol"><b>${x.baslik}</b><small>${x.m.ad}</small></span>`, deger: html`<b>${yakin(x.tarih, b)}</b><small>${x.saat || ''}</small>` })), `${yay.length} yayın`));
+  if (brf.length) B.push(bolum(++no, 'Yeni müşteri öncelikleri', brf.map(x => satir({ git: yol(x.m, 'icerik', x.ay), ic: html`<span class="yazi-kol"><b>${x.m.ad}: ${ayAdi(x.ay)}</b><small>${x.kim}</small><span class="alinti">${x.metin}</span></span>`, deger: '' })), 'son 7 gün'));
+  B.push(bolum(++no, 'Takip', is.length ? is.slice(0, 14).map(x => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${x.t}</b><small>${x.m.ad}</small></span></span><span class="deger">${x.hatirlat ? html`<button class="dugme" data-is="hatirlat" data-id="${x.m.id}">Hatırlat</button>` : html`<a class="dugme" href="${x.g}">Aç</a>`}</span></div>`) : html`<p class="soluk">Bekleyen iş yok.</p>`, is.length ? `${is.length} iş` : ''));
+  if (A.length) B.push(bolum(++no, 'Arşiv', A.map(m => satir({ ic: html`<b>${m.ad}</b>`, deger: html`<button class="dugme" data-is="arsivdenCikar" data-id="${m.id}">Geri al</button>` })), `${A.length} marka`));
   const say = (ad, n) => html`<span class="${n ? '' : 'sifir'}"><small>${ad}</small><b>${n}</b></span>`;
-  return iki(panel('Bugün', tarih(b), '', bolum(1, 'Sıradaki işler', is.length ? is.slice(0, 14).map(x => html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>${x.t}</b><small>${x.m.ad}</small></span></span><span class="deger">${x.hatirlat ? html`<button class="dugme" data-is="hatirlat" data-id="${x.m.id}">Hatırlat</button>` : html`<a class="dugme" href="${x.g}">Aç</a>`}</span></div>`) : html`<p class="soluk">Bekleyen iş yok.</p>`, is.length ? `${is.length} iş` : '')),
+  return iki(panel('Bugün', tarih(b), '', B),
     html`<div class="levha-ad"><b>Markalar</b><button class="dugme" data-is="markaEkle">+ Marka</button></div>${M.length ? html`<div class="kartlar">${M.map(m => html`<a class="kart-k" href="#${m.id}.simdi"><div class="kart-bas"><b>${m.ad}</b>${m.ozet.revizyon ? html`<span class="rozetcik">${m.ozet.revizyon} revizyon</span>` : ''}</div><div class="sayilar">${say('Taslak', m.ozet.taslak)}${say('Müşteride', m.ozet.onayda)}${say('Onaylı', m.ozet.onayli)}</div><dl class="bilgi"><div><dt>Sıradaki yayın</dt><dd>${m.ozet.siradaki ? kisaTarih(m.ozet.siradaki) : 'plan yok'}</dd></div><div><dt>Müşteri girişi</dt><dd>${m.sonGiris ? yakin(m.sonGiris, b) : 'hiç girmedi'}</dd></div></dl></a>`)}</div>` : bos('Henüz marka yok.', 'İlk markayı ekleyin; müşteri linki kendiliğinden oluşur.')}`, 'acik');
 }
 export function ekipSimdi(s) {
-  const I = s.icerikler, g = [
+  const I = s.icerikler, not = yanitBekleyen(s.olaylar), g = [
+    ['Yanıt bekleyen notlar', I.filter(i => not.some(o => o.icerik === i.id)), i => html`<small class="alinti">${not.find(o => o.icerik === i.id).metin}</small>`],
+    ['Yayın tarihi geçenler', I.filter(i => i.tarih && i.tarih < s.bugun && i.durum !== 'yayinda'), i => html`<b>${yakin(i.tarih, s.bugun)}</b>${durumEt(i.durum)}`],
     ['Revizyon istenenler', I.filter(i => i.durum === 'revizyon'), i => { const o = s.olaylar.filter(x => x.icerik === i.id && x.tur === 'revizyon').pop(); return o ? html`<small class="alinti">${o.metin}</small>` : durumEt(i.durum); }],
     ['Önizlemesi açılmayanlar', I.filter(i => s.teslimler.some(t => t.icerik === i.id && (t.kirik || t.erisim === 'kapali'))), () => 'Paylaşımı kontrol et'],
     ['Müşteride bekleyenler', I.filter(i => i.durum === 'onayda'), i => html`<b>${gunFarki(i.gonderim || s.bugun, s.bugun) || 'bugün'}${gunFarki(i.gonderim || s.bugun, s.bugun) ? ' gündür' : ''}</b><small>${i.tarih ? kisaTarih(i.tarih) + ' yayını' : ''}</small>`],

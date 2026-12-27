@@ -24,3 +24,24 @@ test('toplu yapıştırma', () => {
   a.deepEqual([x.baslik, x.tip, x.tarih.gun, x.linkler.length], ['Showroom turu', 'reel', 5, 1]); a.equal(y.linkler.length, 2); a.equal(y.baslik, 'Yeni koleksiyon'); a.deepEqual([z.baslik, z.tip, z.tarih.yil], ['Fuar', 'story', 2027]);
   a.equal(topluCoz('45.99 ölçü detayı')[0].tarih, null);
 });
+
+test('ekibin gerçek listeleri: tarih, saat, tür, başlık artığı', () => {
+  const b = x => { const [y] = topluCoz(x); return [y.baslik, y.tip, y.tarih && `${y.tarih.yil || ''}-${y.tarih.ay}-${y.tarih.gun}`, y.saat]; };
+  a.deepEqual(b('7 Ocak Perşembe reels Fırın'), ['Fırın', 'reel', '-1-7', null]);
+  a.deepEqual(b('22 Oca - Mat yüzey - post'), ['Mat yüzey', 'post', '-1-22', null]);
+  a.deepEqual(b('12.01.27 17:00 Yeni seri'), ['Yeni seri', null, '2027-1-12', '17:00']);
+  a.deepEqual(b('2027-01-16 | story | Fuar'), ['Fuar', 'story', '2027-1-16', null]);
+  a.deepEqual(b('18.1. Duyuru'), ['Duyuru', null, '-1-18', null]);
+  a.deepEqual(b('Köşe detayı (25.01)'), ['Köşe detayı', null, '-1-25', null]);
+  a.deepEqual(b('🎬 Reels: Showroom turu'), ['Showroom turu', 'reel', null, null]);
+  a.deepEqual(b('- [ ] post | Malzeme detayları'), ['Malzeme detayları', 'post', null, null]);
+  a.deepEqual(b('1) 05.01 **Otel lobisi**'), ['Otel lobisi', null, '-1-5', null]);
+  a.deepEqual(b('05.01 Hikaye anlatan evler post'), ['Hikaye anlatan evler', 'post', '-1-5', null]);
+  a.deepEqual(b('[12.12.2026 14:32] Ayşe: Derz nasıl kaybolur'), ['Derz nasıl kaybolur', null, null, null]);
+  a.deepEqual(b('Masa 2.5 metre uzunluğunda'), ['Masa 2.5 metre uzunluğunda', null, null, null]);
+  a.deepEqual(b('Pazar kahvaltısı'), ['Pazar kahvaltısı', null, null, null]);
+});
+test('alt satırdaki link öncekine bağlanır, ay başlığı içerik sayılmaz', () => {
+  const l = topluCoz('OCAK İÇERİKLERİ\n05.01 Lobi\nhttps://a.com/1.jpg\ndrive.google.com/file/d/abc/view\n[Showroom](https://a.com/2.jpg)');
+  a.deepEqual(l.map(x => [x.baslik, x.linkler.length]), [['Lobi', 2], ['Showroom', 1]]); a.equal(l[0].linkler[1], 'https://drive.google.com/file/d/abc/view');
+});

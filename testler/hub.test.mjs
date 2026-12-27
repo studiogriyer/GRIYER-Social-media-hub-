@@ -31,12 +31,14 @@ test('müşteri taslağı, iç notu, anahtarı ve başka markayı göremez', asy
 });
 test('onay sürüme bağlıdır; değişen içerik yeniden onaya döner', async () => {
   a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1 })).kod, 400);
-  let r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1, metin: 'daha açık' }); a.equal(r.v.icerik.durum, 'revizyon'); a.equal(r.v.icerik.revizyonSayisi, 1);
+  let r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1, metin: 'daha açık', guncel: (await ma('GET', 'marka/' + A.id)).v.icerikler[0].guncel }); a.equal(r.v.icerik.durum, 'revizyon'); a.equal(r.v.icerik.revizyonSayisi, 1);
   await ekip('POST', 'teslim', { marka: A.id, icerik: i1.id, url: 'https://a.com/2.jpg', yeniSurum: true });
   let p = (await ma('GET', 'marka/' + A.id)).v; a.equal(p.icerikler[0].durum, 'onayda');
   a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 1 })).kod, 409);
   r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2, guncel: p.icerikler[0].guncel }); a.equal(r.v.icerik.durum, 'onayli'); a.equal(r.v.olay.kim, 'Ayşe');
-  a.equal((await ekip('PUT', 'icerik/' + i1.id, { sorumlu: 'x' })).v.durum, 'onayli');
+  a.ok(!('icNot' in r.v.icerik) && !('sorumlu' in r.v.icerik), 'POST yanıtında iç not');
+  a.ok(!JSON.stringify((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'soru' })).v).includes('GİZLİ'));
+  const g0 = r.v.icerik.guncel, s1 = (await ekip('PUT', 'icerik/' + i1.id, { sorumlu: 'x' })).v; a.equal(s1.durum, 'onayli'); a.equal(s1.guncel, g0, 'görünmeyen alan müşteriyi eskitmez');
   a.equal((await ekip('PUT', 'icerik/' + i1.id, { metin: 'yeni metin' })).v.durum, 'onayda');
   a.equal((await ekip('POST', `icerik/${i1.id}/durum`, { durum: 'onayli' })).kod, 400);
 });
@@ -54,3 +56,37 @@ test('geçersiz girdiler', async () => {
   a.equal((await ekip('DELETE', 'marka/' + A.id, { onay: 'yanlış' })).kod, 400);
 });
 test('uygulama yolları ve güvenlik başlıkları', async () => { const r = await worker.fetch(new Request('https://hub.test/m/abc'), env, {}); a.equal(r.status, 200); a.match(await r.text(), /uygulama\.js/); a.match(r.headers.get('content-security-policy'), /frame-ancestors 'none'/); a.match(r.headers.get('x-robots-tag'), /noindex/); });
+
+test('eşzamanlı düzenleme veri kaybettirmez; bayat onay revizyonu ezmez', async () => {
+  const al = async () => (await ekip('GET', 'marka/' + A.id)).v.icerikler.find(x => x.id === i1.id);
+  const e = await al(); a.equal((await ekip('PUT', 'icerik/' + i1.id, { metin: 'birinci', rv: e.rv })).kod, 200); a.equal((await ekip('PUT', 'icerik/' + i1.id, { saat: '10:00', rv: e.rv })).kod, 409); a.equal((await al()).metin, 'birinci');
+  const g = (await al()).guncel; a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', metin: 'fiyat hatalı', surum: 2, guncel: g })).kod, 200);
+  a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2, guncel: g })).kod, 409); a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2 })).kod, 409);
+});
+test('onaylı içeriğin dosyası silinince ya da kapağı değişince onay düşer', async () => {
+  const p = (await ekip('GET', 'marka/' + A.id)).v, i = p.icerikler.find(x => x.id === i1.id); await ekip('POST', `icerik/${i.id}/olay`, { tur: 'onay', surum: 2, adina: 'Ayşe' });
+  const y = (await ekip('POST', 'teslim', { marka: A.id, icerik: i.id, linkler: ['https://a.com/3.jpg', 'https://a.com/4.jpg'] })).v.teslimler; a.deepEqual(y.map(x => [x.surum, x.sira]), [[2, 1], [2, 2]]);
+  const durum = async () => (await ekip('GET', 'marka/' + A.id)).v.icerikler.find(x => x.id === i.id).durum; a.equal(await durum(), 'onayda');
+  for (const f of [() => ekip('DELETE', 'teslim/' + y[1].id), () => ekip('PUT', 'teslim/' + y[0].id, { kapak: 'https://a.com/k.jpg' })]) { await ekip('POST', `icerik/${i.id}/olay`, { tur: 'onay', surum: 2, adina: 'Ayşe' }); a.equal(await durum(), 'onayli'); await f(); a.equal(await durum(), 'onayda'); }
+});
+test('yanıt bekleyen not panoya düşer, ekip yanıtlayınca kalkar', async () => {
+  const oz = async () => (await ekip('GET', 'markalar')).v.markalar.find(m => m.id === A.id).ozet;
+  await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Bu ürün mü?' }); a.equal((await oz()).notlar[0].metin, 'Bu ürün mü?');
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'iç', ic: true }); a.equal((await oz()).notlar.length, 1);
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Evet' }); a.equal((await oz()).notlar.length, 0); a.equal((await oz()).briefler.length, 1);
+});
+test('ekip müşteri linkini açınca giriş sayılmaz, müşteri adına karar verilemez', async () => {
+  const k = (await ekip('POST', 'baglanti', { marka: A.id, ad: 'Can' })).v, on = (y, yol, g) => cagir(y, yol, g, { cookie: cerez, 'x-hub-anahtar': k.anahtar });
+  a.equal((await on('GET', 'ben')).v.onizleme, true); await on('GET', 'marka/' + A.id); a.equal((await on('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'x' })).kod, 403);
+  const gir = async () => (await ekip('GET', 'marka/' + A.id)).v.baglantilar.find(x => x.id === k.id).sonGiris; a.equal(await gir(), undefined); await mus(k.anahtar)('GET', 'marka/' + A.id); a.ok(await gir());
+});
+test('ücretsiz D1 sınırı: 40 içerikli ay ve toplu gönderim 50 sorgunun altında', async () => {
+  let n = 0; const say = { ...env, DB: { prepare: q => { n++; return env.DB.prepare(q); }, batch: l => { n -= l.length - 1; return env.DB.batch(l); } } };
+  const c = async (yol, g) => { n = 0; const r = await worker.fetch(new Request('https://hub.test/api/' + yol, { method: 'POST', headers: { 'x-hub': '1', cookie: cerez }, body: JSON.stringify(g) }), say, {}); a.equal(r.status, 200); return r.json(); };
+  const t = await c(`marka/${A.id}/toplu`, { satirlar: Array.from({ length: 40 }, (_, k) => ({ ay: '2027-03', baslik: 'S' + k, linkler: ['https://a.com/a.jpg', 'https://a.com/b.jpg'] })) }); a.ok(n < 20, 'toplu ' + n);
+  await c(`marka/${A.id}/gonder`, { idler: t.icerikler.map(x => x.id) }); a.ok(n < 20, 'gonder ' + n);
+});
+test('takvimde olmayan gün ve bozuk alan biçimi reddedilir', async () => {
+  a.equal((await ekip('POST', 'icerik', { marka: A.id, baslik: 'x', ay: '2027-02', tarih: '2027-02-31' })).kod, 400); a.equal((await ekip('PUT', 'icerik/' + i1.id, { platform: 'Instagram' })).kod, 400);
+  a.equal((await cagir('POST', 'giris', null)).kod, 401);
+});

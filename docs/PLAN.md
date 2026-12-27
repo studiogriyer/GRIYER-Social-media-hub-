@@ -24,3 +24,8 @@
 
 ## Görsel yön (kullanıcı düzeltmesi)
 Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468 px beyaz panel, "1 · Başlık" biçiminde açılır bölümler ve sağda soluk özet; sağda etiketli önizleme alanı; küçük rozetler; siyah etkin sekme; lime yalnız "sıra sizde" ve ana eylem. Numaralı belge, dikey çizgili değer sütunu ve kalın tarih kullanılmaz.
+
+## İnceleme sonuçları
+**Ekip iş akışı ve kod/güvenlik incelemesi yapıldı; giderilenler:** yanıt bekleyen not ve yeni brief panoda; onaylı içerikte dosya/kapak değişince onay düşer; eşzamanlı düzenleme 409 (sayaç `rv`), form yalnız değişen alanı gönderir; bayat onay revizyonu ezmez; iç not POST yanıtlarından da süzülür; kapatılan link girişle geri açılamaz; toplu yazım tek işlem (D1 ücretsiz sınırı); ekip müşteri linkini açınca giriş sayılmaz; gün Türkiye saatiyle döner; toplu ekleme serbest yazımları okur; aynı link uyarısı; paylaşım denetimi her linkte; arşivden dönüş; Esc koruması; ay adreste; ay tablosu; yedekten SQL.
+
+**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); takvimde sürükleme; "Benim işlerim" süzgeci; ekibe e-posta/kanal özeti.

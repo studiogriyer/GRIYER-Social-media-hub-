@@ -63,25 +63,45 @@ export function baglantiCoz(ham) {
   }
   if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: 'gorsel', ad: 'Görsel', url, gorsel: url, kucuk: url };
   if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: 'video', ad: 'Video', url, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url, cerceve: url };
+  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url };
   return { tur: 'baglanti', ad: ev, url };
 }
 
-/** Yapıştırılan serbest metinden "başlık + link" satırları çıkarır. */
+const AY = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
+const AY_AD = '(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)';
+const GUN = '(?:pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar|pzt|sal|çar|per|cum|cmt|paz)';
+const TUR = { reel: 'reels?|video', carousel: 'carousel|kaydırmalı', story: 'story|hikâye|hikaye', post: 'post|tek görsel' };
+const SON = '(?=$|[\\s,;:|)\\]–-])', ON = '(?:^|(?<=[\\s,;:|(\\[–-]))';
+const TARIH = `(?:${GUN}[\\s,]+)?(?:(?<y1>\\d{4})-(?<a1>\\d{2})-(?<g1>\\d{2})|(?<g2>\\d{1,2})[./](?<a2>\\d{1,2})(?:[./](?<y2>\\d{4}|\\d{2}))?\\.?|(?<g3>\\d{1,2})\\s+(?<ad>${AY_AD})(?:\\s+(?<y3>\\d{4}))?)(?:[\\s,]+${GUN})?`;
+const kalip = (s, uc) => new RegExp(uc === 'bas' ? `^[(\\[]?(?:${s})[)\\]]?${SON}` : `${ON}[(\\[]?(?:${s})[)\\]]?$`, 'iu');
+const KALIP = Object.fromEntries(['bas', 'son'].map(u => [u, { tarih: kalip(TARIH, u), saat: kalip('(?:saat\\s+)?(?<sa>[01]?\\d|2[0-3]):(?<dk>[0-5]\\d)', u), tur: Object.entries(TUR).map(([k, v]) => [k, kalip(v, u)]) }]));
+const BASLIK = new RegExp(`^(?:${AY_AD}\\s*(?:\\d{4})?\\s*(?:(?:ayı\\s+)?(?:içerik|plan|takvim|paylaşım)\\p{L}*)*)\\s*:?$`, 'iu');
+const SUS_BAS = /^(?:[\s\-–—|:;,•*_#>.]+|\[[ xX]?\]|\d{1,2}[).](?=\s)|\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)/u, SUS_SON = /(?:[\s\-–—|:;,•*_]+|\p{Extended_Pictographic}\u{FE0F}?)$/u;
+
+/** Yapıştırılan serbest metni içeriklere ayırır: tarih, saat, tür ve başlık satırın başından ve sonundan soyulur; yalnız linkten oluşan satır öncekine eklenir. */
 export function topluCoz(metin) {
-  return String(metin || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => {
+  const cikti = [];
+  for (let s of String(metin || '').split(/\r?\n/)) {
+    s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, '').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1 $2')
+      .replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox)\.com|youtu\.be)\/)/gi, '$1https://$2');
     const linkler = (s.match(/https?:\/\/[^\s,;<>"]+/g) || []).filter(guvenliUrl);
-    let t = s; for (const l of linkler) t = t.replace(l, ' ');
-    let tarih = null;
-    t = t.replace(/(?:^|\s)(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?(?=\s|$)/, (_, g, a, y) => {
-      if (+g < 1 || +g > 31 || +a < 1 || +a > 12) return _;
-      tarih = { gun: +g, ay: +a, yil: y ? +y : null }; return ' ';
-    });
-    let tip = null;
-    t = t.replace(/(?:^|\s)(reels?|video|carousel|kaydırmalı|story|hikâye|hikaye|post|tek görsel)(?=\s|$|[-–|:])/i, (_, x) => {
-      x = x.toLocaleLowerCase('tr');
-      tip = /reel|video/.test(x) ? 'reel' : /carousel|kaydır/.test(x) ? 'carousel' : /story|hik/.test(x) ? 'story' : 'post'; return ' ';
-    });
-    return { baslik: t.replace(/\s+/g, ' ').replace(/^[\s\-–|:•*]+|[\s\-–|:]+$/g, '').trim(), linkler, tarih, tip };
-  }).filter(x => x.baslik || x.linkler.length);
+    let t = s; for (const l of linkler) t = t.replace(l, ' '); t = t.trim();
+    if (!t && !linkler.length) continue;
+    if (!linkler.length && BASLIK.test(t.toLocaleLowerCase('tr').replace(/[*_#]/g, '').trim())) continue;
+    let tarih = null, saat = null, tip = null;
+    for (const uc of ['son', 'bas']) for (let eski; eski !== t;) {
+      eski = t; t = t.replace(uc === 'bas' ? SUS_BAS : SUS_SON, m => uc === 'bas' && /^\d/.test(m) && KALIP.bas.tarih.test(t) ? m : '').trim();
+      const k = KALIP[uc]; let m;
+      if (!tarih && (m = t.match(k.tarih))) {
+        const q = m.groups, gun = +(q.g1 || q.g2 || q.g3), ay = q.ad ? AY.indexOf(q.ad.toLocaleLowerCase('tr').slice(0, 3)) + 1 : +(q.a1 || q.a2), y = q.y1 || q.y2 || q.y3;
+        if (gun >= 1 && ay >= 1 && ay <= 12 && gun <= new Date(Date.UTC(y ? +y : 2028, ay, 0)).getUTCDate()) { tarih = { gun, ay, yil: y ? (y.length === 2 ? 2000 + +y : +y) : null }; t = t.replace(m[0], '').trim(); continue; }
+      }
+      if (!saat && (m = t.match(k.saat))) { saat = m.groups.sa.padStart(2, '0') + ':' + m.groups.dk; t = t.replace(k.saat, '').trim(); continue; }
+      if (!tip) for (const [ad, r] of k.tur) if (r.test(t)) { tip = ad; t = t.replace(r, '').trim(); break; }
+    }
+    const baslik = t.replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+    if (!baslik && !tarih && !tip && cikti.length) { cikti.at(-1).linkler.push(...linkler); continue; }
+    cikti.push({ baslik, linkler, tarih, saat, tip });
+  }
+  return cikti;
 }

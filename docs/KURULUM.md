@@ -21,6 +21,8 @@
 Başlangıçta `/ekip` adresine ad ve ekip şifresiyle girilir. Şifre yerine e-posta ile giriş isterseniz:
 1. Zero Trust → Access → Applications → Self-hosted. Adres: hub alan adı, **yol: `ekip`**. Müşteri yolu `/m/*` ve `/api/*` Access'in dışında kalmalı; yoksa müşteriler giriş ekranı görür.
 2. `ACCESS_TAKIM` (örn. `takim-adi`) ve `ACCESS_AUD` (uygulamanın AUD etiketi) değişkenlerini ekleyin. `/ekip` açıldığında oluşan Access çerezi API isteklerinde de gelir, Worker imzasını kendisi doğrular; Access çerezi yoksa şifreye düşer. Yalnız Access isterseniz `EKIP_SIFRE`yi silin.
+3. Access uygulamasının ayarlarında **Cookie Path Attribute kapalı** olmalı; açıksa çerez `/api` isteklerine ulaşmaz.
+4. Şifreyle giriş açık kalacaksa: Security → WAF → Rate limiting, yol `/api/giris`, IP başına dakikada 10 istek.
 
 ## 4. Font
 `griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını yüklemeden önce `yayin/fonts/` içine kopyalayın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.
@@ -36,4 +38,5 @@ Hub linki kaydederken müşterinin açıp açamadığını oturumsuz dener. "Mü
 ## Yedek ve geri dönüş
 - Ekip ana sayfası → **Yedek al**: bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın).
 - Kod geri dönüşü: Cloudflare → Deployments → önceki sürüm → Rollback. Veriye dokunmaz.
+- Yedeği geri yükleme: `node araclar/yedekten-sql.mjs yedek.json > geri.sql`, sonra `npx wrangler d1 execute griyer-hub --remote --file geri.sql`. Aynı kimlikli kayıtların üstüne yazar, sonradan eklenenleri silmez.
 - D1 Time Travel son günlere dönmeyi sağlar.

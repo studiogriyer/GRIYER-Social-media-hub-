@@ -7,8 +7,8 @@ import { ornekVeri } from '../src/demo/ornek.js';
 
 export function d1(yol = ':memory:') {
   const db = new DatabaseSync(yol); db.exec(readFileSync(new URL('../sunucu/sema.sql', import.meta.url), 'utf8'));
-  const hazirla = (sql, p = []) => ({ bind: (...x) => hazirla(sql, x), async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; }, async run() { db.prepare(sql).run(...p); return { success: true }; } });
-  return { prepare: hazirla };
+  const hazirla = (sql, p = []) => ({ bind: (...x) => hazirla(sql, x), async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; }, async run() { const y = db.prepare(sql).run(...p); return { success: true, meta: { changes: Number(y.changes) } }; } });
+  return { prepare: hazirla, async batch(l) { db.exec('BEGIN'); try { const y = []; for (const s of l) y.push(await s.run()); db.exec('COMMIT'); return y; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 const TIP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 export const varliklar = { async fetch(r) {

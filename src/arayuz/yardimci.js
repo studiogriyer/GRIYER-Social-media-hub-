@@ -9,10 +9,12 @@ export const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'T
 export const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export const ayAdi = ay => { const [y, a] = ay.split('-'); return AYLAR[a - 1] + ' ' + y; };
 export const ayKay = (ay, n) => { const [y, a] = ay.split('-').map(Number), d = new Date(Date.UTC(y, a - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-export const tarih = t => t ? t.slice(0, 10).split('-').reverse().join('.') : '';
-export const kisaTarih = t => t ? +t.slice(8, 10) + ' ' + AYLAR[+t.slice(5, 7) - 1].slice(0, 3) : '';
+// Zaman damgaları Türkiye gününe çevrilir; düz tarihler olduğu gibi kalır.
+const gun = t => t.length > 10 ? new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }) : t;
+export const tarih = t => t ? gun(t).split('-').reverse().join('.') : '';
+export const kisaTarih = t => { if (!t) return ''; const g = gun(t); return +g.slice(8, 10) + ' ' + AYLAR[+g.slice(5, 7) - 1].slice(0, 3); };
 export const haftaGunu = t => (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7;
-export const gunFarki = (a, b) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 864e5);
+export const gunFarki = (a, b) => Math.round((Date.parse(gun(b)) - Date.parse(gun(a))) / 864e5);
 export const yakin = (t, bugun) => { const f = gunFarki(bugun, t); return f === 0 ? 'bugün' : f === 1 ? 'yarın' : f === -1 ? 'dün' : f > 0 ? f + ' gün sonra' : -f + ' gün önce'; };
 export const saat = z => new Date(z).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const DURUM = { taslak: 'Taslak', onayda: 'Onayda', revizyon: 'Revizyonda', onayli: 'Onaylandı', yayinda: 'Yayında' };
@@ -38,6 +40,7 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
   let kirli = false; d.addEventListener('input', () => { kirli = true; });
   const kapat = () => { d.close(); };
   d.addEventListener('close', () => d.remove());
+  let uyarildi = false; d.addEventListener('cancel', e => { const h = d.querySelector('.form-hata'); if (e.target === d && kirli && h && !uyarildi) { e.preventDefault(); uyarildi = true; h.textContent = 'Yazdıklarınız kaydedilmedi. Kapatmak için Esc’e yeniden basın.'; } });
   d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') || (e.target === d && !kirli)) kapat(); });
   d.showModal(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }
@@ -55,13 +58,13 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
     ${not ? html`<p class="soluk">${not}</p>` : ''}<div class="alanlar">${alanlar.map(alan)}</div><p class="form-hata" role="alert"></p>
     <footer>${sil ? html`<button type="button" class="dugme sil">${sil.etiket || 'Sil'}</button>` : ''}<span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">${dugme}</button></footer></form>`, {
     acildi(d, kapat) {
-      const f = d.querySelector('form'), al = () => Object.fromEntries(new FormData(f)), h = d.querySelector('.form-hata'), ana = d.querySelector('.ana');
+      const f = d.querySelector('form'), al = () => Object.fromEntries(new FormData(f)), h = d.querySelector('.form-hata'), ana = d.querySelector('.ana'), ilk = al();
       f.addEventListener('submit', async e => {
         e.preventDefault(); if (ana.disabled) return; ana.disabled = true; h.textContent = '';
-        try { await kaydet(al(), d); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
+        try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== ilk[k]))); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
       });
       const s = d.querySelector('.sil'); let emin = false;
-      s?.addEventListener('click', async () => { if (!emin) { emin = true; s.textContent = 'Emin misiniz? Geri alınamaz'; return; } try { await sil.yap(); kapat(); } catch (x) { h.textContent = x.message; } });
+      s?.addEventListener('click', async () => { if (!emin) { emin = true; s.textContent = sil.uyari || 'Emin misiniz? Geri alınamaz'; return; } try { await sil.yap(); kapat(); } catch (x) { h.textContent = x.message; } });
       if (degisti) f.addEventListener('input', e => degisti(e.target.name, al(), d));
     }
   });

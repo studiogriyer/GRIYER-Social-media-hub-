@@ -10,6 +10,12 @@ const b64y = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,
 const cerez = (r, ad) => (r.headers.get('cookie') || '').split(/;\s*/).map(x => x.split('=')).find(x => x[0] === ad)?.[1];
 
 let jwks = { zaman: 0, takim: '', keys: [] };
+async function anahtarlar(kok, kid) {
+  const yas = Date.now() - jwks.zaman, ayni = jwks.takim === kok;
+  // Tanınmayan anahtar en çok dakikada bir yeniden çektirir; bozuk yanıt eldekini silmez.
+  if (!ayni || yas > 36e5 || (yas > 6e4 && !jwks.keys.some(k => k.kid === kid))) { const y = await (await fetch(kok + '/cdn-cgi/access/certs')).json(); if (Array.isArray(y.keys)) jwks = { zaman: Date.now(), takim: kok, keys: y.keys }; }
+  return jwks.takim === kok ? jwks.keys : [];
+}
 async function accessKimligi(r, env) {
   const jeton = r.headers.get('cf-access-jwt-assertion') || cerez(r, 'CF_Authorization');
   if (!jeton || !env.ACCESS_TAKIM || !env.ACCESS_AUD) return null;
@@ -17,8 +23,7 @@ async function accessKimligi(r, env) {
     const [h, g, i] = jeton.split('.'), baslik = JSON.parse(new TextDecoder().decode(b64(h))), veri = JSON.parse(new TextDecoder().decode(b64(g)));
     const kok = `https://${env.ACCESS_TAKIM}.cloudflareaccess.com`;
     if (baslik.alg !== 'RS256' || veri.iss !== kok || ![].concat(veri.aud).includes(env.ACCESS_AUD) || !(veri.exp * 1000 > Date.now())) return null;
-    if (Date.now() - jwks.zaman > 36e5 || jwks.takim !== kok || !jwks.keys.some(k => k.kid === baslik.kid)) jwks = { zaman: Date.now(), takim: kok, keys: (await (await fetch(kok + '/cdn-cgi/access/certs')).json()).keys };
-    const k = jwks.keys.find(x => x.kid === baslik.kid); if (!k) return null;
+    const k = (await anahtarlar(kok, baslik.kid)).find(x => x.kid === baslik.kid); if (!k) return null;
     const anahtar = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', anahtar, b64(i), enc.encode(h + '.' + g))) return null;
     const ad = String(veri.email || 'Ekip').split('@')[0];
@@ -78,7 +83,7 @@ async function api(r, env, url, ctx) {
   if (r.method !== 'GET' && r.headers.get('x-hub') !== '1') return json({ hata: 'Geçersiz istek' }, 403);
   if (Number(r.headers.get('content-length') || 0) > 6e6) return json({ hata: 'Dosya çok büyük' }, 413);
   let govde = {};
-  if (r.method !== 'GET') { try { govde = JSON.parse(await r.text() || '{}'); } catch { return json({ hata: 'Geçersiz istek' }, 400); } }
+  if (r.method !== 'GET') { try { govde = JSON.parse(await r.text() || '{}'); } catch { return json({ hata: 'Geçersiz istek' }, 400); } if (!govde || typeof govde !== 'object') govde = {}; }
 
   if (yol === 'giris' && r.method === 'POST') {
     if (!sifreVar(env)) return json({ hata: 'Şifreyle giriş kapalı.' }, 403);
@@ -86,11 +91,16 @@ async function api(r, env, url, ctx) {
     const ad = String(govde.ad || '').trim().slice(0, 40) || 'Ekip';
     return json({ rol: 'ekip', ad }, 200, { 'set-cookie': `hub_ekip=${await oturumYap(env, ad)}; Path=/; HttpOnly; ${url.protocol === 'https:' ? 'Secure; ' : ''}SameSite=Lax; Max-Age=2592000` });
   }
-  if (yol === 'cikis' && r.method === 'POST') return json({ tamam: true }, 200, { 'set-cookie': 'hub_ekip=; Path=/; HttpOnly; Max-Age=0' });
+  if (yol === 'cikis' && r.method === 'POST') return json({ tamam: true, git: cerez(r, 'CF_Authorization') ? '/cdn-cgi/access/logout' : null }, 200, { 'set-cookie': 'hub_ekip=; Path=/; HttpOnly; Max-Age=0' });
 
-  // Müşteri linki varsa her zaman müşteri olarak davranılır (ekip, müşterinin gördüğünü aynen görür).
-  const kim = r.headers.has('x-hub-anahtar') ? await musteriKimligi(r, depo, env) : (await accessKimligi(r, env)) || (await oturumOku(r, env));
-  if (!kim) return json({ hata: r.headers.has('x-hub-anahtar') ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Giriş gerekli', sifreyle: sifreVar(env) }, 401);
+  const linkli = r.headers.has('x-hub-anahtar'); let kim;
+  try {
+    const ekipKim = (await accessKimligi(r, env)) || (await oturumOku(r, env));
+    // Müşteri linki varsa her zaman müşterinin gördüğü döner; ekip oturumu açıksa yalnız önizlemedir, giriş sayılmaz.
+    kim = linkli ? await musteriKimligi(r, depo, env) : ekipKim;
+    if (linkli && kim && ekipKim) kim.onizleme = true;
+  } catch (e) { console.error(e); return json({ hata: 'Veritabanı okunamadı. Kurulum belgesindeki tablo adımını kontrol edin.' }, 503); }
+  if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Giriş gerekli', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try { return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) })); }
   catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);
