@@ -36,6 +36,7 @@ export function ornekVeri(bugun) {
   koy('olay', { id: 'n5-r', marka: 'nova', icerik: 'n5', tur: 'revizyon', surum: 1, metin: 'Görsel güzel ama yeni koleksiyondan bir ürün görünsün. Metni de biraz kısaltabilir miyiz?', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:05') });
   ic('nova', 'n6', 1, 'post', 'Showroom’da sabah ışığı', 'onayli', 'Malzeme', 'Işık saat dokuzda bu duvara değiyor.', [9]);
   koy('olay', { id: 'n6-r', marka: 'nova', icerik: 'n6', tur: 'onay', surum: 1, metin: '', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:01') });
+  koy('olay', { id: 'n6-y', marka: 'nova', icerik: 'n6', tur: 'yorum', surum: 1, metin: 'Yayın saatini 16.30’a aldık.', kim: 'Eslem', rol: 'ekip', zaman: an(-1, '15:20') });
   ic('nova', 'n7', 14, 'reel', 'Mimarla birlikte: 1. bölüm', 'taslak', 'Proje', 'Bir mimarla malzeme seçimi üzerine.', [4], { icNot: 'Altyazı bekleniyor.' });
   ic('nova', 'n8', 16, 'story', 'Fuar geri sayımı', 'taslak', 'Duyuru', '', []);
   const gecmis = [['Mat yüzeyin sırrı', 'Malzeme', 'post'], ['Otel lobisi, Bodrum', 'Proje', 'carousel'], ['Fırından çıkan ilk seri', 'Süreç', 'reel'], ['Köşe detayı', 'Malzeme', 'carousel'], ['Kütüphane, Eskişehir', 'Proje', 'post'], ['Renk numuneleri', 'Malzeme', 'post'], ['Restoran, Karaköy', 'Proje', 'reel'], ['El işçiliği', 'Süreç', 'post'], ['Merdiven, taş ve ışık', 'Proje', 'carousel']];
