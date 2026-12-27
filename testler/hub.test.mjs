@@ -101,3 +101,10 @@ test('kişi kendi son kararını geri alır; içerik değiştiyse ya da başkas�
   i = await al(); await k('revizyon', 'x'); a.equal((await al()).revizyonSayisi, n + 1); a.equal((await k('geriAl')).v.icerik.revizyonSayisi, n);
   i = await al(); await k('onay'); await ekip('PUT', 'icerik/' + i1.id, { saat: '09:15' }); a.equal((await k('geriAl')).kod, 409);
 });
+
+test('görselde işaret: yalnız güncel sürümün dosyasına, geçerli konumla', async () => {
+  const pk = (await ma('GET', 'marka/' + A.id)).v, son = Math.max(...pk.teslimler.filter(t => t.icerik === i1.id).map(t => t.surum || 1)), d = pk.teslimler.find(t => t.icerik === i1.id && (t.surum || 1) === son), eski = pk.teslimler.find(t => t.icerik === i1.id && (t.surum || 1) < son);
+  const at = nokta => ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'burası', nokta });
+  a.deepEqual((await at({ t: d.id, x: 40.5, y: 12, kotu: '<b>' })).v.olay.nokta, { t: d.id, x: 40.5, y: 12 });
+  for (const n of [{ t: d.id, x: 140, y: 1 }, { t: d.id, x: '1', y: 1 }, { t: 'yok', x: 1, y: 1 }, eski && { t: eski.id, x: 1, y: 1 }].filter(Boolean)) a.equal((await at(n)).kod, 409);
+});

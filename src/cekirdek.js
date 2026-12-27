@@ -136,7 +136,12 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     if (tur === 'yorum') {
       yok(kim.rol !== 'izle', 'Bu link yalnız görüntüleme içindir', 403);
       yok(metin, 'Not boş olamaz');
-      return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin, surum, ic: ekip && !!govde.ic }), icerik: sun(i) };
+      let nokta; if (govde.nokta) {
+        const n = govde.nokta, sayi = x => typeof x === 'number' && x >= 0 && x <= 100;
+        yok(sayi(n.x) && sayi(n.y) && teslimler.some(t => t.icerik === i.id && t.id === n.t && (t.surum || 1) === surum), 'Siz bakarken görsel değişti. Yeni sürümde işaretleyin.', 409);
+        nokta = { t: n.t, x: n.x, y: n.y };
+      }
+      return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin, surum, ic: ekip && !!govde.ic, ...(nokta ? { nokta } : {}) }), icerik: sun(i) };
     }
     if (tur === 'cozuldu' && ekip) return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum, ic: true }), icerik: i };
     yok(['onay', 'revizyon', 'geriAl'].includes(tur), 'Bilinmeyen işlem');

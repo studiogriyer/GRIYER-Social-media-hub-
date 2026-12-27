@@ -3,10 +3,10 @@
 ## Fazlar
 - [x] Faz 0 · İsteğin prompt'a çevrilmesi, mevcut hub'ların analizi
 - [x] Faz 1 · Temel hub (Şimdi, İçerik, Takvim, Strateji, Dosyalar; onay akışı; önizleme; ekip panosu)
-- [ ] Faz 2 · Bağımsız inceleme agentları ve düzeltmeler
-- [ ] Faz 3 · Aylık rapor motoru
+- [x] Faz 2 · Bağımsız inceleme agentları ve düzeltmeler
+- [x] Faz 3 · Aylık rapor motoru (gerçek Instagram hesabıyla denenmedi)
 - [ ] Faz 4 · Rapor iyileştirme agentı
-- [ ] Faz 5 · Cloudflare'da pilot marka (kullanıcı onayı gerekir)
+- [ ] Faz 5 · Cloudflare'da pilot marka (`npm run kur`, kullanıcının Mac'inde)
 
 ## Kararlar
 - **Tek mantık:** kurallar `cekirdek.js` içinde; demo ve Worker aynı kodu çalıştırır.
@@ -17,7 +17,6 @@
 - **Boş bölüm müşteriye gösterilmez.**
 
 ## Sıradaki fikirler
-- Görsel üzerinde nokta işaretleyerek yorum
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)
 - E-posta bildirimi (Cloudflare Email / Resend)
 - Teklif sistemindeki kapsamın marka hedeflerine otomatik gelmesi
@@ -28,4 +27,6 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 ## İnceleme sonuçları
 **Ekip iş akışı ve kod/güvenlik incelemesi yapıldı; giderilenler:** yanıt bekleyen not ve yeni brief panoda; onaylı içerikte dosya/kapak değişince onay düşer; eşzamanlı düzenleme 409 (sayaç `rv`), form yalnız değişen alanı gönderir; bayat onay revizyonu ezmez; iç not POST yanıtlarından da süzülür; kapatılan link girişle geri açılamaz; toplu yazım tek işlem (D1 ücretsiz sınırı); ekip müşteri linkini açınca giriş sayılmaz; gün Türkiye saatiyle döner; toplu ekleme serbest yazımları okur; aynı link uyarısı; paylaşım denetimi her linkte; arşivden dönüş; Esc koruması; ay adreste; ay tablosu; yedekten SQL.
 
-**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); takvimde sürükleme; "Benim işlerim" süzgeci; ekibe e-posta/kanal özeti.
+**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); "Benim işlerim" süzgeci; ekibe e-posta/kanal özeti.
+
+**Müşteri gözüyle inceleme yapıldı; giderilenler:** çift dokunma ikinci içeriği onaylamaz; karar 15 dakika içinde geri alınır; onayla birlikte yazılan not iletilir; tam ekrandan çıkış; telefonda metin görünür; müşteriye "eksik" sayısı gösterilmez. **Eklenenler:** görselde işaret, son girişten beri, haftalık mesaj, takvimde sürükleme, Notion'dan taşıma ([TASIMA.md](TASIMA.md)).

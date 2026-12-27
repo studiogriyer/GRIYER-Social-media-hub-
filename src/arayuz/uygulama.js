@@ -47,6 +47,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       : e === 'takvim' ? E.takvim(s) : e === 'strateji' ? E.strateji(s) : e === 'dosyalar' ? E.dosyalar(s) : e === 'raporlar' ? raporEkrani(s, id) : s.ekip ? E.ekipSimdi(s) : E.simdi(s);
     const aktif = e === 'karar' ? 'simdi' : e, bas = s.ekip && s.marka ? s.marka.id + '.' : '';
     const kay = document.querySelector('.moduller')?.scrollLeft || 0, od = document.activeElement?.closest?.('main [data-is], .ust a'), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ['v', 'n', 'id', 'ay'].map(k => od.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : '').join('') : `.ust a[href="${od.getAttribute('href')}"]`), klavyede = document.activeElement !== document.body;
+    const kaydi = yeni ? 0 : document.querySelector('.detay-sol .serit')?.scrollLeft || 0;
     const yer = yeni ? [] : ['.panel', '.kuyu'].map(x => document.querySelector(x)?.scrollTop || 0);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? 'markalar' : 'simdi'}" aria-label="Ana sayfa">GRIYER</a>
       ${pano ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.map(([k, ad], n) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ''}><span>0${n}</span> ${ad}${k === 'simdi' && bek ? html`<em>${bek}</em>` : ''}</a>`)}</nav>`}
@@ -54,6 +55,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       ${demo || ''}${s.ekip && pano && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ''}</header>${ben.onizleme ? html`<p class="serit-onizleme">Müşteri gözüyle önizleme. Ekip oturumunuz açık; işlem yapılmaz, giriş sayılmaz.</p>` : ''}<main class="e-${e}">${ekran}</main>`.s;
     const n = document.querySelector('.moduller'); if (n) { n.scrollLeft = kay; if (yeni) { const a = n.querySelector('[aria-current]'); if (a) n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } }
     yer.forEach((y, k) => { const x = document.querySelector(['.panel', '.kuyu'][k]); if (x) x.scrollTop = y; });
+    if (kaydi) { const x = kok.querySelector('.detay-sol .serit'); if (x) { x.scrollTo({ left: kaydi, behavior: 'instant' }); requestAnimationFrame(() => sayacGuncelle(x)); } }
     if (yeni) scrollTo(0, 0);
     // Yeniden çizimde klavye odağı kaybolmaz: aynı düğme varsa ona, yoksa başlığa gider.
     if (klavyede && !document.querySelector('dialog[open]')) { const x = (odak && kok.querySelector(odak)) || (yeni && kok.querySelector('main h1')); if (x) { if (x.tagName === 'H1') x.tabIndex = -1; x.focus({ preventScroll: true }); } }
@@ -139,12 +141,17 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const eksik = i => [!E.surumler(s, i).son && 'görsel yok', !i.metin && i.tip !== 'story' && 'metin yok', !i.tarih && 'tarih yok', E.surumler(s, i).hepsi.some(t => t.erisim === 'kapali') && 'paylaşıma kapalı'].filter(Boolean);
   const engel = e => e.some(x => x === 'görsel yok' || x === 'paylaşıma kapalı');
 
+  // Son karardan sonra görsele bırakılan işaretler revizyon isteğine hazır yazılır.
+  const isaretNotu = (i, v) => { const n = s.olaylar.filter(o => o.icerik === i.id && o.nokta && o.surum === v && o.rol === 'musteri' && o.zaman > (i.karar || '')); return n.length ? (n.length > 1 ? 'Görselde işaretlediğim yerler:\n' : 'Görselde işaretlediğim yer: ') + n.map(o => (n.length > 1 ? '• ' : '') + o.metin).join('\n') : ''; };
   const IS = {
     tekrar: () => yonlendir(), cikis: () => cikis(),
     async yedek() { const y = await cagir('GET', 'yedek'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(y, null, 1)], { type: 'application/json' })); a.download = `griyer-hub-yedek-${y.zaman.slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     ay(b) { git(s.yol[0], ayKay(s.ay, +b.dataset.n)); }, kip(b) { s.kip = b.dataset.v; ciz(); }, surum(b) { s.surum = +b.dataset.v; ciz(); }, gorunum(b) { s.gorunum = b.dataset.v; ciz(); },
     kaydir(b) { const x = b.parentElement.querySelector('.serit'); x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     tamekran(b) { const x = b.closest('.detay-sol, .dosya-pencere, .klasor')?.querySelector('.sahne'); if (!x) return; if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir('Tam ekran bu tarayıcıda açılamadı', true)); else x.classList.toggle('sahte-tam'); },
+    isaretle(b) { const x = b.closest('.detay-sol').querySelector('.sahne'), a = x.classList.toggle('isaret-kip'); b.setAttribute('aria-pressed', a); b.textContent = a ? 'Vazgeç' : 'Görselde işaretle'; if (a) bildir('Görselde değişmesini istediğiniz yere dokunun'); },
+    nokta(b) { const x = document.querySelector(`[data-olay="${b.dataset.o}"]`); x?.closest('details')?.setAttribute('open', ''); x?.scrollIntoView({ block: 'center' }); x?.classList.add('parla'); setTimeout(() => x?.classList.remove('parla'), 1600); },
+    noktaGit(b) { const v = +b.dataset.v; s.gorunum = 'dosya'; if (v !== (s.surum || E.surumler(s, bul('icerikler', bul('olaylar', b.dataset.o).icerik)).son)) s.surum = v; ciz(); const n = kok.querySelector(`.nokta[data-o="${b.dataset.o}"]`); if (!n) return bildir('İşaretin olduğu görsel artık yok'); const r = n.closest('.serit'); r.scrollTo({ left: n.closest('.yaprak').offsetLeft - r.offsetLeft, behavior: 'instant' }); r.scrollIntoView({ block: 'nearest' }); n.classList.add('parla'); },
     tamkapat() { document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); },
     devam(b) { b.nextElementSibling.hidden = false; b.remove(); }, gecmis() { s.gecmis = true; ciz(); },
     kirik(b) {
@@ -155,7 +162,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     revizyon(b) {
       if (Date.now() < kilit) return;
       const i = bul('icerikler', b.dataset.id), hak = s.marka.revizyonHakki, n = i.revizyonSayisi || 0, gorulen = { surum: E.surumler(s, i).son, guncel: i.guncel };
-      form({ baslik: 'Revizyon iste', dugme: 'Gönder', not: hak && n >= hak ? `Bu içerik için kapsamdaki ${hak} revizyon kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null, alanlar: [{ ad: 'metin', etiket: 'Ne değişsin?', tip: 'metin', satir: 5, zorunlu: 1, deger: bellek.getItem('hub.rev.' + i.id) || document.getElementById('yorum')?.value, ornek: 'Örneğin: 2. görselde ürün daha yakından görünsün.' }],
+      form({ baslik: 'Revizyon iste', dugme: 'Gönder', not: hak && n >= hak ? `Bu içerik için kapsamdaki ${hak} revizyon kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null, alanlar: [{ ad: 'metin', etiket: 'Ne değişsin?', tip: 'metin', satir: 5, zorunlu: 1, deger: bellek.getItem('hub.rev.' + i.id) || document.getElementById('yorum')?.value || isaretNotu(i, gorulen.surum), ornek: 'Örneğin: 2. görselde ürün daha yakından görünsün.' }],
         // Not, pencere açılırken görülen sürüme aittir; arada yenisi geldiyse yazı saklanır ve önce yenisi gösterilir.
         async kaydet(v) { try { await kararVer(i.id, 'revizyon', v.metin, gorulen); } catch (e) { bellek.setItem('hub.rev.' + i.id, v.metin); if (e.kod !== 409) throw e; return bildir('Siz yazarken içerik güncellendi. Notunuz saklandı; yeni hâline bakıp tekrar gönderin.', true); } bellek.removeItem('hub.rev.' + i.id); bellek.removeItem('hub.not.' + i.id); bildir('Notunuz iletildi', false, () => geriAl(i.id)); sonraki(i.id); } });
     },
@@ -211,6 +218,12 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     }
   };
   const ortam = { s, cagir, ciz, yenile, git, koy, bul, form, pencere, bildir };
+  document.addEventListener('click', e => {
+    const g = e.target.closest?.('.isaret-kip .resim'); if (!g || e.target.closest('.nokta')) return;
+    const k = g.getBoundingClientRect(), yuz = (a, b) => Math.round(Math.min(100, Math.max(0, 100 * a / b)) * 10) / 10, id = document.querySelector('[data-form=yorum]').dataset.id;
+    const nokta = { t: g.dataset.t, x: yuz(e.clientX - k.left, k.width), y: yuz(e.clientY - k.top, k.height) }, surum = E.surumler(s, bul('icerikler', id)).son;
+    form({ baslik: 'Bu noktaya not', dugme: 'Notu bırak', not: s.ekip ? 'Müşteri bu notu görür.' : null, alanlar: [{ ad: 'metin', etiket: 'Burada ne değişsin?', tip: 'metin', satir: 3, zorunlu: 1 }], async kaydet(v) { const y = await cagir('POST', `icerik/${id}/olay`, { tur: 'yorum', metin: v.metin, nokta, surum }); koy('olaylar', y.olay); ciz(); bildir(s.ekip ? 'Not eklendi' : 'Not iletildi. Değişiklik için “Revizyon iste”ye basmayı unutmayın.'); } });
+  });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-is]'); if (!b) return; const f = IS[b.dataset.is] || raporEylem[b.dataset.is]; if (!f) return;
     if (b.dataset.mesgul) return; b.dataset.mesgul = 1;
