@@ -1,5 +1,6 @@
 // Aynı senaryo gerçek Worker (D1 yerine sqlite) üzerinden koşar: kimlik, gizlilik, onay kuralları.
 import test from 'node:test'; import a from 'node:assert/strict';
+import { istek } from '../src/cekirdek.js'; import { bellekDepo } from '../src/depo.js';
 import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
 const env = { DB: d1(), ASSETS: varliklar, EKIP_SIFRE: 'cok-gizli-ekip-sifresi' };
 let cerez = '';
@@ -127,4 +128,15 @@ test('yedekten SQL: 100 KB sınırını aşan kayıt parçalanır ve aynen geri 
   a.ok(y.split('\n').every(s => Buffer.byteLength(s) < 1e5));
   const db = new DatabaseSync(':memory:'); db.exec(readFileSync('sunucu/sema.sql', 'utf8')); db.exec(y); db.exec(y);
   a.deepEqual(JSON.parse(db.prepare("SELECT veri FROM kayit WHERE id='r1'").get().veri), v);
+});
+
+test('ekip panosu: sıradaki yayınların kapağı, revizyon notu iki kez sayılmaz, eksik rapor söylenir', async () => {
+  const depo = bellekDepo(), ekip = { rol: 'ekip', ad: 'E' }, saat = z => ({ simdi: () => new Date(z) }), c = (y, yol, g, z = '2027-01-03T09:00:00Z', kim = ekip) => istek(depo, kim, y, yol, g, saat(z));
+  const m = await c('POST', 'marka', { ad: 'A' }), { icerikler: [i, k] } = await c('POST', `marka/${m.id}/toplu`, { satirlar: [{ baslik: 'Bir', tarih: '2027-01-05', linkler: ['https://a.b/1.png', 'https://a.b/2.png'] }, { baslik: 'İki', tarih: '2027-01-04' }] });
+  await c('POST', 'teslim', { marka: m.id, icerik: i.id, url: 'https://a.b/3.png', yeniSurum: true }); await c('POST', `marka/${m.id}/gonder`, { idler: [i.id, k.id] });
+  const mus = { rol: 'onay', ad: 'M', marka: m.id }; await c('POST', `icerik/${i.id}/olay`, { tur: 'yorum', metin: 'büyüsün' }, undefined, mus); await c('POST', `icerik/${k.id}/olay`, { tur: 'yorum', metin: 'soru' }, undefined, mus);
+  const g = (await c('GET', 'marka/' + m.id, {}, undefined, mus)).icerikler.find(x => x.id === i.id); await c('POST', `icerik/${i.id}/olay`, { tur: 'revizyon', metin: 'büyüsün', surum: 2, guncel: g.guncel }, undefined, mus);
+  const [p] = (await c('GET', 'markalar')).markalar; a.deepEqual(p.ozet.siradakiler.map(x => [x.baslik, x.kapak?.url]), [['İki', undefined], ['Bir', 'https://a.b/3.png']]); a.deepEqual(p.ozet.notlar.map(x => x.id), [k.id]); a.equal(p.raporEksik, null);
+  await c('POST', `icerik/${k.id}/durum`, { durum: 'yayinda' }); a.equal((await c('GET', 'markalar', {}, '2027-02-01T09:00:00Z')).markalar[0].raporEksik, '2027-01');
+  a.equal((await c('GET', 'marka/' + m.id, {}, undefined, mus)).ozet, undefined);
 });

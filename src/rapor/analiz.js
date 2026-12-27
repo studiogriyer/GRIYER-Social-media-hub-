@@ -171,7 +171,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
 
   /* ---- içerik sütunları: hub içerikleriyle eşleşenler ---- */
   const istenen = ayar.sutunlar?.length ? new Set(ayar.sutunlar) : null, P = M.filter(i => i.hub?.sutun && (!istenen || istenen.has(i.hub.sutun)));
-  if (M.length && hub.length && E.size < M.length) uyarilar.push(`${M.length} gönderiden ${M.filter(i => i.hub).length} tanesi hub içeriğiyle eşleşti. Eşleşmeyenler sütun sayfasına girmez; içeriğe gönderi linkini ekleyince eşleşir.`);
+  if (M.length && hub.length && E.size < M.length) uyarilar.push(`${M.length} gönderiden ${M.length - E.size} tanesinin takvimdeki karşılığı bulunamadı: ${M.filter(i => !i.hub).slice(0, 3).map(i => `“${baslik(i)}”`).join(', ')}${M.length - E.size > 3 ? ' ve diğerleri' : ''}. İçerik sütunları slaydına girmezler; eklemek için içeriğe gönderi linkini yazın.`);
   if (P.length >= 3) {
     const h = Object.fromEntries((marka.sutunlar || []).map(x => [x.ad, x.hedef])), R = [...grupla(P, i => i.hub.sutun)].map(([ad, l]) => satirYap(ad, l, { pay: l.length / P.length, hedef: h[ad] ? h[ad] / 100 : null }));
     if (P.length >= 6) for (const x of marka.sutunlar || []) if (x.hedef && !R.some(r => r.ad === x.ad) && (!istenen || istenen.has(x.ad))) R.push({ ad: x.ad, n: 0, medyan: null, kp: null, az: true, pay: 0, hedef: x.hedef / 100 });

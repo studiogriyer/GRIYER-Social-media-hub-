@@ -30,3 +30,5 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 **Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); "Benim işlerim" süzgeci; ekibe e-posta/kanal özeti.
 
 **Müşteri gözüyle inceleme yapıldı; giderilenler:** çift dokunma ikinci içeriği onaylamaz; karar 15 dakika içinde geri alınır; onayla birlikte yazılan not iletilir; tam ekrandan çıkış; telefonda metin görünür; müşteriye "eksik" sayısı gösterilmez. **Eklenenler:** görselde işaret, son girişten beri, haftalık mesaj, takvimde sürükleme, Notion'dan taşıma ([TASIMA.md](TASIMA.md)).
+
+**Bir ay baştan sona yaşandı (boş sistem → rapor); giderilenler:** formda yazılan cihazda taslak kalır; geri tuşu önce pencereyi kapatır; kaydedilemeyen tablo hücresi durur; ayın 20'sinden sonra boş marka gelecek ayla açılır; revizyonda ana eylem yeni sürüm; ekip "Müşteride", müşteri "Sizi bekliyor" görür; ekip rozeti ekibin işini sayar; panoda bütün markaların sıradaki yayınları; yayımlananlar toplu işaretlenir; müşteride boş sekme gizli.

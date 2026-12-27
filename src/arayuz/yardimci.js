@@ -37,36 +37,53 @@ export async function kopyala(metin) {
 /** Pencere: içeriği verir, kapanınca çözülür. Kaydedilmemiş metin yanlışlıkla kapanmaz. */
 export function pencere(icerik, { sinif = '', acildi } = {}) {
   const d = document.createElement('dialog'); d.className = sinif; d.innerHTML = cevir(icerik); document.body.append(d);
-  let kirli = false; d.addEventListener('input', () => { kirli = true; });
-  const kapat = () => { d.close(); };
+  let kirli = false; d.addEventListener('input', e => { if (e.target.type !== 'checkbox') kirli = true; });
+  const kapat = () => { d.close(); }, birak = () => { d.dispatchEvent(new Event('birakildi')); kapat(); };
   d.addEventListener('close', () => d.remove());
   // Yazı varsa ilk kapatma denemesi uyarır, ikincisi kapatır.
   let uyarildi = false; const dur = () => { const h = d.querySelector('.form-hata'); if (!kirli || !h || uyarildi) return false; uyarildi = true; h.textContent = 'Yazdıklarınız kaydedilmedi. Yine de kapatmak için bir kez daha basın.'; return true; };
-  d.addEventListener('cancel', e => { if (e.target === d && dur()) e.preventDefault(); });
-  d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) kapat(); });
+  d.addEventListener('cancel', e => { if (e.target !== d) return; if (dur()) e.preventDefault(); else d.dispatchEvent(new Event('birakildi')); });
+  // Tarayıcının geri tuşu önce pencereyi kapatır, sayfadan çıkarmaz.
+  d.addEventListener('gerigel', e => { e.preventDefault(); if (!dur()) kapat(); });
+  d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) birak(); });
   d.showModal(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }
 
-/** alanlar: [{ad, etiket, tip, deger, secenek, ipucu, zorunlu, satir}] */
-export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degisti }) {
+/** Tekrarlanan satırlar: her satır birkaç kutu; son satıra yazınca yenisi açılır. */
+const satirKutulari = (a, n, o = {}) => html`<div class="satir-kutu">${a.sutunlar.map(c => html`<input name="${a.ad}.${n}.${c.k}" value="${o[c.k] ?? ''}" placeholder="${c.ornek}" aria-label="${a.etiket}, ${n + 1}. satır: ${c.ornek}" style="flex-grow:${c.pay || 1}" ${c.sayi ? ham('inputmode="numeric"') : ''}>`)}</div>`;
+export const satirTopla = (v, ad) => { const l = []; for (const [k, x] of Object.entries(v)) { const [a, n, s] = k.split('.'); if (a === ad && s) (l[n] ||= {})[s] = x.trim(); } return l.filter(o => o && Object.values(o).some(Boolean)); };
+
+/** alanlar: [{ad, etiket, tip, deger, secenek, ipucu, zorunlu, satir}]; sakla: yarım kalan yazının bu cihazda tutulduğu ad */
+export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degisti, sakla }) {
   const alan = a => {
     const o = { id: 'f-' + a.ad, name: a.ad }, zor = a.zorunlu ? ham('required') : '';
-    const g = a.tip === 'secim' ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? '') ? ham('selected') : ''}>${t}</option>`)}</select>`
+    const g = a.tip === 'satirlar' ? html`<div class="satir-kutular" data-satirlar="${a.ad}">${[...(a.deger || []), {}].map((x, n) => satirKutulari(a, n, x))}</div>` : a.tip === 'secim' ? html`<select id="${o.id}" name="${a.ad}">${a.secenek.map(([v, t]) => html`<option value="${v}" ${v === (a.deger ?? '') ? ham('selected') : ''}>${t}</option>`)}</select>`
       : a.tip === 'metin' ? html`<textarea id="${o.id}" name="${a.ad}" rows="${a.satir || 4}" placeholder="${a.ornek || ''}" ${zor}>${a.deger ?? ''}</textarea>`
       : html`<input id="${o.id}" name="${a.ad}" type="${a.tip || 'text'}" value="${a.deger ?? ''}" placeholder="${a.ornek || ''}" ${zor} ${a.tip === 'number' ? ham('min="0" step="any"') : ''} ${a.tip === 'url' ? ham('inputmode="url" autocapitalize="off"') : ''}>`;
-    return html`<div class="alan ${a.yarim ? 'yarim' : ''}"><label for="${o.id}">${a.etiket}</label>${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ''}<div data-ek="${a.ad}"></div></div>`;
+    return html`<div class="alan ${a.yarim ? 'yarim' : ''}">${a.tip === 'satirlar' ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ''}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>
     ${not ? html`<p class="soluk">${not}</p>` : ''}<div class="alanlar">${alanlar.map(alan)}</div><p class="form-hata" role="alert"></p>
     <footer>${sil ? html`<button type="button" class="dugme sil">${sil.etiket || 'Sil'}</button>` : ''}<span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">${dugme}</button></footer></form>`, {
     acildi(d, kapat) {
-      const f = d.querySelector('form'), al = () => Object.fromEntries(new FormData(f)), h = d.querySelector('.form-hata'), ana = d.querySelector('.ana'), ilk = al();
+      const f = d.querySelector('form'), al = () => Object.fromEntries(new FormData(f)), h = d.querySelector('.form-hata'), ana = d.querySelector('.ana'), ilk = al(), yer = 'hub.form.' + sakla;
+      const ekle = k => { const a = alanlar.find(x => x.ad === k), y = d.querySelector(`[data-satirlar="${k}"]`); y.insertAdjacentHTML('beforeend', satirKutulari(a, y.children.length).s); };
+      f.addEventListener('input', e => { const y = e.target.closest('.satir-kutu'); if (y && !y.nextElementSibling) ekle(y.parentElement.dataset.satirlar); });
+      if (sakla) {
+        const fark = () => Object.fromEntries(Object.entries(al()).filter(([k, x]) => x !== (ilk[k] ?? '')));
+        let o; try { o = JSON.parse(bellek.getItem(yer)); } catch { /* bozuk kayıt */ }
+        if (o && Object.keys(o).length) {
+          for (const [k, x] of Object.entries(o)) { const [a, n] = k.split('.'); while (n && n < 50 && !f.elements[k] && f.querySelector(`[data-satirlar="${a}"]`)) ekle(a); if (f.elements[k]) f.elements[k].value = x; }
+          f.querySelector('.alanlar').insertAdjacentHTML('beforebegin', '<p class="soluk">Yarım kalan yazınız geri geldi.</p>'); f.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        f.addEventListener('input', () => bellek.setItem(yer, JSON.stringify(fark()))); d.addEventListener('birakildi', () => bellek.removeItem(yer));
+      }
       f.addEventListener('submit', async e => {
         e.preventDefault(); if (ana.disabled) return; ana.disabled = true; h.textContent = '';
-        try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== ilk[k]))); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
+        try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== ilk[k]))); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }
       });
       const s = d.querySelector('.sil'); let emin = false;
-      s?.addEventListener('click', async () => { if (!emin) { emin = true; s.textContent = sil.uyari || 'Emin misiniz? Geri alınamaz'; return; } try { await sil.yap(); kapat(); } catch (x) { h.textContent = x.message; } });
+      s?.addEventListener('click', async () => { if (!emin) { emin = true; s.textContent = sil.uyari || 'Emin misiniz? Geri alınamaz'; return; } try { await sil.yap(); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; } });
       if (degisti) f.addEventListener('input', e => degisti(e.target.name, al(), d));
     }
   });

@@ -8,7 +8,7 @@ async function cagir(yontem, yol, govde) {
   try { y = await fetch('/api/' + yol, { method: yontem, headers: h, body: yontem === 'GET' ? undefined : JSON.stringify(govde || {}) }); }
   catch { throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edin.'); }
   const v = await y.json().catch(() => ({ hata: 'Sunucu yanıt vermedi.' }));
-  if (!y.ok) { const e = new Error(v.hata || 'Bir sorun oldu.'); e.kod = y.status; e.sifreyle = v.sifreyle; e.access = v.access; throw e; }
+  if (!y.ok) { const e = new Error(y.status === 401 && !anahtar && !['ben', 'giris'].includes(yol) ? 'Oturumunuz doldu. Yeni sekmede /ekip adresinden giriş yapın, sonra burada yeniden deneyin; yazdıklarınız duruyor.' : v.hata || 'Bir sorun oldu.'); e.kod = y.status; e.sifreyle = v.sifreyle; e.access = v.access; throw e; }
   return v;
 }
 const uyg = document.getElementById('uyg');

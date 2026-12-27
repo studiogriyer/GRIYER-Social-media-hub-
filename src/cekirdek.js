@@ -61,15 +61,20 @@ export function markaOzeti(b, bugun) {
   const onayda = b.icerikler.filter(i => i.durum === 'onayda');
   const enEski = onayda.map(i => i.gonderim).filter(Boolean).sort()[0] || null;
   const ad = Object.fromEntries(b.icerikler.map(i => [i.id, i.baslik])), kisa = i => ({ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat }), yarin = new Date(Date.parse(bugun) + 864e5).toISOString().slice(0, 10);
+  const acik = b.icerikler.filter(i => i.tarih && i.tarih >= bugun && i.durum !== 'yayinda').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || ''))), revde = new Set(b.icerikler.filter(i => i.durum === 'revizyon').map(i => i.id));
+  // Panodaki küçük görsel: son sürümün ilk dosyası.
+  const kapak = i => { const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter(x => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || null } : null; };
   return {
-    notlar: yanitBekleyen(b.olaylar || []).filter(o => ad[o.icerik]).map(o => ({ id: o.icerik, baslik: ad[o.icerik], metin: o.metin.slice(0, 240), kim: o.kim, zaman: o.zaman })),
+    // Revizyondaki içeriğin notu zaten revizyon satırında görünür; iki kez sayılmaz.
+    notlar: yanitBekleyen(b.olaylar || []).filter(o => ad[o.icerik] && !revde.has(o.icerik)).map(o => ({ id: o.icerik, baslik: ad[o.icerik], metin: o.metin.slice(0, 240), kim: o.kim, zaman: o.zaman })),
     revizyonlar: b.icerikler.filter(i => i.durum === 'revizyon').map(i => ({ ...kisa(i), metin: ((b.olaylar || []).filter(o => o.icerik === i.id && o.tur === 'revizyon').sort((a, c) => a.zaman.localeCompare(c.zaman)).pop()?.metin || '').slice(0, 240) })),
     yayinlar: b.icerikler.filter(i => i.durum === 'onayli' && (i.tarih === bugun || i.tarih === yarin)).map(kisa),
     briefler: (b.donemler || []).filter(x => x.brief && x.briefRol === 'musteri' && Date.parse(bugun) - Date.parse(x.briefZaman) < 7 * 864e5).map(x => ({ ay: x.ay, kim: x.briefKim, metin: x.brief.slice(0, 240) })),
     taslak: say('taslak'), onayda: onayda.length, revizyon: say('revizyon'), onayli: say('onayli'), yayinda: say('yayinda'),
     geciken: b.icerikler.filter(i => i.tarih && i.tarih < bugun && i.durum !== 'yayinda').length,
     enEski,
-    siradaki: b.icerikler.filter(i => i.tarih && i.tarih >= bugun && i.durum !== 'yayinda').sort((a, c) => a.tarih.localeCompare(c.tarih))[0]?.tarih || null,
+    siradaki: acik[0]?.tarih || null,
+    siradakiler: acik.slice(0, 6).map(i => ({ ...kisa(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
     kirik: b.teslimler.filter(t => t.kirik || t.erisim === 'kapali').length
   };
 }
@@ -189,12 +194,14 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   yok(ekip, 'Bulunamadı', 404);
 
   if (yontem === 'GET' && p[0] === 'markalar') {
+    const gecenAy = new Date(Date.UTC(+bugun.slice(0, 4), +bugun.slice(5, 7) - 2, 1)).toISOString().slice(0, 7);
     const [markalar, ...t] = await Promise.all([depo.liste('marka'), ...TOPLULUK.map(x => depo.liste(x))]);
     const [ic, te, ol, , ra, ba, don] = t, b = (l, m) => l.filter(x => x.marka === m.id);
     return { bugun, markalar: markalar.map(m => ({
       ...m, ozet: markaOzeti({ icerikler: b(ic, m), teslimler: b(te, m), olaylar: b(ol, m), donemler: b(don, m) }, bugun),
       sonGiris: ba.filter(x => x.marka === m.id).map(x => x.sonGiris).filter(Boolean).sort().pop() || null,
-      raporTaslak: ra.filter(x => x.marka === m.id && x.durum !== 'yayinda').length
+      raporTaslak: ra.filter(x => x.marka === m.id && x.durum !== 'yayinda').length,
+      raporEksik: ic.some(x => x.marka === m.id && x.ay === gecenAy && x.durum === 'yayinda') && !ra.some(x => x.marka === m.id && x.ay === gecenAy) ? gecenAy : null
     })) };
   }
   if (yontem === 'GET' && p[0] === 'yedek') return { surum: 1, zaman: simdi, kayitlar: Object.fromEntries(await Promise.all(['marka', ...TOPLULUK, 'raporveri'].map(async t => [t, await depo.liste(t)]))) };
