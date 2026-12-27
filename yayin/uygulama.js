@@ -1,5 +1,6 @@
 // src/baglanti.js
 var SAYI = /^\d+$/;
+var ANAHTAR = /^[\w-]+$/;
 function guvenliUrl(ham2) {
   try {
     const u = new URL(String(ham2 || "").trim());
@@ -8,81 +9,111 @@ function guvenliUrl(ham2) {
     return null;
   }
 }
+var adindan = (s) => {
+  try {
+    return decodeURIComponent(s || "").replace(/\.\w{2,4}$/, "").replace(/[-_+]+/g, " ").trim();
+  } catch {
+    return "";
+  }
+};
+var KART = [
+  [["frame.io", "f.io"], "Frame.io", "Video, Frame.io’da izleniyor ve notlar orada kalıyor.", "Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar."],
+  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
+  [["onedrive.live.com", "1drv.ms", "sharepoint.com"], "OneDrive", "Dosya kurum hesabıyla OneDrive’da açılıyor.", "Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür."],
+  [["canva.com", "canva.link"], "Canva", "Tasarım Canva’da açılıyor.", "Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun."]
+];
 function baglantiCoz(ham2) {
   const u = guvenliUrl(ham2);
   if (!u) return null;
-  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href;
+  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href, p = yol.split("/").filter(Boolean);
+  const ait = (d) => ev === d || ev.endsWith("." + d), al = (k, r = ANAHTAR) => {
+    const v = u.searchParams.get(k) || "";
+    return r.test(v) ? v : "";
+  };
   let m;
-  if (ev === "drive.google.com") {
-    if (m = yol.match(/\/folders\/([\w-]+)/))
-      return { tur: "drive-klasor", ad: "Drive klasörü", id: m[1], url, cerceve: `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid` };
-    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || (/^[\w-]+$/.test(u.searchParams.get("id") || "") ? u.searchParams.get("id") : null);
+  if (ev === "drive.google.com" || ev === "drive.usercontent.google.com") {
+    const rk = al("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
+    const klasor = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al("id");
+    if (klasor) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor}${r}#grid` };
+    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al("id");
     if (id) return {
       tur: "drive",
       ad: "Drive",
       id,
       url,
-      cerceve: `https://drive.google.com/file/d/${id}/preview`,
-      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
-      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600`,
-      indir: `https://drive.google.com/uc?export=download&id=${id}`
+      kaydirir: true,
+      cerceve: `https://drive.google.com/file/d/${id}/preview${rk ? "?resourcekey=" + rk : ""}`,
+      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000${r}`,
+      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${r}`
     };
   }
-  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/)) && m[2] !== "e") {
-    const ad2 = { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[m[1]];
+  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)(?:\/u\/\d+)?\/d\/(e\/)?([\w-]+)/)) && m[3] !== "e") {
+    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ""}${id}/`, rk = al("resourcekey"), sunum = tip === "presentation";
     return {
-      tur: "google-" + m[1],
-      ad: ad2,
-      id: m[2],
+      tur: "google-" + tip,
+      ad: { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[tip],
+      id,
       url,
-      oran: m[1] === "presentation" ? "16/9" : void 0,
-      cerceve: `https://docs.google.com/${m[1]}/d/${m[2]}/${m[1] === "presentation" ? "embed?rm=minimal" : "preview"}`,
-      kucuk: `https://drive.google.com/thumbnail?id=${m[2]}&sz=w600`
+      kaydirir: true,
+      oran: sunum ? "960/569" : void 0,
+      cerceve: kok + (sunum ? "embed?start=false&loop=false" : yayinli ? tip === "document" ? "pub?embedded=true" : "pubhtml?widget=true" : "preview" + (rk ? "?" : "")) + (rk ? (sunum || yayinli ? "&" : "") + "resourcekey=" + rk : ""),
+      ...yayinli ? {} : { kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${rk ? "&resourcekey=" + rk : ""}` }
     };
   }
-  if (ev === "figma.com" && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/([\w]+)/))) {
-    const tip = m[1] === "file" ? "design" : m[1];
-    const q = new URLSearchParams({ "embed-host": "griyer" });
-    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
-    if (tip === "proto") {
-      q.set("hide-ui", "1");
-      if (!q.has("scaling")) q.set("scaling", "contain");
-    } else q.set("footer", "false");
-    return { tur: "figma", ad: tip === "proto" ? "Figma prototip" : "Figma", id: m[2], url, cerceve: `https://embed.figma.com/${tip}/${m[2]}/hub?${q}` };
+  if ((ev === "figma.com" || ev === "embed.figma.com") && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/(\w+)(?:\/branch\/(\w+))?(?:\/([^/]+))?/))) {
+    const tip = m[1] === "file" ? "design" : m[1], q = new URLSearchParams({ "embed-host": "griyer" });
+    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling", "hotspot-hints"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
+    if (tip === "proto" && !q.has("scaling")) q.set("scaling", "contain");
+    q.set("footer", "false");
+    return {
+      tur: "figma",
+      ad: { proto: "Figma prototip", board: "FigJam", slides: "Figma Slides", deck: "Figma Slides" }[tip] || "Figma",
+      id: m[3] || m[2],
+      url,
+      kaydirir: true,
+      oneri: adindan(m[4]),
+      oran: tip === "slides" || tip === "deck" ? "16/9" : void 0,
+      cerceve: `https://embed.figma.com/${tip}/${m[2]}${m[3] ? "/branch/" + m[3] : ""}/hub?${q}`
+    };
   }
-  const yt = ev === "youtu.be" ? yol.slice(1).split("/")[0] : ev.endsWith("youtube.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
+  const yt = ev === "youtu.be" ? p[0] : ait("youtube.com") || ait("youtube-nocookie.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
   if (yt && /^[\w-]{6,}$/.test(yt)) {
+    const b = al("t", /^\d+s?$/) || al("start", SAYI);
     return {
       tur: "youtube",
       ad: "YouTube",
       id: yt,
       url,
       oran: yol.startsWith("/shorts") ? "9/16" : "16/9",
-      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`,
+      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0${b ? "&start=" + parseInt(b) : ""}`,
       kucuk: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`
     };
   }
-  if (ev === "vimeo.com" || ev === "player.vimeo.com") {
-    const p = yol.split("/").filter(Boolean), i = p.findIndex((x) => SAYI.test(x));
+  if (ait("vimeo.com")) {
+    const v = p.lastIndexOf("video") >= 0 ? p.lastIndexOf("video") : p.lastIndexOf("videos"), i = v >= 0 && SAYI.test(p[v + 1] || "") ? v + 1 : /^(showcase|album|event|user\d*|folder)$/.test(p[0] || "") || p.includes("review") ? -1 : p.findIndex((x) => SAYI.test(x));
     if (i >= 0) {
-      const h = u.searchParams.get("h") || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
-      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}${h ? "?h=" + encodeURIComponent(h) : ""}` };
+      const h = al("h", /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
+      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}?${h ? "h=" + h + "&" : ""}title=0&byline=0&portrait=0` };
     }
+    return { tur: "baglanti", ad: "Vimeo", url, neden: "Bu Vimeo sayfası ayrı sekmede açılıyor.", not: "Bu bir vitrin, etkinlik ya da inceleme sayfası. Burada oynaması için videonun kendi linkini yapıştırın." };
   }
-  if (ev === "instagram.com" && (m = yol.match(/\/(p|reel|tv)\/([\w-]+)/)))
-    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1]}/${m[2]}/embed` };
-  if (ev === "dropbox.com") {
+  if (ait("instagram.com") && (m = yol.match(/\/(p|reels?|tv)\/([\w-]+)/)))
+    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1] === "reels" ? "reel" : m[1]}/${m[2]}/embed` };
+  if (ait("dropbox.com")) {
     const d = new URL(url);
     d.searchParams.delete("dl");
     d.searchParams.set("raw", "1");
-    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, gorsel: d.href, kucuk: d.href };
-    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, video: d.href };
-    return { tur: "baglanti", ad: "Dropbox", url };
+    const oneri2 = /\.\w{2,4}$/.test(yol) ? adindan(p.at(-1)) : "";
+    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, oneri: oneri2, gorsel: d.href, kucuk: d.href };
+    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, oneri: oneri2, video: d.href };
+    return { tur: "baglanti", ad: /^\/(sh|scl\/fo)\//.test(yol) ? "Dropbox klasörü" : "Dropbox", url, oneri: oneri2, neden: "Dropbox bu dosyayı kendi sayfasında açıyor.", not: "Dropbox’tan yalnız görsel ve videolar sayfanın içinde açılır. PDF ve klasör için Drive linki kullanın." };
   }
-  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, gorsel: url, kucuk: url };
-  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url };
-  return { tur: "baglanti", ad: ev, url };
+  for (const [adresler, ad2, neden, not] of KART) if (adresler.some(ait)) return { tur: "baglanti", ad: ad2, url, neden, not };
+  const oneri = adindan(p.at(-1));
+  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, oneri, gorsel: url, kucuk: url };
+  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, oneri, video: url };
+  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfa içinde açılması için Drive linki kullanın." };
+  return { tur: "baglanti", ad: ev, url, neden: "Bu kaynak sayfa içinde açılmıyor." };
 }
 var AY = ["oca", "şub", "mar", "nis", "may", "haz", "tem", "ağu", "eyl", "eki", "kas", "ara"];
 var AY_AD = "(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)";
@@ -99,7 +130,7 @@ var SUS_SON = /(?:[\s\-–—|:;,•*_]+|\p{Extended_Pictographic}\u{FE0F}?)$/u;
 function topluCoz(metin) {
   const cikti = [];
   for (let s of String(metin || "").split(/\r?\n/)) {
-    s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, "").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 $2").replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox)\.com|youtu\.be)\/)/gi, "$1https://$2");
+    s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, "").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 $2").replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox|instagram|wetransfer)\.com|(?:app\.|next\.)?frame\.io|f\.io|we\.tl|youtu\.be)\/)/gi, "$1https://$2");
     const linkler = (s.match(/https?:\/\/[^\s,;<>"]+/g) || []).filter(guvenliUrl);
     let t = s;
     for (const l of linkler) t = t.replace(l, " ");
@@ -399,27 +430,55 @@ function form({ baslik, alanlar, dugme = "Kaydet", not, kaydet, sil, degisti, sa
 // src/arayuz/onizleme.js
 var gomulebilir = true;
 var img = (src, sinif, alt) => html`<img src="${src}" class="${sinif}" alt="${alt || ""}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+var acik = /* @__PURE__ */ new Map();
+var kapakOf = (t) => t.kapak || t.onKapak;
 function kucuk(t, sinif = "") {
   if (!t) return html`<span class="kucuk bos ${sinif}"><b>Görsel bekleniyor</b></span>`;
-  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = t.kapak || c.kucuk;
+  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = kapakOf(t) || c.kucuk;
   return html`<span class="kucuk ${sinif}"><b>${c.ad}</b>${g ? img(g, "", t.baslik) : ""}</span>`;
 }
 var kaynakta = (t, c) => html`<a class="dugme" href="${t.url}" target="_blank" rel="noopener">Kaynağında aç</a>`;
+function cerceve(t, c, dikey) {
+  const oran = t.oran || (dikey ? "9/16" : c.oran), k = kapakOf(t) || c.kucuk;
+  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Yeniden dene</button></span></div></div>
+    <iframe data-src="${c.cerceve}" title="${t.baslik || c.ad}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${c.kaydirir && !dikey ? html`<button class="kalkan" data-is="buyut" data-id="${t.id}"><span>Büyütüp gezin</span></button>` : ""}</div>`;
+}
+var kart = (t, c) => html`<div class="kare kart"><b>${c.ad}</b>${gomulebilir || !c.cerceve ? c.neden ? html`<p>${c.neden}</p>` : "" : html`<p>Canlı sistemde burada açılır.</p>`}${kaynakta(t, c)}</div>`;
 function buyuk(t, tip, isaret = []) {
   const c = baglantiCoz(t.url);
   if (!c) return html`<div class="kare kart"><p>Bağlantı okunamadı.</p></div>`;
-  const dikey = tip === "reel" || tip === "story", oran = dikey ? "9/16" : c.oran;
-  if (c.video) return html`<div class="kare"><video src="${c.video}" controls playsinline preload="metadata" ${t.kapak ? html`poster="${t.kapak}"` : ""}></video></div>`;
+  const dikey = tip === "reel" || tip === "story", kapak = kapakOf(t);
+  acik.set(String(t.id), t);
+  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
   const duragan = !dikey && (tip === "post" || tip === "carousel");
-  const g = !gomulebilir && t.kapak ? t.kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? t.kapak : null;
-  if (g) return html`<div class="kare" ${c.cerceve && gomulebilir ? html`data-yedek="${c.cerceve}"` : ""}><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada oynar</span>` : ""}</div>`;
-  if (c.cerceve && gomulebilir) return html`<div class="kare cerceve ${dikey ? "dikey" : ""}" style="${oran ? "aspect-ratio:" + oran : ""}"><iframe src="${c.cerceve}" title="${t.baslik || c.ad}" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  return html`<div class="kare kart"><p>${c.ad}</p>${kaynakta(t, c)}</div>`;
+  const g = !gomulebilir && kapak ? kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? kapak : null;
+  if (g) return html`<div class="kare" data-t="${t.id}"><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada ${c.kaydirir ? "açılır" : "oynar"}</span>` : c.neden ? html`<a class="rozet" href="${t.url}" target="_blank" rel="noopener">${c.ad} · ayrı sekmede aç</a>` : ""}</div>`;
+  return c.cerceve && gomulebilir ? cerceve(t, c, dikey) : kart(t, c);
 }
+var SURE = 12e3;
+function baslatCerceve(k) {
+  const f = k.querySelector("iframe");
+  clearTimeout(k.sayac);
+  k.classList.remove("acildi", "gec");
+  f.onload = () => {
+    clearTimeout(k.sayac);
+    k.classList.remove("gec");
+    k.classList.add("acildi");
+  };
+  f.src = f.dataset.src;
+  k.sayac = setTimeout(() => k.classList.add("gec"), SURE);
+}
+var goz = globalThis.IntersectionObserver && new IntersectionObserver((l) => {
+  for (const x of l) if (x.isIntersecting) {
+    goz.unobserve(x.target);
+    baslatCerceve(x.target);
+  }
+}, { threshold: 0.01 });
+var izle = (kok) => kok.querySelectorAll("iframe[data-src]:not([src])").forEach((f) => goz ? goz.observe(f.closest(".kare")) : baslatCerceve(f.closest(".kare")));
 function sahne(liste2, tip, isaret, isaretlenir) {
   if (!liste2.length) return html`<div class="sahne"><div class="kare kart"><p>Bu içeriğin görseli henüz eklenmedi.</p></div></div>`;
   const t = liste2[0], c = baglantiCoz(t.url) || {};
-  return html`<div class="sahne" tabindex="0" aria-label="Önizleme">
+  return html`<div class="sahne" tabindex="0" aria-label="Önizleme" data-imza="${JSON.stringify([tip, liste2.map((x) => [x.id, x.url, x.kapak, x.onKapak, x.oran])])}">
     <div class="serit">${liste2.map((x) => html`<div class="yaprak">${buyuk(x, tip, isaret)}</div>`)}</div>
     ${liste2.length > 1 ? html`<button class="ok sol" data-is="kaydir" data-yon="-1" aria-label="Önceki görsel">←</button><button class="ok sag" data-is="kaydir" data-yon="1" aria-label="Sonraki görsel">→</button><span class="sayac">1 / ${liste2.length}</span>` : ""}
     <button class="tam-kapat" data-is="tamkapat" aria-label="Tam ekrandan çık">×</button>
@@ -427,26 +486,18 @@ function sahne(liste2, tip, isaret, isaretlenir) {
 }
 function gorselHatasi(e) {
   const i = e.target;
-  if (i.tagName !== "IMG") return;
+  if (i.tagName !== "IMG" && i.tagName !== "VIDEO") return;
   const k = i.closest(".kare");
-  (i.closest(".resim") || i).remove();
-  if (!k) return;
-  if (k.dataset.yedek) {
-    k.classList.add("cerceve");
-    const f = document.createElement("iframe");
-    f.src = k.dataset.yedek;
-    f.allowFullscreen = true;
-    f.title = "Önizleme";
-    k.append(f);
-  } else {
-    k.classList.add("kart");
-    k.textContent = "Görsel açılamadı.";
-  }
+  if (!k || i.classList.contains("fon")) return i.remove();
+  const t = acik.get(k.dataset.t), c = t && baglantiCoz(t.url), ust = k.parentElement;
+  if (!c) return;
+  k.outerHTML = (c.cerceve && gomulebilir ? cerceve(t, c) : kart(t, c.neden || c.cerceve ? c : { ...c, neden: i.tagName === "VIDEO" ? "Bu video tarayıcıda oynatılamadı." : "Görsel burada açılamadı." })).s;
+  izle(ust);
 }
 function telefonda(i, liste2, marka) {
   const m = i.metin || "", kes = m.length > 125 ? Math.max(m.lastIndexOf(" ", 125), 80) : m.length;
   const g = (t) => {
-    const c = baglantiCoz(t.url), u = t.kapak || c?.gorsel || c?.kucuk;
+    const c = baglantiCoz(t.url), u = kapakOf(t) || c?.gorsel || c?.kucuk;
     return html`<div class="yaprak">${u ? img(u, "", i.baslik) : html`<span>${c?.ad || "Görsel yok"}</span>`}</div>`;
   };
   return html`<div class="telefon ${i.tip === "reel" || i.tip === "story" ? "dikey" : ""}"><div class="tel-ust"><i>${(marka.ad || "?")[0]}</i><b>${marka.hesap || marka.ad}</b></div>
@@ -523,7 +574,7 @@ function yenilikler(s) {
   return Object.values(son).sort((a, b) => b.zaman.localeCompare(a.zaman)).map((o) => ({ o, i: s.icerikler.find((i) => i.id === o.icerik) })).filter((x) => x.i && (x.o.tur === "yorum" || x.i.durum === "onayda" && x.o.tur !== "gonderim"));
 }
 function simdi(s) {
-  const b = bekleyenler(s), rev = s.icerikler.filter((i) => i.durum === "revizyon"), izle = s.ben.rol === "izle";
+  const b = bekleyenler(s), rev = s.icerikler.filter((i) => i.durum === "revizyon"), izle2 = s.ben.rol === "izle";
   const yakinda = sirala(s.icerikler.filter((i) => i.durum === "onayli" && i.tarih && i.tarih >= s.bugun)).slice(0, 4);
   const son = sirala(s.icerikler.filter((i) => i.durum === "yayinda")).reverse().slice(0, 6);
   const rapor = [...s.raporlar].sort((a, c) => c.ay.localeCompare(a.ay))[0];
@@ -531,17 +582,17 @@ function simdi(s) {
   const gelecek = ayKay(s.bugun.slice(0, 7), 1), d = s.donemler.find((x) => x.ay === gelecek), ilk = b[0];
   let no2 = 0;
   const B = [], zaman = (i) => i.tarih ? html`<b>${yakin(i.tarih, s.bugun)}</b><small>${tarih(i.tarih)}</small>` : "tarih yok";
-  if (b.length) B.push(bolum(++no2, izle ? "Onay bekleyenler" : "Kararınızı bekleyenler", b.map((i) => icerikSatiri(s, i, zaman(i), "karar")), `${b.length} içerik`));
+  if (b.length) B.push(bolum(++no2, izle2 ? "Onay bekleyenler" : "Kararınızı bekleyenler", b.map((i) => icerikSatiri(s, i, zaman(i), "karar")), `${b.length} içerik`));
   const yeni = yenilikler(s);
   if (yeni.length) B.push(bolum(++no2, "Son girişinizden beri", yeni.slice(0, 5).map(({ o, i }) => satir({ git: git(s, i.durum === "onayda" ? "karar" : "icerik", i.id), ic: html`<span class="yazi-kol"><b>${i.baslik}</b><small>${o.tur === "yorum" ? html`${o.kim}: ${o.metin}` : "İstediğiniz değişiklik yapıldı, yeni sürüm hazır"}</small></span>`, deger: yakin(o.zaman, s.bugun) })), `${yeni.length} yenilik`));
   if (yakinda.length) B.push(bolum(++no2, "Sırada yayımlanacaklar", yakinda.map((i) => icerikSatiri(s, i, zaman(i))), yakin(yakinda[0].tarih, s.bugun)));
   if (rev.length) B.push(bolum(++no2, "GRIYER üzerinde çalışıyor", sirala(rev).map((i) => icerikSatiri(s, i)), `${rev.length} revizyon`));
   if (rapor) B.push(bolum(++no2, "Son rapor", satir({ git: git(s, "raporlar", rapor.id), ic: html`<span class="yazi-kol"><b>${ayAdi(rapor.ay)} raporu</b><small>Sunum olarak açılır</small></span>`, deger: "Aç" }), ayAdi(rapor.ay)));
   if (dosya.length) B.push(bolum(++no2, "Son eklenen dosyalar", dosya.map((t) => dosyaSatiri(t)), kisaTarih(dosya[0].olusturma)));
-  if (!izle || d?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d), d?.brief ? "yazıldı" : "yazılmadı"));
-  const bas = b.length ? izle ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
-  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
-  return iki(panel(bas, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
+  if (!izle2 || d?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d), d?.brief ? "yazıldı" : "yazılmadı"));
+  const bas = b.length ? izle2 ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
+  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
+  return iki(panel(bas, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle2 ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
 }
 var briefKutusu = (s, ay, d) => html`<div class="brief">${d?.brief ? html`<p class="oku">${d.brief}</p><small class="soluk">${d.briefKim}, ${saat(d.briefZaman)}</small>` : html`<p class="soluk">${s.ekip ? "Müşteri henüz öncelik yazmadı." : "Lansman, fuar, ürün, duyuru… Bir iki cümle yeter; planı buna göre kurarız."}</p>`}
   ${s.ben.rol !== "izle" ? html`<button class="dugme" data-is="brief" data-ay="${ay}">${d?.brief ? "Düzenle" : "Yaz"}</button>` : ""}</div>`;
@@ -602,11 +653,11 @@ function icerik(s) {
     const say = H.map(([k, n]) => [k, n, l.filter((i) => i.tip === k).length]);
     B.push(bolum(++no2, "Aylık kapsam", html`<div class="sayilar">${say.map(([k, n, v]) => html`<span><small>${TIP[k] || k}</small><b>${v} / ${n}</b></span>`)}</div>`, say.every((x) => x[2] >= x[1]) ? "tamam" : `${say.reduce((q, x) => q + Math.max(0, x[1] - x[2]), 0)} eksik`));
   }
-  if (d.klasor) B.push(bolum(++no2, "Plan klasörü", html`<a class="dugme" href="${d.klasor}" target="_blank" rel="noopener">Klasörü aç</a>`, baglantiCoz(d.klasor)?.ad));
+  if (d.klasor) B.push(bolum(++no2, "Plan klasörü", dosyaSatiri(planKlasoru(d)), baglantiCoz(d.klasor)?.ad));
   if (d.brief) B.push(bolum(++no2, s.ekip ? "Müşterinin öncelikleri" : "Öncelikleriniz", briefKutusu(s, ay, d), d.briefKim));
   if (!l.length && !d.klasor) B.push(s.ekip ? bos(`${ayAdi(ay)} henüz boş.`, "En hızlısı: Drive linklerini satır satır yapıştırmak. Başlık, tarih ve tür kendiliğinden ayrılır.", html`<button class="dugme ana" data-is="toplu">Toplu ekle</button>`) : bos(`${ayAdi(ay)} planı hazırlanıyor.`, "Hazır olduğunda size haber vereceğiz."));
   const hepsi = izgara ? sirala(s.icerikler.filter((i) => i.tip !== "story" && i.ay <= ay)).reverse() : [];
-  const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([{ id: "klasor", url: d.klasor, baslik: ayAdi(ay) + " planı" }], "")}</div>` : ""}${l.length || !d.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}`;
+  const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${l.length || !d.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d)], "")}</div>` : ""}`;
   return iki(panel("İçerik", l.length ? `${l.length} içerik` : "", arac, B), sag, izgara || tablo ? "izgarada" : "");
 }
 var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
@@ -631,35 +682,46 @@ function strateji(s) {
   const m = s.marka, B = [], e = s.ekip, odak = m.odak || [], sutun = m.sutunlar || [];
   let no2 = 0;
   const don = s.icerikler.filter((i) => i.sutun && i.ay >= ayKay(s.bugun.slice(0, 7), -2) && i.ay <= s.bugun.slice(0, 7));
-  const dos = s.teslimler.filter((t) => !t.icerik && t.bolum === "Strateji");
+  const dos = dosyaListesi(s, "strateji"), sec = dos.find((t) => t.id === s.dosya) || dos[0];
   if (odak.length) B.push(bolum(++no2, "Odak konular", odak.map((o) => satir({ ic: html`<span class="yazi-kol"><b>${o.ad}</b>${o.not ? html`<small>${o.not}</small>` : ""}</span>`, deger: o.donem || "" })), `${odak.length} konu`));
   if (m.kitle) B.push(bolum(++no2, "Hedef kitle", html`<p class="oku">${m.kitle}</p>`));
   if (m.ton) B.push(bolum(++no2, "Dil ve ton", html`<p class="oku">${m.ton}</p>`));
   if ((m.hesaplar || []).length) B.push(bolum(++no2, "Hesaplar", m.hesaplar.map((h) => satir({ ic: html`<span class="yazi-kol"><b>${h.ad}</b>${h.not ? html`<small>${h.not}</small>` : ""}</span>`, deger: h.platform || "" })), `${m.hesaplar.length} hesap`));
-  if (dos.length) B.push(bolum(++no2, "Strateji dosyaları", dos.map((t) => dosyaSatiri(t, e)), `${dos.length} dosya`));
+  if (dos.length) B.push(bolum(++no2, "Strateji dosyaları", dos.map((t) => dosyaSatiri(t, e, dos.length > 1 && t === sec)), `${dos.length} dosya`));
   if (!no2 && !sutun.length) B.push(bos(e ? "Strateji henüz yazılmadı." : "Strateji hazırlanıyor.", e ? "Odak konular ve içerik sütunları yeterli bir başlangıçtır. Boş bölümler müşteriye görünmez." : "", e ? html`<button class="dugme ana" data-is="strateji">Stratejiyi yaz</button>` : ""));
   const sag = html`${sutun.length ? html`<p class="levha-ad"><b>İçerik sütunları</b><span>${don.length ? `son 3 ay, ${don.length} içerik` : "hedefler"}</span></p><div class="kartlar">${sutun.map((o) => {
     const p = don.length ? Math.round(100 * don.filter((i) => i.sutun === o.ad).length / don.length) : null;
     return html`<div class="kart-k"><div class="kart-bas"><b>${o.ad}</b>${p ?? o.hedef ? html`<strong>%${p ?? o.hedef}</strong>` : ""}</div>${p != null && o.hedef ? html`<span class="olcek" role="img" aria-label="Gerçekleşen yüzde ${p}, hedef yüzde ${o.hedef}"><i style="width:${p}%"></i><u style="left:${o.hedef}%"></u></span><small>Hedef %${o.hedef}</small>` : ""}${o.not ? html`<p>${o.not}</p>` : ""}</div>`;
   })}</div>` : ""}
-    ${dos.length ? html`<p class="levha-ad"><b>${dos[0].baslik}</b><span>${baglantiCoz(dos[0].url)?.ad}</span></p><div class="klasor">${sahne([dos[0]], "")}</div>` : ""}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ""}`;
+    ${sec ? dosyaGorunumu(dos, sec) : ""}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ""}`;
   return iki(panel("Strateji", "", e && (no2 || sutun.length) ? html`<div class="araclar"><button class="dugme" data-is="strateji">Düzenle</button></div>` : "", B), sag, "acik");
 }
 var BOLUMLER = ["Sunum", "Strateji", "Marka varlıkları", "Çekim", "Teslim", "Diğer"];
 var dosyaSatiri = (t, ekip, secili) => html`<div class="satir icerik-satir ${secili ? "secili" : ""}"><button class="ic" data-is="dosyaAc" data-id="${t.id}" ${secili ? "aria-current=true" : ""}>${kucuk(t)}<span class="yazi-kol"><b>${t.baslik || baglantiCoz(t.url)?.ad}</b><small>${t.aciklama || baglantiCoz(t.url)?.ad}${ekip && t.kirik ? " · müşteride açılmadı" : ekip && t.erisim === "kapali" ? " · paylaşıma kapalı" : ""}</small></span></button><span class="deger">${kisaTarih(t.olusturma)}${ekip ? html` <button class="yazi" data-is="teslimDuzenle" data-id="${t.id}">Düzenle</button>` : ""}</span></div>`;
+var dosyaBolumu = (t) => BOLUMLER.includes(t.bolum) ? t.bolum : "Diğer";
+var planKlasoru = (d) => ({ id: "klasor-" + d.ay, url: d.klasor, baslik: ayAdi(d.ay) + " planı" });
+function dosyaListesi(s, ekran) {
+  const D = s.teslimler.filter((t) => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma));
+  if (ekran === "strateji") return D.filter((t) => t.bolum === "Strateji");
+  return [...BOLUMLER.flatMap((b) => D.filter((t) => dosyaBolumu(t) === b)), ...s.donemler.filter((d) => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
+}
+var dosyaGorunumu = (L, t, kapat) => {
+  const n = L.findIndex((x) => x.id === t.id), ad2 = baglantiCoz(t.url)?.ad;
+  return html`<div class="dosya-bar"><b>${t.baslik || ad2}</b><span class="soluk">${ad2}${t.olusturma ? " · " + kisaTarih(t.olusturma) : ""}</span><span class="bosluk"></span>${L.length > 1 ? html`<span class="soluk">${n + 1} / ${L.length}</span><button class="simge" data-is="dosyaGit" data-yon="-1" aria-label="Önceki dosya">←</button><button class="simge" data-is="dosyaGit" data-yon="1" aria-label="Sonraki dosya">→</button>` : ""}${kapat ? html`<button class="simge" data-kapat aria-label="Kapat">×</button>` : ""}</div><div class="klasor">${sahne([t], "")}</div>`;
+};
 function dosyalar(s) {
-  const D = s.teslimler.filter((t) => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma)), B = [], sec = D.find((t) => t.id === s.dosya) || D[0];
+  const L = dosyaListesi(s), D = L.filter((t) => t.olusturma), B = [], sec = L.find((t) => t.id === s.dosya) || [...D].sort((a, c) => String(c.olusturma).localeCompare(a.olusturma))[0] || L[0];
   let no2 = 0;
   for (const b of BOLUMLER) {
-    const l = D.filter((t) => (BOLUMLER.includes(t.bolum) ? t.bolum : "Diğer") === b);
+    const l = D.filter((t) => dosyaBolumu(t) === b);
     if (l.length) B.push(bolum(++no2, b, l.map((t) => dosyaSatiri(t, s.ekip, t === sec)), `${l.length} dosya`));
   }
-  const kl = s.donemler.filter((d) => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay));
-  if (kl.length) B.push(bolum(++no2, "Aylık plan klasörleri", kl.map((d) => html`<a class="satir" href="${d.klasor}" target="_blank" rel="noopener"><span class="ic"><span class="yazi-kol"><b>${ayAdi(d.ay)}</b></span></span><span class="deger">Klasörü aç</span></a>`), `${kl.length} ay`));
+  const kl = L.filter((t) => !t.olusturma);
+  if (kl.length) B.push(bolum(++no2, "Aylık plan klasörleri", kl.map((t) => dosyaSatiri(t, false, t === sec)), `${kl.length} ay`));
   if (!B.length) B.push(bos("Henüz dosya yok.", s.ekip ? "Drive, Figma, YouTube, Vimeo ya da doğrudan dosya linki yapıştırın." : "Sunumlar, çekimler ve marka dosyaları burada toplanacak."));
   return iki(
-    panel("Dosyalar", D.length || "", s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : "", B),
-    sec ? html`<p class="levha-ad"><b>${sec.baslik}</b><span>${baglantiCoz(sec.url)?.ad} · ${kisaTarih(sec.olusturma)}</span></p><div class="klasor">${sahne([sec], "")}</div>` : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`
+    panel("Dosyalar", L.length || "", s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : "", B),
+    sec ? dosyaGorunumu(L, sec) : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`
   );
 }
 function pano(s) {
@@ -1660,6 +1722,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     if (s.hedef !== void 0 && s.hedef !== id) throw Object.assign(new Error("eski yanıt"), { iptal: true });
     Object.assign(s, y);
     s.ay = s.ay || varsayilanAy();
+    const once = s.imza;
+    s.imza = JSON.stringify(y);
+    return s.imza !== once;
   }
   function varsayilanAy() {
     const b = s.bugun.slice(0, 7), a = bekleyenler(s)[0]?.ay;
@@ -1740,10 +1805,21 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector(".detay-sol .serit")?.scrollLeft || 0;
     const yer = yeni ? [] : [".panel", ".kuyu"].map((x) => document.querySelector(x)?.scrollTop || 0);
+    const canli = document.body.moveBefore && kok.querySelector(".kuyu .sahne:has(iframe[src])");
+    if (canli) document.body.moveBefore(canli, null);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? "markalar" : "simdi"}" aria-label="Ana sayfa">GRIYER</a>
       ${pano2 ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.filter(([k]) => s.ekip || k === aktif || !bosBolum(s, k)).map(([k, ad2], n2) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ""}><span>0${n2}</span> ${ad2}${k === "simdi" && bek ? html`<em>${bek}</em>` : ""}</a>`)}</nav>`}
       <span class="bosluk"></span>${s.ekip && s.marka ? html`<label class="gizli" for="marka-sec">Marka</label><select id="marka-sec" data-degis="marka">${(s.markalar || []).filter((m) => !m.arsiv || m.id === s.marka.id).map((m) => html`<option value="${m.id}" ${m.id === s.marka.id ? ham("selected") : ""}>${m.ad}</option>`)}</select>` : pano2 ? "" : html`<span class="musteri-adi">${s.marka.ad}</span>`}
       ${demo || ""}${s.ekip && pano2 && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ""}</header>${ben.onizleme ? html`<p class="serit-onizleme">Müşteri gözüyle önizleme. Ekip oturumunuz açık; işlem yapılmaz, giriş sayılmaz.</p>` : ""}<main class="e-${e} ${s.ekip ? "ekip" : ""}">${ekran}</main>`.s;
+    if (canli) {
+      const y = [...kok.querySelectorAll(".sahne")].find((x) => x.dataset.imza === canli.dataset.imza);
+      canli.classList.remove("isaret-kip");
+      if (y) {
+        y.parentNode.moveBefore(canli, y);
+        y.remove();
+      } else canli.remove();
+    }
+    izle(kok);
     const n = document.querySelector(".moduller");
     if (n) {
       n.scrollLeft = kay;
@@ -1772,7 +1848,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       }
     }
     document.title = (pano2 ? "Sosyal Medya" : s.marka.ad) + " · GRIYER";
-    kok.querySelectorAll(".serit").forEach((x) => x.addEventListener("scroll", () => sayacGuncelle(x), { passive: true }));
+    kok.querySelectorAll(".serit").forEach((x) => {
+      x.onscroll = () => sayacGuncelle(x);
+    });
   }
   function sayacGuncelle(x) {
     const n = Math.round(x.scrollLeft / x.clientWidth), c = x.parentElement.querySelector(".sayac"), alt = x.parentElement.nextElementSibling;
@@ -1864,18 +1942,25 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
   const icerikVeri = (v) => ({ ...v, platform: (v.platform || "").split(",").map((x) => x.trim()).filter(Boolean) });
   let dene;
   const linkDegisti = (ad2, v, d) => {
-    if (ad2 !== "url") return;
+    if (ad2 !== "url" && ad2 !== "klasor") return;
     clearTimeout(dene);
-    const y = d.querySelector("[data-ek=url]");
+    const y = d.querySelector(`[data-ek=${ad2}]`);
     dene = setTimeout(async () => {
-      const L = v.url.trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
+      const L = v[ad2].trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
       if (!c) {
-        y.innerHTML = v.url ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
+        y.innerHTML = v[ad2] ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
         return;
       }
-      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${tekrar(L).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
-      const { erisim } = await cagir2("POST", "erisim", { url: ilk }).catch(() => ({ erisim: "bilinmiyor" })), p = y.querySelector(".erisim");
-      if (!p) return;
+      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim" data-url="${ilk}">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${c.not ? html`<p class="uyari">${c.not}</p>` : ""}${(ad2 === "klasor" ? s.donemler.filter((x) => x.klasor && x.ay !== s.ay && anahtar2(x.klasor) === anahtar2(ilk)).map((x) => `Bu klasör ${ayAdi(x.ay)} planında da kullanılıyor; doğru ay mı?`) : tekrar(L)).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
+      izle(y);
+      const isim = (x) => {
+        const b = d.querySelector("[name=baslik]");
+        if (x && b && !b.value) b.value = x;
+      };
+      isim(c.oneri);
+      const { erisim, baslik } = await cagir2("POST", "erisim", { url: ilk }).catch(() => ({ erisim: "bilinmiyor" })), p = y.querySelector(".erisim");
+      if (!p || p.dataset.url !== ilk) return;
+      isim(baslik);
       d.dataset.erisim = erisim;
       p.className = "erisim " + erisim;
       p.textContent = erisim === "acik" ? `${c.ad}: müşteri açabiliyor.` : erisim === "kapali" ? c.tur === "figma" ? "Müşteri açamıyor. Figma’da Share > Anyone with the link > can view seçin." : c.tur.startsWith("drive") || c.tur.startsWith("google") ? "Müşteri açamıyor. Drive’da Paylaş > Bağlantıya sahip olan herkes > Görüntüleyen seçin." : "Müşteri açamıyor. Paylaşım ayarını kontrol edin." : `${c.ad}: erişim buradan denetlenemedi; gizli pencerede bir kez açıp bakın.`;
@@ -1908,9 +1993,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       not: yeniSurum ? "Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır." : null,
       degisti: linkDegisti,
       alanlar: [
-        { ad: "url", etiket: "Drive, Figma, YouTube, Vimeo veya dosya linki", tip: coklu ? "metin" : "url", satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? "Kaydırmalı gönderi için her satıra bir link." : null },
+        { ad: "url", etiket: "Drive, Figma, Vimeo, YouTube veya dosya linki", tip: coklu ? "metin" : "url", satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? "Kaydırmalı gönderi için her satıra bir link." : null },
         ...icerik2 || t?.icerik ? [] : [{ ad: "baslik", etiket: "Başlık", deger: t?.baslik, zorunlu: 1 }, { ad: "bolum", etiket: "Bölüm", tip: "secim", secenek: BOLUMLER.map((x) => [x, x]), deger: t?.bolum || "Sunum", yarim: 1 }, { ad: "aciklama", etiket: "Kısa açıklama", deger: t?.aciklama, yarim: 1 }],
-        { ad: "kapak", etiket: "Kapak görseli linki", tip: "url", deger: t?.kapak, ipucu: "İsteğe bağlı. Figma ve video için listede görünen küçük görsel." }
+        { ad: "kapak", etiket: "Kapak görseli linki", tip: "url", deger: t?.kapak, ipucu: "İsteğe bağlı. Listede ve dosya açılamadığında görünür." }
       ],
       async kaydet(v, d) {
         const erisim = d.dataset.erisim;
@@ -1925,7 +2010,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
         s.surum = null;
         await yenile();
         bildir("Kaydedildi");
-        denetle(t ? [t] : yeni.slice(erisim ? 1 : 0));
+        denetle(t ? [t] : yeni);
         if (yeniSurum && bul("icerikler", icerik2.id)?.durum === "onayda") setTimeout(() => mesaj("surum", 1, s.marka, s.baglantilar, icerik2), 0);
       },
       sil: t && { yap: async () => {
@@ -1954,9 +2039,11 @@ ${nere(x)}`;
     pencere(html`<div class="form"><header><h2>${tur === "hafta" ? "Bu haftanın özeti" : tur === "hatirlat" ? "Hatırlatma mesajı" : "Müşteriye haber verin"}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>
       ${K.length > 1 ? html`<div class="alan"><label for="kisi">Kime</label><select id="kisi">${K.map((x, i) => html`<option value="${i}">${x.ad}</option>`)}</select></div>` : ""}
       <div class="alan"><label for="mesaj">Mesaj</label><textarea id="mesaj" rows="${tur === "hafta" ? 12 : 5}">${m(k)}</textarea></div>
-      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d) {
+      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme" data-eposta>E-posta</a><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d) {
       const t = d.querySelector("#mesaj"), w = d.querySelector("[data-wa]"), g = () => {
-        w.href = "https://wa.me/?text=" + encodeURIComponent(t.value);
+        const m2 = encodeURIComponent(t.value);
+        w.href = "https://wa.me/?text=" + m2;
+        d.querySelector("[data-eposta]").href = `mailto:?subject=${encodeURIComponent(marka.ad + " sosyal medya")}&body=${m2.replace(/%0A/g, "%0D%0A")}`;
       };
       g();
       t.oninput = g;
@@ -1973,6 +2060,24 @@ ${nere(x)}`;
     const n = acikIsaret(s, i, v);
     return n.length ? (n.length > 1 ? "Görselde işaretlediğim yerler:\n" : "Görselde işaretlediğim yer: ") + n.map((o) => (n.length > 1 ? "• " : "") + o.metin).join("\n") : "";
   };
+  function dosyaPenceresi(L, t) {
+    let n = L.findIndex((x) => x.id === t.id);
+    const goster = (d) => {
+      d.innerHTML = html`<div class="dosya-pencere">${dosyaGorunumu(L, L[n], true)}</div>`.s;
+      izle(d);
+    };
+    pencere("", { sinif: "genis", acildi(d) {
+      goster(d);
+      d.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-is=dosyaGit]");
+        if (!b) return;
+        e.stopPropagation();
+        n = (n + +b.dataset.yon + L.length) % L.length;
+        goster(d);
+        d.querySelector(`[data-is=dosyaGit][data-yon="${b.dataset.yon}"]`).focus();
+      });
+    } });
+  }
   const IS = {
     tekrar: () => yonlendir(),
     cikis: () => cikis(),
@@ -2003,7 +2108,7 @@ ${nere(x)}`;
       x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     },
     tamekran(b) {
-      const x = b.closest(".detay-sol, .dosya-pencere, .klasor")?.querySelector(".sahne");
+      const x = b.closest(".klasor, .detay-sol, .dosya-pencere")?.querySelector(".sahne");
       if (!x) return;
       if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir("Tam ekran bu tarayıcıda açılamadı", true));
       else x.classList.toggle("sahte-tam");
@@ -2045,8 +2150,8 @@ ${nere(x)}`;
       ciz();
     },
     kirik(b) {
-      const id = b.dataset.id;
-      pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p>Önce “Kaynağında aç” ile deneyin; bazı şirket ağları Drive ve Figma önizlemesini engelliyor. Orada da açılmıyorsa bize bildirin.</p><footer><span class="bosluk"></span>${id === "klasor" ? "" : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) {
+      const id = b.dataset.id, t = acik.get(id), c = baglantiCoz(t?.url) || {}, google = /^(drive|google)/.test(c.tur);
+      pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? "Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin." : c.tur === "figma" ? "Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin." : "Orada da açılmıyorsa bize bildirin."}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ""}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith("klasor") ? "" : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) {
         d.querySelector("[data-bildir]")?.addEventListener("click", async () => {
           try {
             await cagir2("POST", `teslim/${id}/kirik`, {});
@@ -2228,17 +2333,30 @@ ${nere(x)}`;
     dosyaEkle() {
       teslimFormu({});
     },
+    // Geniş ekranda dosya sağdaki alanda, telefonda tam boy pencerede açılır.
     dosyaAc(b) {
-      const t = bul("teslimler", b.dataset.id);
-      if (s.yol[0] === "dosyalar" && matchMedia("(min-width:961px)").matches) {
-        s.dosya = t.id;
-        return ciz();
-      }
-      pencere(html`<div class="dosya-pencere"><header><h2>${t.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>${sahne([t], "")}</div>`, { sinif: "genis" });
+      const L = dosyaListesi(s, s.yol[0]), t = L.find((x) => x.id === b.dataset.id);
+      if (!t) return;
+      if (!["dosyalar", "strateji"].includes(s.yol[0]) || !matchMedia("(min-width:961px)").matches) return dosyaPenceresi(L, t);
+      s.dosya = t.id;
+      ciz();
+      if (s.yol[0] === "strateji") kok.querySelector(".dosya-bar")?.scrollIntoView({ block: "start" });
+    },
+    dosyaGit(b) {
+      const L = dosyaListesi(s, s.yol[0]), n = L.findIndex((x) => x.id === kok.querySelector(".kuyu .sahne-alt [data-is=kirik]")?.dataset.id);
+      s.dosya = L[(n + +b.dataset.yon + L.length) % L.length].id;
+      ciz();
+    },
+    buyut(b) {
+      const t = acik.get(b.dataset.id), L = dosyaListesi(s, s.yol[0]);
+      if (t) dosyaPenceresi(!t.icerik && L.some((x) => x.id === t.id) ? L : [t], t);
+    },
+    yenidenDene(b) {
+      baslatCerceve(b.closest(".kare"));
     },
     odak() {
       const d = s.donemler.find((x) => x.ay === s.ay) || {};
-      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], async kaydet(v) {
+      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], degisti: linkDegisti, async kaydet(v) {
         koy("donemler", await cagir2("PUT", `donem/${s.marka.id}/${s.ay}`, v));
         ciz();
       } });
@@ -2499,6 +2617,12 @@ ${nere(x)}`;
     if (x && x.children.length > 1) {
       e.preventDefault();
       IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === "ArrowLeft" ? -1 : 1 } });
+    } else {
+      const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === "ArrowLeft" ? -1 : 1}"]`);
+      if (g?.offsetParent) {
+        e.preventDefault();
+        IS.dosyaGit(g);
+      }
     }
   });
   document.addEventListener("toggle", (e) => {
@@ -2512,7 +2636,7 @@ ${nere(x)}`;
   document.addEventListener("visibilitychange", async () => {
     if (document.hidden || !s.marka || document.querySelector("dialog[open]") || document.getElementById("yorum")?.value || document.querySelector(".ay-tablo") || document.fullscreenElement) return;
     try {
-      await yenile();
+      if (await yukle(s.marka.id)) ciz();
     } catch {
     }
   });

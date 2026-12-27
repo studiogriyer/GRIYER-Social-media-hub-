@@ -201,7 +201,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
   // Yeni yayımlanan içerik henüz birikmediği için zayıf sayılmaz.
   const okunan = i => (Date.parse(i.z || simdi) - Date.parse(i.tarih)) / 864e5 >= 7;
   /* ---- en iyi içerikler ve ortak yanları ---- */
-  const gorsel = i => { if (i.gid) return { gid: i.gid }; const l = i.hub ? teslimler.filter(t => t.icerik === i.hub.id) : [], s = Math.max(0, ...l.map(t => t.surum || 1)), t = l.filter(t => (t.surum || 1) === s).sort((a, b) => (a.sira || 0) - (b.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || null } : null; };
+  const gorsel = i => { if (i.gid) return { gid: i.gid }; const l = i.hub ? teslimler.filter(t => t.icerik === i.hub.id) : [], s = Math.max(0, ...l.map(t => t.surum || 1)), t = l.filter(t => (t.surum || 1) === s).sort((a, b) => (a.sira || 0) - (b.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || (/vimeocdn/.test(t.onKapak || '') ? t.onKapak : null) } : null; };
   const hubGorseli = i => { const g = i && gorsel({ ...i, gid: null }); return !!g && !!(g.kapak || baglantiCoz(g.url)?.kucuk); };
   const kart = i => ({ id: i.id, baslik: baslik(i), tarih: i.tarih, tip: i.tip, sutun: i.hub?.sutun || null, url: i.url, g: gorsel(i), m: Object.fromEntries(Object.entries(i.m).map(([k, v]) => [k, v[0]])), kp: i.kp });
   const sirali = [...olculen].sort((a, b) => deger(b) - deger(a)), nIyi = Math.min(5, Math.max(3, Math.floor(olculen.length / 3)));

@@ -1,5 +1,6 @@
 // src/baglanti.js
 var SAYI = /^\d+$/;
+var ANAHTAR = /^[\w-]+$/;
 function guvenliUrl(ham) {
   try {
     const u = new URL(String(ham || "").trim());
@@ -8,81 +9,111 @@ function guvenliUrl(ham) {
     return null;
   }
 }
+var adindan = (s) => {
+  try {
+    return decodeURIComponent(s || "").replace(/\.\w{2,4}$/, "").replace(/[-_+]+/g, " ").trim();
+  } catch {
+    return "";
+  }
+};
+var KART = [
+  [["frame.io", "f.io"], "Frame.io", "Video, Frame.io’da izleniyor ve notlar orada kalıyor.", "Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar."],
+  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
+  [["onedrive.live.com", "1drv.ms", "sharepoint.com"], "OneDrive", "Dosya kurum hesabıyla OneDrive’da açılıyor.", "Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür."],
+  [["canva.com", "canva.link"], "Canva", "Tasarım Canva’da açılıyor.", "Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun."]
+];
 function baglantiCoz(ham) {
   const u = guvenliUrl(ham);
   if (!u) return null;
-  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href;
+  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href, p = yol.split("/").filter(Boolean);
+  const ait = (d) => ev === d || ev.endsWith("." + d), al2 = (k, r = ANAHTAR) => {
+    const v = u.searchParams.get(k) || "";
+    return r.test(v) ? v : "";
+  };
   let m;
-  if (ev === "drive.google.com") {
-    if (m = yol.match(/\/folders\/([\w-]+)/))
-      return { tur: "drive-klasor", ad: "Drive klasörü", id: m[1], url, cerceve: `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid` };
-    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || (/^[\w-]+$/.test(u.searchParams.get("id") || "") ? u.searchParams.get("id") : null);
+  if (ev === "drive.google.com" || ev === "drive.usercontent.google.com") {
+    const rk = al2("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
+    const klasor = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al2("id");
+    if (klasor) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor}${r}#grid` };
+    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al2("id");
     if (id) return {
       tur: "drive",
       ad: "Drive",
       id,
       url,
-      cerceve: `https://drive.google.com/file/d/${id}/preview`,
-      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
-      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600`,
-      indir: `https://drive.google.com/uc?export=download&id=${id}`
+      kaydirir: true,
+      cerceve: `https://drive.google.com/file/d/${id}/preview${rk ? "?resourcekey=" + rk : ""}`,
+      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000${r}`,
+      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${r}`
     };
   }
-  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/)) && m[2] !== "e") {
-    const ad = { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[m[1]];
+  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)(?:\/u\/\d+)?\/d\/(e\/)?([\w-]+)/)) && m[3] !== "e") {
+    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ""}${id}/`, rk = al2("resourcekey"), sunum = tip === "presentation";
     return {
-      tur: "google-" + m[1],
-      ad,
-      id: m[2],
+      tur: "google-" + tip,
+      ad: { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[tip],
+      id,
       url,
-      oran: m[1] === "presentation" ? "16/9" : void 0,
-      cerceve: `https://docs.google.com/${m[1]}/d/${m[2]}/${m[1] === "presentation" ? "embed?rm=minimal" : "preview"}`,
-      kucuk: `https://drive.google.com/thumbnail?id=${m[2]}&sz=w600`
+      kaydirir: true,
+      oran: sunum ? "960/569" : void 0,
+      cerceve: kok + (sunum ? "embed?start=false&loop=false" : yayinli ? tip === "document" ? "pub?embedded=true" : "pubhtml?widget=true" : "preview" + (rk ? "?" : "")) + (rk ? (sunum || yayinli ? "&" : "") + "resourcekey=" + rk : ""),
+      ...yayinli ? {} : { kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${rk ? "&resourcekey=" + rk : ""}` }
     };
   }
-  if (ev === "figma.com" && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/([\w]+)/))) {
-    const tip = m[1] === "file" ? "design" : m[1];
-    const q = new URLSearchParams({ "embed-host": "griyer" });
-    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
-    if (tip === "proto") {
-      q.set("hide-ui", "1");
-      if (!q.has("scaling")) q.set("scaling", "contain");
-    } else q.set("footer", "false");
-    return { tur: "figma", ad: tip === "proto" ? "Figma prototip" : "Figma", id: m[2], url, cerceve: `https://embed.figma.com/${tip}/${m[2]}/hub?${q}` };
+  if ((ev === "figma.com" || ev === "embed.figma.com") && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/(\w+)(?:\/branch\/(\w+))?(?:\/([^/]+))?/))) {
+    const tip = m[1] === "file" ? "design" : m[1], q = new URLSearchParams({ "embed-host": "griyer" });
+    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling", "hotspot-hints"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
+    if (tip === "proto" && !q.has("scaling")) q.set("scaling", "contain");
+    q.set("footer", "false");
+    return {
+      tur: "figma",
+      ad: { proto: "Figma prototip", board: "FigJam", slides: "Figma Slides", deck: "Figma Slides" }[tip] || "Figma",
+      id: m[3] || m[2],
+      url,
+      kaydirir: true,
+      oneri: adindan(m[4]),
+      oran: tip === "slides" || tip === "deck" ? "16/9" : void 0,
+      cerceve: `https://embed.figma.com/${tip}/${m[2]}${m[3] ? "/branch/" + m[3] : ""}/hub?${q}`
+    };
   }
-  const yt = ev === "youtu.be" ? yol.slice(1).split("/")[0] : ev.endsWith("youtube.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
+  const yt = ev === "youtu.be" ? p[0] : ait("youtube.com") || ait("youtube-nocookie.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
   if (yt && /^[\w-]{6,}$/.test(yt)) {
+    const b = al2("t", /^\d+s?$/) || al2("start", SAYI);
     return {
       tur: "youtube",
       ad: "YouTube",
       id: yt,
       url,
       oran: yol.startsWith("/shorts") ? "9/16" : "16/9",
-      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`,
+      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0${b ? "&start=" + parseInt(b) : ""}`,
       kucuk: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`
     };
   }
-  if (ev === "vimeo.com" || ev === "player.vimeo.com") {
-    const p = yol.split("/").filter(Boolean), i = p.findIndex((x) => SAYI.test(x));
+  if (ait("vimeo.com")) {
+    const v = p.lastIndexOf("video") >= 0 ? p.lastIndexOf("video") : p.lastIndexOf("videos"), i = v >= 0 && SAYI.test(p[v + 1] || "") ? v + 1 : /^(showcase|album|event|user\d*|folder)$/.test(p[0] || "") || p.includes("review") ? -1 : p.findIndex((x) => SAYI.test(x));
     if (i >= 0) {
-      const h = u.searchParams.get("h") || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
-      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}${h ? "?h=" + encodeURIComponent(h) : ""}` };
+      const h = al2("h", /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
+      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}?${h ? "h=" + h + "&" : ""}title=0&byline=0&portrait=0` };
     }
+    return { tur: "baglanti", ad: "Vimeo", url, neden: "Bu Vimeo sayfası ayrı sekmede açılıyor.", not: "Bu bir vitrin, etkinlik ya da inceleme sayfası. Burada oynaması için videonun kendi linkini yapıştırın." };
   }
-  if (ev === "instagram.com" && (m = yol.match(/\/(p|reel|tv)\/([\w-]+)/)))
-    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1]}/${m[2]}/embed` };
-  if (ev === "dropbox.com") {
+  if (ait("instagram.com") && (m = yol.match(/\/(p|reels?|tv)\/([\w-]+)/)))
+    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1] === "reels" ? "reel" : m[1]}/${m[2]}/embed` };
+  if (ait("dropbox.com")) {
     const d = new URL(url);
     d.searchParams.delete("dl");
     d.searchParams.set("raw", "1");
-    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, gorsel: d.href, kucuk: d.href };
-    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, video: d.href };
-    return { tur: "baglanti", ad: "Dropbox", url };
+    const oneri2 = /\.\w{2,4}$/.test(yol) ? adindan(p.at(-1)) : "";
+    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, oneri: oneri2, gorsel: d.href, kucuk: d.href };
+    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, oneri: oneri2, video: d.href };
+    return { tur: "baglanti", ad: /^\/(sh|scl\/fo)\//.test(yol) ? "Dropbox klasörü" : "Dropbox", url, oneri: oneri2, neden: "Dropbox bu dosyayı kendi sayfasında açıyor.", not: "Dropbox’tan yalnız görsel ve videolar sayfanın içinde açılır. PDF ve klasör için Drive linki kullanın." };
   }
-  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, gorsel: url, kucuk: url };
-  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url };
-  return { tur: "baglanti", ad: ev, url };
+  for (const [adresler, ad, neden, not] of KART) if (adresler.some(ait)) return { tur: "baglanti", ad, url, neden, not };
+  const oneri = adindan(p.at(-1));
+  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, oneri, gorsel: url, kucuk: url };
+  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, oneri, video: url };
+  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfa içinde açılması için Drive linki kullanın." };
+  return { tur: "baglanti", ad: ev, url, neden: "Bu kaynak sayfa içinde açılmıyor." };
 }
 var AY_AD = "(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)";
 var GUN = "(?:pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar|pzt|sal|çar|per|cum|cmt|paz)";
@@ -167,7 +198,7 @@ function markaOzeti(b, bugun) {
   const acik = b.icerikler.filter((i) => i.tarih && i.tarih >= bugun && i.durum !== "yayinda").sort((a, c) => (a.tarih + (a.saat || "")).localeCompare(c.tarih + (c.saat || ""))), revde = new Set(b.icerikler.filter((i) => i.durum === "revizyon").map((i) => i.id));
   const kapak = (i) => {
     const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter((x) => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0];
-    return t ? { url: t.url, kapak: t.kapak || null } : null;
+    return t ? { url: t.url, kapak: t.kapak || t.onKapak || null } : null;
   };
   return {
     // Revizyondaki içeriğin notu zaten revizyon satırında görünür; iki kez sayılmaz.
@@ -327,7 +358,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   if (yontem === "POST" && p[0] === "erisim") {
     const c = baglantiCoz(govde.url);
     yok(c, "Geçerli bir bağlantı yapıştırın (https://…)");
-    return { erisim: ek.erisimDene ? await ek.erisimDene(c) : "bilinmiyor" };
+    return ek.erisimDene ? ek.erisimDene(c) : { erisim: "bilinmiyor" };
   }
   if (yontem === "POST" && p[0] === "marka" && !p[1]) {
     const v = temizle("marka", govde);
@@ -420,8 +451,10 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const e = p[1] && await depo.al(tur, p[1]);
     yok(e, "Kayıt bulunamadı", 404);
     if (yontem === "POST" && tur === "teslim" && p[2] === "denetle") {
-      const r = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : "bilinmiyor";
-      return depo.yaz(tur, { ...e, erisim: r, ...r === "acik" ? { kirik: null } : {} });
+      const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: "bilinmiyor" }, son = await depo.al(tur, e.id);
+      yok(son, "Kayıt bulunamadı", 404);
+      if (son.url !== e.url) return son;
+      return depo.yaz(tur, { ...son, erisim, ...onKapak ? { onKapak } : {}, ...oran ? { oran } : {}, ...erisim === "acik" ? { kirik: null } : {} });
     }
     if (yontem === "PUT") {
       const v = temizle(tur, govde);
@@ -431,6 +464,10 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         if ("url" in v) {
           yok(v.url, "Bağlantı gerekli");
           v.kirik = null;
+          if (v.url !== e.url) {
+            v.onKapak = null;
+            v.oran = null;
+          }
         }
       }
       if (tur === "icerik") {
@@ -846,7 +883,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   const gorsel = (i) => {
     if (i.gid) return { gid: i.gid };
     const l = i.hub ? teslimler.filter((t2) => t2.icerik === i.hub.id) : [], s = Math.max(0, ...l.map((t2) => t2.surum || 1)), t = l.filter((t2) => (t2.surum || 1) === s).sort((a, b) => (a.sira || 0) - (b.sira || 0))[0];
-    return t ? { url: t.url, kapak: t.kapak || null } : null;
+    return t ? { url: t.url, kapak: t.kapak || (/vimeocdn/.test(t.onKapak || "") ? t.onKapak : null) } : null;
   };
   const hubGorseli = (i) => {
     const g2 = i && gorsel({ ...i, gid: null });
@@ -1606,14 +1643,17 @@ async function musteriKimligi(r, depo, env) {
   return m && !m.arsiv ? { rol: k.rol, ad: k.ad, marka: k.marka, baglanti: k.id } : null;
 }
 async function erisimDene(c) {
-  const hedef = { drive: c.kucuk, "google-presentation": c.kucuk, "google-document": c.kucuk, "google-spreadsheets": c.kucuk, "drive-klasor": c.cerceve, youtube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + c.id)}`, vimeo: `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(c.url)}`, figma: `https://www.figma.com/api/oembed?url=${encodeURIComponent(c.url)}` }[c.tur];
-  if (!hedef) return "bilinmiyor";
+  const o = (kok, u) => `${kok}?format=json&url=${encodeURIComponent(u)}`, bilinmiyor = { erisim: "bilinmiyor" };
+  const hedef = c.tur === "drive" || c.tur === "drive-klasor" || c.tur.startsWith("google-") ? c.kucuk || c.cerceve : { youtube: o("https://www.youtube.com/oembed", "https://www.youtube.com/watch?v=" + c.id), vimeo: o("https://vimeo.com/api/oembed.json", c.url) + "&width=1280", figma: o("https://www.figma.com/api/oembed", c.url) }[c.tur];
+  if (!hedef) return bilinmiyor;
   try {
     const y = await fetch(hedef, { redirect: "manual", signal: AbortSignal.timeout(6e3) });
-    if (y.status >= 300 && y.status < 400) return /accounts\.google|ServiceLogin|\/login/.test(y.headers.get("location") || "") ? "kapali" : "acik";
-    return y.ok ? "acik" : [401, 403, 404].includes(y.status) ? "kapali" : "bilinmiyor";
+    if (y.status >= 300 && y.status < 400) return { erisim: /accounts\.google|ServiceLogin|\/login/.test(y.headers.get("location") || "") ? "kapali" : "acik" };
+    if (!y.ok) return [401, 403, 404].includes(y.status) ? { erisim: "kapali" } : bilinmiyor;
+    const v = /json/.test(y.headers.get("content-type") || "") ? await y.json().catch(() => null) : null, k = guvenliUrl(v?.thumbnail_url);
+    return { erisim: "acik", ...v?.title ? { baslik: String(v.title).slice(0, 200) } : {}, ...k?.protocol === "https:" && k.href.length < 1500 ? { onKapak: k.href } : {}, ...c.tur === "vimeo" && v?.width > 0 && v?.height > 0 ? { oran: `${Math.round(v.width)}/${Math.round(v.height)}` } : {} };
   } catch {
-    return "bilinmiyor";
+    return bilinmiyor;
   }
 }
 var CERCEVE = "https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com";

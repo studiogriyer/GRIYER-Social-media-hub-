@@ -1,5 +1,5 @@
 // Teslim linkini tanır ve rahat bir önizlemeye çevirir. Hem tarayıcıda hem sunucuda çalışır.
-const SAYI = /^\d+$/;
+const SAYI = /^\d+$/, ANAHTAR = /^[\w-]+$/;
 
 export function guvenliUrl(ham) {
   try {
@@ -7,64 +7,85 @@ export function guvenliUrl(ham) {
     return u.protocol === 'https:' || u.protocol === 'http:' ? u : null;
   } catch { return null; }
 }
+const adindan = s => { try { return decodeURIComponent(s || '').replace(/\.\w{2,4}$/, '').replace(/[-_+]+/g, ' ').trim(); } catch { return ''; } };
 
-/** @returns {null|{tur,ad,cerceve?,gorsel?,kucuk?,indir?,id?,oran?,url}} */
+/** Sayfa içinde açılmayan ama stüdyoda sık gelen kaynaklar. neden: herkese; not: yalnız ekibe. */
+const KART = [
+  [['frame.io', 'f.io'], 'Frame.io', 'Video, Frame.io’da izleniyor ve notlar orada kalıyor.', 'Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar.'],
+  [['wetransfer.com', 'we.tl'], 'WeTransfer', 'Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.', 'WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun.'],
+  [['onedrive.live.com', '1drv.ms', 'sharepoint.com'], 'OneDrive', 'Dosya kurum hesabıyla OneDrive’da açılıyor.', 'Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür.'],
+  [['canva.com', 'canva.link'], 'Canva', 'Tasarım Canva’da açılıyor.', 'Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun.']];
+
+/**
+ * cerceve: gömülecek adres · oran: biliniyorsa en/boy · kaydirir: içinde gezinilen kaynak (telefonda ayrı pencerede açılır)
+ * oneri: linkin içinden okunan ad
+ * @returns {null|{tur,ad,cerceve?,gorsel?,kucuk?,id?,oran?,kaydirir?,oneri?,neden?,not?,url}}
+ */
 export function baglantiCoz(ham) {
   const u = guvenliUrl(ham);
   if (!u) return null;
-  const ev = u.hostname.replace(/^www\./, ''), yol = u.pathname, url = u.href;
+  const ev = u.hostname.replace(/^www\./, ''), yol = u.pathname, url = u.href, p = yol.split('/').filter(Boolean);
+  const ait = d => ev === d || ev.endsWith('.' + d), al = (k, r = ANAHTAR) => { const v = u.searchParams.get(k) || ''; return r.test(v) ? v : ''; };
   let m;
 
-  if (ev === 'drive.google.com') {
-    if ((m = yol.match(/\/folders\/([\w-]+)/)))
-      return { tur: 'drive-klasor', ad: 'Drive klasörü', id: m[1], url, cerceve: `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid` };
-    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || (/^[\w-]+$/.test(u.searchParams.get('id') || '') ? u.searchParams.get('id') : null);
+  if (ev === 'drive.google.com' || ev === 'drive.usercontent.google.com') {
+    // Eski dosyaların linkindeki resourcekey düşerse Drive “erişim yok” der; bütün adreslere taşınır.
+    const rk = al('resourcekey'), r = rk ? '&resourcekey=' + rk : '';
+    const klasor = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || (/folderview$/.test(yol) && al('id'));
+    if (klasor) return { tur: 'drive-klasor', ad: 'Drive klasörü', id: klasor, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor}${r}#grid` };
+    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al('id');
     if (id) return {
-      tur: 'drive', ad: 'Drive', id, url,
-      cerceve: `https://drive.google.com/file/d/${id}/preview`,
-      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
-      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600`,
-      indir: `https://drive.google.com/uc?export=download&id=${id}`
+      tur: 'drive', ad: 'Drive', id, url, kaydirir: true,
+      cerceve: `https://drive.google.com/file/d/${id}/preview${rk ? '?resourcekey=' + rk : ''}`,
+      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000${r}`,
+      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${r}`
     };
   }
-  if (ev === 'docs.google.com' && (m = yol.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/)) && m[2] !== 'e') {
-    const ad = { document: 'Google Docs', presentation: 'Google Slides', spreadsheets: 'Google Sheets' }[m[1]];
-    return { tur: 'google-' + m[1], ad, id: m[2], url, oran: m[1] === 'presentation' ? '16/9' : undefined,
-      cerceve: `https://docs.google.com/${m[1]}/d/${m[2]}/${m[1] === 'presentation' ? 'embed?rm=minimal' : 'preview'}`,
-      kucuk: `https://drive.google.com/thumbnail?id=${m[2]}&sz=w600` };
+  if (ev === 'docs.google.com' && (m = yol.match(/^\/(document|presentation|spreadsheets)(?:\/u\/\d+)?\/d\/(e\/)?([\w-]+)/)) && m[3] !== 'e') {
+    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ''}${id}/`, rk = al('resourcekey'), sunum = tip === 'presentation';
+    // Sunumda alt çubuk açık kalır: ileri, geri ve sayfa seçimi oradadır (oran çubuğu da sayar).
+    return { tur: 'google-' + tip, ad: { document: 'Google Docs', presentation: 'Google Slides', spreadsheets: 'Google Sheets' }[tip], id, url, kaydirir: true, oran: sunum ? '960/569' : undefined,
+      cerceve: kok + (sunum ? 'embed?start=false&loop=false' : yayinli ? (tip === 'document' ? 'pub?embedded=true' : 'pubhtml?widget=true') : 'preview' + (rk ? '?' : '')) + (rk ? (sunum || yayinli ? '&' : '') + 'resourcekey=' + rk : ''),
+      ...(yayinli ? {} : { kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${rk ? '&resourcekey=' + rk : ''}` }) };
   }
-  if (ev === 'figma.com' && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/([\w]+)/))) {
-    const tip = m[1] === 'file' ? 'design' : m[1];
-    const q = new URLSearchParams({ 'embed-host': 'griyer' });
-    for (const k of ['node-id', 'page-id', 'starting-point-node-id', 'scaling', 'content-scaling']) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
-    if (tip === 'proto') { q.set('hide-ui', '1'); if (!q.has('scaling')) q.set('scaling', 'contain'); } else q.set('footer', 'false');
-    return { tur: 'figma', ad: tip === 'proto' ? 'Figma prototip' : 'Figma', id: m[2], url, cerceve: `https://embed.figma.com/${tip}/${m[2]}/hub?${q}` };
+  if ((ev === 'figma.com' || ev === 'embed.figma.com') && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/(\w+)(?:\/branch\/(\w+))?(?:\/([^/]+))?/))) {
+    const tip = m[1] === 'file' ? 'design' : m[1], q = new URLSearchParams({ 'embed-host': 'griyer' });
+    for (const k of ['node-id', 'page-id', 'starting-point-node-id', 'scaling', 'content-scaling', 'hotspot-hints']) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
+    if (tip === 'proto' && !q.has('scaling')) q.set('scaling', 'contain');
+    // Alt bilgi kapanır, ileri/geri okları kalır: tıklanacak yeri olmayan prototipte de ekranlar gezilebilir.
+    q.set('footer', 'false');
+    return { tur: 'figma', ad: { proto: 'Figma prototip', board: 'FigJam', slides: 'Figma Slides', deck: 'Figma Slides' }[tip] || 'Figma', id: m[3] || m[2], url, kaydirir: true, oneri: adindan(m[4]), oran: tip === 'slides' || tip === 'deck' ? '16/9' : undefined,
+      cerceve: `https://embed.figma.com/${tip}/${m[2]}${m[3] ? '/branch/' + m[3] : ''}/hub?${q}` };
   }
-  const yt = ev === 'youtu.be' ? yol.slice(1).split('/')[0]
-    : ev.endsWith('youtube.com') ? (u.searchParams.get('v') || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]) : null;
+  const yt = ev === 'youtu.be' ? p[0] : ait('youtube.com') || ait('youtube-nocookie.com') ? (u.searchParams.get('v') || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]) : null;
   if (yt && /^[\w-]{6,}$/.test(yt)) {
+    const b = al('t', /^\d+s?$/) || al('start', SAYI);
     return { tur: 'youtube', ad: 'YouTube', id: yt, url, oran: yol.startsWith('/shorts') ? '9/16' : '16/9',
-      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`, kucuk: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` };
+      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0${b ? '&start=' + parseInt(b) : ''}`, kucuk: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` };
   }
-  if (ev === 'vimeo.com' || ev === 'player.vimeo.com') {
-    const p = yol.split('/').filter(Boolean), i = p.findIndex(x => SAYI.test(x));
+  if (ait('vimeo.com')) {
+    // Vitrin ve inceleme adreslerindeki ilk sayı video değildir; yalnız gerçek video kimliği gömülür.
+    const v = p.lastIndexOf('video') >= 0 ? p.lastIndexOf('video') : p.lastIndexOf('videos'), i = v >= 0 && SAYI.test(p[v + 1] || '') ? v + 1 : /^(showcase|album|event|user\d*|folder)$/.test(p[0] || '') || p.includes('review') ? -1 : p.findIndex(x => SAYI.test(x));
     if (i >= 0) {
-      const h = u.searchParams.get('h') || (/^[\da-f]{6,}$/.test(p[i + 1] || '') ? p[i + 1] : '');
-      return { tur: 'vimeo', ad: 'Vimeo', id: p[i], url, oran: '16/9', cerceve: `https://player.vimeo.com/video/${p[i]}${h ? '?h=' + encodeURIComponent(h) : ''}` };
+      const h = al('h', /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || '') ? p[i + 1] : '');
+      return { tur: 'vimeo', ad: 'Vimeo', id: p[i], url, oran: '16/9', cerceve: `https://player.vimeo.com/video/${p[i]}?${h ? 'h=' + h + '&' : ''}title=0&byline=0&portrait=0` };
     }
+    return { tur: 'baglanti', ad: 'Vimeo', url, neden: 'Bu Vimeo sayfası ayrı sekmede açılıyor.', not: 'Bu bir vitrin, etkinlik ya da inceleme sayfası. Burada oynaması için videonun kendi linkini yapıştırın.' };
   }
-  if (ev === 'instagram.com' && (m = yol.match(/\/(p|reel|tv)\/([\w-]+)/)))
-    return { tur: 'instagram', ad: 'Instagram', id: m[2], url, cerceve: `https://www.instagram.com/${m[1]}/${m[2]}/embed` };
-  if (ev === 'dropbox.com') {
-    const d = new URL(url); d.searchParams.delete('dl'); d.searchParams.set('raw', '1');
-    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: 'gorsel', ad: 'Dropbox', url, gorsel: d.href, kucuk: d.href };
-    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: 'video', ad: 'Dropbox', url, video: d.href };
-    return { tur: 'baglanti', ad: 'Dropbox', url };
+  if (ait('instagram.com') && (m = yol.match(/\/(p|reels?|tv)\/([\w-]+)/)))
+    return { tur: 'instagram', ad: 'Instagram', id: m[2], url, cerceve: `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/embed` };
+  if (ait('dropbox.com')) {
+    const d = new URL(url); d.searchParams.delete('dl'); d.searchParams.set('raw', '1'); const oneri = /\.\w{2,4}$/.test(yol) ? adindan(p.at(-1)) : '';
+    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: 'gorsel', ad: 'Dropbox', url, oneri, gorsel: d.href, kucuk: d.href };
+    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: 'video', ad: 'Dropbox', url, oneri, video: d.href };
+    return { tur: 'baglanti', ad: /^\/(sh|scl\/fo)\//.test(yol) ? 'Dropbox klasörü' : 'Dropbox', url, oneri, neden: 'Dropbox bu dosyayı kendi sayfasında açıyor.', not: 'Dropbox’tan yalnız görsel ve videolar sayfanın içinde açılır. PDF ve klasör için Drive linki kullanın.' };
   }
-  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: 'gorsel', ad: 'Görsel', url, gorsel: url, kucuk: url };
-  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: 'video', ad: 'Video', url, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url };
-  return { tur: 'baglanti', ad: ev, url };
+  for (const [adresler, ad, neden, not] of KART) if (adresler.some(ait)) return { tur: 'baglanti', ad, url, neden, not };
+  const oneri = adindan(p.at(-1));
+  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: 'gorsel', ad: 'Görsel', url, oneri, gorsel: url, kucuk: url };
+  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: 'video', ad: 'Video', url, oneri, video: url };
+  if (/\.pdf$/i.test(yol)) return { tur: 'pdf', ad: 'PDF', url, oneri, neden: 'PDF ayrı sekmede açılıyor.', not: 'PDF’in sayfa içinde açılması için Drive linki kullanın.' };
+  return { tur: 'baglanti', ad: ev, url, neden: 'Bu kaynak sayfa içinde açılmıyor.' };
 }
 
 const AY = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
@@ -83,7 +104,7 @@ export function topluCoz(metin) {
   const cikti = [];
   for (let s of String(metin || '').split(/\r?\n/)) {
     s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, '').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1 $2')
-      .replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox)\.com|youtu\.be)\/)/gi, '$1https://$2');
+      .replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox|instagram|wetransfer)\.com|(?:app\.|next\.)?frame\.io|f\.io|we\.tl|youtu\.be)\/)/gi, '$1https://$2');
     const linkler = (s.match(/https?:\/\/[^\s,;<>"]+/g) || []).filter(guvenliUrl);
     let t = s; for (const l of linkler) t = t.replace(l, ' '); t = t.trim();
     if (!t && !linkler.length) continue;

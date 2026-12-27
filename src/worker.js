@@ -1,5 +1,6 @@
 // Cloudflare girişi: kimlik doğrulama + API + statik dosyalar. Pages (_worker.js) ve Workers (assets + cron) ile çalışır.
 import { istek, Hata } from './cekirdek.js';
+import { guvenliUrl } from './baglanti.js';
 import { d1Depo } from './depo.js';
 import { uzantilar, zamanli } from './sunucu-ek.js';
 
@@ -60,15 +61,18 @@ async function musteriKimligi(r, depo, env) {
   return m && !m.arsiv ? { rol: k.rol, ad: k.ad, marka: k.marka, baglanti: k.id } : null;
 }
 
-/** Linki müşterinin göreceği gibi, oturumsuz yoklar. Yalnız bilinen adreslere gider. */
+/** Linki müşterinin göreceği gibi, oturumsuz yoklar; Vimeo, YouTube ve Figma'dan ad, kapak ve oranı da alır. Yalnız bilinen adreslere gider. */
 export async function erisimDene(c) {
-  const hedef = { drive: c.kucuk, 'google-presentation': c.kucuk, 'google-document': c.kucuk, 'google-spreadsheets': c.kucuk, 'drive-klasor': c.cerceve, youtube: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + c.id)}`, vimeo: `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(c.url)}`, figma: `https://www.figma.com/api/oembed?url=${encodeURIComponent(c.url)}` }[c.tur];
-  if (!hedef) return 'bilinmiyor';
+  const o = (kok, u) => `${kok}?format=json&url=${encodeURIComponent(u)}`, bilinmiyor = { erisim: 'bilinmiyor' };
+  const hedef = c.tur === 'drive' || c.tur === 'drive-klasor' || c.tur.startsWith('google-') ? c.kucuk || c.cerceve : { youtube: o('https://www.youtube.com/oembed', 'https://www.youtube.com/watch?v=' + c.id), vimeo: o('https://vimeo.com/api/oembed.json', c.url) + '&width=1280', figma: o('https://www.figma.com/api/oembed', c.url) }[c.tur];
+  if (!hedef) return bilinmiyor;
   try {
     const y = await fetch(hedef, { redirect: 'manual', signal: AbortSignal.timeout(6000) });
-    if (y.status >= 300 && y.status < 400) return /accounts\.google|ServiceLogin|\/login/.test(y.headers.get('location') || '') ? 'kapali' : 'acik';
-    return y.ok ? 'acik' : [401, 403, 404].includes(y.status) ? 'kapali' : 'bilinmiyor';
-  } catch { return 'bilinmiyor'; }
+    if (y.status >= 300 && y.status < 400) return { erisim: /accounts\.google|ServiceLogin|\/login/.test(y.headers.get('location') || '') ? 'kapali' : 'acik' };
+    if (!y.ok) return [401, 403, 404].includes(y.status) ? { erisim: 'kapali' } : bilinmiyor;
+    const v = /json/.test(y.headers.get('content-type') || '') ? await y.json().catch(() => null) : null, k = guvenliUrl(v?.thumbnail_url);
+    return { erisim: 'acik', ...(v?.title ? { baslik: String(v.title).slice(0, 200) } : {}), ...(k?.protocol === 'https:' && k.href.length < 1500 ? { onKapak: k.href } : {}), ...(c.tur === 'vimeo' && v?.width > 0 && v?.height > 0 ? { oran: `${Math.round(v.width)}/${Math.round(v.height)}` } : {}) };
+  } catch { return bilinmiyor; }
 }
 
 const CERCEVE = 'https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com';

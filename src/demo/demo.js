@@ -13,7 +13,7 @@ const depo = bellekDepo(kayit || ornekVeri(bugun), k => { try { bellek.setItem(A
 const rol = bellek.getItem('hub.demo.rol') || 'musteri';
 const kim = rol === 'ekip' ? { rol: 'ekip', ad: 'Eslem' } : { rol: 'onay', ad: 'Defne', marka: 'nova', baglanti: 'nova-onay' };
 if (!location.pathname.startsWith('/demo-canli')) gommeKapat();
-const cagir = async (y, yol, g) => istek(depo, kim, y, yol, g && structuredClone(g), { uzantilar: demoUzantilar, erisimDene: async c => c.id && String(c.id).startsWith('ornek') ? 'acik' : 'bilinmiyor' });
+const cagir = async (y, yol, g) => istek(depo, kim, y, yol, g && structuredClone(g), { uzantilar: demoUzantilar, erisimDene: async c => ({ erisim: c.id && String(c.id).startsWith('ornek') ? 'acik' : 'bilinmiyor' }) });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-demo]'); if (!b) return;
   if (b.dataset.demo === 'sifirla') bellek.removeItem(AD); else bellek.setItem('hub.demo.rol', b.dataset.demo);

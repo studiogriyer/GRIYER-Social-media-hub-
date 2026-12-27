@@ -60,7 +60,7 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .levha-ad{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px;font-size:13px;color:var(--soluk)}.levha-ad b{color:var(--metin2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.levha-ad span{flex:none}
 .levha-g{position:relative;display:block;box-shadow:0 6px 22px rgba(11,12,7,.08)}.levha-g .kucuk{width:100%;height:auto;aspect-ratio:4/5;border-radius:2px;background:var(--panel);font-size:13px}.levha-g .kucuk.bos{background:none}.levha-g em{position:absolute;right:9px;top:9px;padding:2px 8px;border-radius:8px;background:rgba(11,12,7,.78);color:#fff;font-style:normal;font-size:12px}.levha:hover .levha-g{box-shadow:0 0 0 2px var(--kara)}.levha-alt{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:var(--soluk)}
 .kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:10px;margin-bottom:26px}.kart-k{display:grid;gap:10px;align-content:start;padding:16px 18px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel);text-decoration:none;box-shadow:var(--golge)}a.kart-k:hover{border-color:var(--cizgi2)}.kart-bas{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.kart-bas strong{font-weight:500;font-size:20px;letter-spacing:-.02em}.kart-k p{color:var(--metin2);font-size:13px}
-.klasor+.levhalar{margin-top:26px}
+.levhalar+.klasor{margin-top:26px}
 
 /* küçük görseller */
 .kucuk{position:relative;flex:none;display:grid;place-items:center;width:48px;height:60px;overflow:hidden;background:var(--yuzey);border-radius:6px;color:var(--metin2);font-size:11px;text-align:center;line-height:1.2;padding:4px}.kucuk b{font-weight:500}.kucuk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kucuk.bos{background:none;border:1.5px dashed var(--cizgi2)}
@@ -70,11 +70,15 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .ay-sec{display:inline-flex;align-items:center;gap:2px}.ay-sec b{min-width:104px;text-align:center}
 
 /* detay */
-.detay-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:10px;font-size:14px}.sahne{position:relative;display:grid;border-radius:8px;overflow:hidden}.serit{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.yaprak{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center}
-.kare{position:relative;display:grid;place-items:center;width:100%;height:calc(100dvh - var(--alt));min-height:340px}.kare img.tam,.kare video{max-width:100%;max-height:calc(100dvh - var(--alt));object-fit:contain;border-radius:4px}.kare iframe{width:100%;height:100%;border:0;border-radius:6px;background:var(--panel)}.kare.cerceve[style]{height:auto;max-height:calc(100dvh - var(--alt));min-height:0}.kare.dikey{width:auto;height:calc(100dvh - var(--alt))!important;max-width:100%;justify-self:center}.kare.kart{align-content:center;gap:14px;background:var(--nav);border-radius:8px;color:var(--metin2);padding:20px;text-align:center}
+.detay-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:10px;font-size:14px}.sahne{position:relative;display:grid}.serit{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.yaprak{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center}
+.kare{position:relative;display:grid;place-items:center;width:100%;height:calc(100dvh - var(--alt));min-height:340px}.kare img.tam,.kare video{max-width:100%;max-height:calc(100dvh - var(--alt));object-fit:contain;border-radius:4px}.kare.cerceve{--boy:calc(100dvh - var(--alt));height:var(--boy);border-radius:4px;background:var(--panel)}.kare.oranli{width:min(100%,calc(var(--boy)*var(--oran)));height:auto;min-height:0;aspect-ratio:var(--oran)}
+.kare iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0}.kare.acildi iframe{opacity:1;background:var(--panel)}
+.bekle{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}.bekle .fon{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.bekle p,.bekle-gec{position:relative}.bekle-ilk{padding:5px 12px;border-radius:8px;background:var(--yuzey);color:var(--metin2);font-size:13px}.bekle-gec{display:none;gap:12px;max-width:420px;padding:18px 20px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel);color:var(--metin2)}.bekle-gec span{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.kare.gec .bekle-ilk,.kare.acildi .bekle{display:none}.kare.gec .bekle-gec{display:grid}.kare.gec iframe{pointer-events:none}
+.kalkan{display:none;position:absolute;inset:0;border:0;background:none}.kalkan span{position:absolute;left:50%;bottom:12px;translate:-50%;padding:9px 15px;border-radius:var(--r2);background:rgba(11,12,7,.86);color:#fff;font-size:14px;font-weight:500;white-space:nowrap}
+.kare.kart{align-content:center;gap:14px;background:var(--nav);border-radius:8px;color:var(--metin2);padding:20px;text-align:center}.kare.kart{height:min(var(--boy,60dvh),420px)}.kare.kart p{max-width:44ch}.sahne:has(.kart):not(:has(.kare:not(.kart)))+.sahne-alt{display:none}
 .rozet{position:absolute;left:50%;bottom:14px;translate:-50%;padding:5px 11px;border-radius:8px;background:rgba(11,12,7,.82);color:#fff;font-size:13px;white-space:nowrap}
 .ok{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border:0;border-radius:50%;background:var(--panel);font-size:18px;box-shadow:0 2px 12px rgba(0,0,0,.16)}.ok.sol{left:10px}.ok.sag{right:10px}.sayac{position:absolute;right:12px;top:12px;padding:3px 9px;border-radius:12px;background:rgba(11,12,7,.75);color:#fff;font-size:13px}
-.sahne-alt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;font-size:13px}.sahne:fullscreen,.sahte-tam{background:var(--kara);border-radius:0;align-content:center}.sahte-tam{position:fixed;inset:0;z-index:99}:is(.sahne:fullscreen,.sahte-tam) .kare{height:100dvh!important;max-height:none}:is(.sahne:fullscreen,.sahte-tam) :is(img.tam,video){max-height:100dvh;border-radius:0}
+.sahne-alt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:10px;font-size:13px}.sahne:fullscreen,.sahte-tam{background:var(--kara);border-radius:0;align-content:center}.sahte-tam{position:fixed;inset:0;z-index:99}:is(.sahne:fullscreen,.sahte-tam) .kare{--boy:100dvh!important;border-radius:0}:is(.sahne:fullscreen,.sahte-tam) .kare:not(.oranli){height:100dvh}:is(.sahne:fullscreen,.sahte-tam) .yaprak{justify-items:center}:is(.sahne:fullscreen,.sahte-tam) :is(img.tam,video){max-height:100dvh;border-radius:0}
 .ekip-dosya,.ekip-eylem{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:12px;margin-top:10px;border-top:1px solid var(--cizgi2)}.ekip-eylem{border:0;padding:0;margin:0}
 .bilgi{width:100%}.bilgi div{display:grid;grid-template-columns:110px 1fr;padding:6px 0;font-size:13px}.bilgi dt{color:var(--soluk)}.bilgi dd{font-weight:500}
 .metin{display:grid;gap:8px;justify-items:start}.metin h3{font-size:13px;margin-top:8px}.metin p{white-space:pre-line;overflow-wrap:anywhere;color:var(--metin2)}.metin-ust{display:flex;justify-content:space-between;align-items:center}.ic-not{margin-top:8px;padding:12px 14px;background:var(--zemin);border-radius:8px;font-size:14px}
@@ -92,12 +96,12 @@ main{padding:0 10px 10px;max-width:1720px;margin:auto}
 .gun .etk{border:0;padding:3px 7px;border-radius:5px;background:var(--yuzey);font-size:12.5px;line-height:1.3;text-align:left}.gun a.ic{display:grid;gap:4px;text-decoration:none;font-size:12.5px;line-height:1.3}.gun a.ic>span:nth-child(2){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gun .kucuk{width:100%;height:58px}.gun a.onayda .kucuk::after{content:"";position:absolute;inset:0;border:3px solid var(--lime);border-radius:inherit}.gun a.ic .durum,.takvim .gecen{display:none}.bos-ay{padding-top:14px}
 
 /* pencere ve form */
-dialog{border:0;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border-radius:var(--r);background:var(--panel);color:inherit;overflow:auto;overscroll-behavior:contain}dialog.genis{width:min(1240px,calc(100vw - 20px))}dialog::backdrop{background:rgba(11,12,7,.5)}
-.form{display:grid;gap:18px;padding:24px}.form header,.dosya-pencere header{display:flex;justify-content:space-between;align-items:center;gap:12px}.form h2,.dosya-pencere h2{font-size:21px;letter-spacing:-.022em;line-height:1.2}.dosya-pencere{padding:18px}.dosya-pencere header{padding-bottom:12px}
+dialog{border:0;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border-radius:var(--r);background:var(--panel);color:inherit;overflow:auto;overscroll-behavior:contain}dialog.genis{width:min(1400px,calc(100vw - 20px))}dialog::backdrop{background:rgba(11,12,7,.5)}
+.form{display:grid;gap:18px;padding:24px}.form header{display:flex;justify-content:space-between;align-items:center;gap:12px}.form h2{font-size:21px;letter-spacing:-.022em;line-height:1.2}.dosya-pencere{--alt:170px;padding:14px 18px 18px}.dosya-bar{display:flex;align-items:center;gap:4px 10px;min-height:36px;margin-bottom:9px;font-size:13px;scroll-margin-top:18px}.dosya-bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.dosya-bar span{flex:none}.dosya-bar .bosluk{flex:1}.adimlar{display:grid;gap:10px;margin:0;padding-left:20px;color:var(--metin2)}
 .alanlar{display:flex;flex-wrap:wrap;gap:16px 12px}.alan{display:grid;gap:6px;flex:1 1 100%;align-content:start}.alan.yarim{flex:1 1 calc(50% - 6px);min-width:180px}label{font-size:14px;font-weight:500}
 input:not([type=checkbox]),textarea,.alan select{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--cizgi2);border-radius:var(--r2);background:var(--panel);font-size:16px;font-weight:400}textarea{resize:vertical;line-height:1.45}::placeholder{color:#7a7c75}
 .form footer{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;margin-bottom:-12px;background:var(--panel)}.form-hata{color:var(--uyari);font-size:14px;font-weight:500}.form-hata:empty{display:none}.uyari,.erisim.kapali{color:var(--uyari);font-weight:500;font-size:14px}.erisim{font-size:14px;color:var(--metin2)}.erisim.acik{font-weight:500;color:var(--metin)}
-.deneme{margin:4px 0 8px;border-radius:8px;overflow:hidden;background:var(--yuzey)}.deneme .kare{height:220px;min-height:0;max-height:220px}.deneme img.tam,.deneme video{max-height:220px}.on-liste{display:grid;gap:6px;list-style:none;font-size:14px}.on-liste span{color:var(--soluk)}
+.deneme{margin:4px 0 8px;border-radius:8px;overflow:hidden;background:var(--yuzey)}.deneme .kare{--boy:220px;height:220px;min-height:0;max-height:220px;margin:auto}.deneme .kare.oranli{height:auto}.deneme .kalkan{display:none}.deneme img.tam,.deneme video{max-height:220px}.on-liste{display:grid;gap:6px;list-style:none;font-size:14px}.on-liste span{color:var(--soluk)}
 .kutu{display:flex;align-items:center;gap:9px;font-weight:400;font-size:14px}.kutu input{width:18px;height:18px;accent-color:var(--kara);flex:none}.kutu small{display:block}.secimler{display:grid;gap:12px}
 .linkler>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--cizgi)}.yeni-link{display:flex;gap:8px;flex-wrap:wrap}.yeni-link input{flex:1 1 180px;width:auto!important}
 .giris{display:grid;place-items:center;min-height:100dvh}.giris .form{width:min(400px,100%);padding:32px}
@@ -105,7 +109,9 @@ input:not([type=checkbox]),textarea,.alan select{width:100%;min-height:42px;padd
 
 @media(max-width:1200px){.iki{grid-template-columns:400px minmax(0,1fr)}.kuyu{padding-inline:18px}}
 @media(max-width:960px){.iki{display:flex;flex-direction:column;height:auto}.panel,.kuyu{overflow:visible}.iki:not(.detay,.acik,.izgarada)>.kuyu{display:none}.iki.izgarada .bolum{display:none}.kuyu{padding:14px}.detay>.kuyu{order:-1}.detay{padding-bottom:76px}
-.kare,.kare.cerceve[style]{height:auto;min-height:0}.kare:not(.kart) iframe{height:62vh}.kare.cerceve[style] iframe{height:100%}.kare img.tam,.kare video{max-height:72vh;width:auto}.kare.kart{min-height:240px}.karar-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0}}
+.kare{height:auto;min-height:0}.kare.cerceve{--boy:62dvh}.kalkan{display:block}
+/* telefonda dosya penceresi ekranı kaplar: yalnız dosyanın içi kayar, sayfa kıpırdamaz */
+dialog.genis{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:hidden}.dosya-pencere{--alt:128px;padding:8px 10px}.dosya-pencere .kare.cerceve{--boy:calc(100dvh - var(--alt) - env(safe-area-inset-bottom))}.dosya-pencere .kalkan,:is(.sahne:fullscreen,.sahte-tam) .kalkan{display:none}.kare img.tam,.kare video{max-height:72vh;width:auto}.kare.kart{min-height:240px}.karar-bar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0}}
 @media(max-width:720px){main{padding:0 8px 8px}.ust{flex-wrap:wrap;gap:8px;padding:9px 10px 8px}.ust .moduller{order:5;flex:1 0 100%}.moduller a{min-height:38px}.dugme,select{min-height:40px}.parcali button{min-height:34px}.panel-ust,.sayfa-ust{padding:16px}.bolum summary{padding:15px 16px}.govde{padding:0 16px 16px}.panel-ust .iri{width:100%}body{font-size:15px}
 .detay-bar{gap:4px}.detay-bar .parcali button{padding:0 8px}.detay-bar .dugme{padding:0 9px}.detay-bar .simge{width:34px;padding:0}.gun-ad,.gun.dis,.gun.bosgun{display:none}.takvim{padding:0 16px}.gunler{grid-template-columns:1fr;border:0}.gun{min-height:0;border:0;border-bottom:1px solid var(--cizgi-ic);padding:12px 0}.gun em{display:inline;font-style:normal;font-weight:400;margin-left:6px}.gun a.ic{grid-template-columns:auto 1fr;align-items:center;font-size:15px;gap:12px}.gun .kucuk{width:48px;height:60px}.gun .etk{font-size:14px;padding:7px 10px}.izgara-sar{padding:14px 0}.izgara-ust{padding:0 12px}.form{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -116,14 +122,14 @@ input:not([type=checkbox]),textarea,.alan select{width:100%;min-height:42px;padd
 /* ay tablosu */
 .ay-tablo{display:grid;gap:8px}.ay-satir{display:grid;grid-template-columns:auto minmax(230px,300px) minmax(0,1fr);gap:12px;padding:10px;border:1px solid var(--cizgi);border-radius:var(--r-kart);background:var(--panel)}.ay-satir>a .kucuk{width:80px;height:100px}.ay-kunye{display:grid;gap:6px;align-content:start}.ay-kunye>div{display:flex;gap:6px;align-items:center}
 .ay-satir :is(input:not([type=checkbox]),select,textarea){min-height:32px;padding:5px 8px;font-size:13px;border-color:var(--cizgi);border-radius:8px}.ay-satir input[type=text]{font-weight:500}.ay-satir input[type=date]{flex:1.5}.ay-satir input[type=time]{flex:1}.ay-satir select{flex:1;font-weight:400}.ay-satir :is(input,select,textarea):hover{border-color:var(--cizgi2)}
-.satir .kucuk.bos b{display:none}
+.satir .kucuk{padding:2px;font-size:9.5px;letter-spacing:-.02em}.satir .kucuk.bos b{display:none}
 @media(max-width:720px){.ay-satir{grid-template-columns:auto minmax(0,1fr)}.ay-satir textarea{grid-column:1/-1}.ay-satir :is(input:not([type=checkbox]),select,textarea){font-size:16px;min-height:40px}.ay-satir>a .kucuk{width:52px;height:65px}.ay-kunye>div{flex-wrap:wrap}}
 
 h1:focus{outline:0}#bildirim button{white-space:nowrap;flex:none;margin-left:10px;padding:6px 10px;border:0;border-radius:8px;background:var(--lime);color:var(--kara);font-weight:500}#bildirim.acik button{pointer-events:auto}
 .tam-kapat{display:none;position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--kara);font-size:22px}:is(.sahne:fullscreen,.sahte-tam) .tam-kapat{display:block}:is(.sahne:fullscreen,.sahte-tam) .sayac{right:70px;top:24px}
 .tel-gorsel .serit{position:absolute;inset:0}.tel-gorsel .yaprak{position:relative}.telefon .devam{border:0;background:none;padding:4px 0;color:var(--soluk)}
 @media(max-width:960px){#bildirim{bottom:calc(14px + env(safe-area-inset-bottom))}body:has(.karar-bar) #bildirim{bottom:calc(84px + env(safe-area-inset-bottom))}.detay .kare:not(.cerceve) :is(img.tam,video){max-height:42vh}.sahne-alt{flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}.sahne-alt>*{flex:none}.sahne-alt .dugme{padding:0 10px;font-size:13px}}
-@media(max-width:720px){#bildirim{width:calc(100vw - 20px);max-width:none;display:flex;align-items:center;justify-content:space-between}.geri-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.detay-bar>.dugme:first-child{width:44px;height:44px;padding:0}.detay .panel-ust{gap:6px;padding:13px 16px}.detay .bolum summary{padding:11px 16px 8px}.simge,.detay-bar .simge{width:44px;height:44px}.parcali button{min-height:38px}.yazi{padding:12px 0}.takvim.kisa .gecmis{display:none}.takvim .gecen{display:inline-flex;margin:14px 0 4px}.gun a.ic{grid-template-columns:auto 1fr auto!important}.gun a.ic .durum{display:inline-flex}.gun.bugun.bosgun{display:block}.gun a.ic>span:nth-child(2){display:-webkit-box}.detay-bar .soluk{font-size:13px}}
+@media(max-width:720px){.dosya-bar>b+.soluk{display:none}#bildirim{width:calc(100vw - 20px);max-width:none;display:flex;align-items:center;justify-content:space-between}.geri-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.detay-bar>.dugme:first-child{width:44px;height:44px;padding:0}.detay .panel-ust{gap:6px;padding:13px 16px}.detay .bolum summary{padding:11px 16px 8px}.simge,.detay-bar .simge{width:44px;height:44px}.parcali button{min-height:38px}.yazi{padding:12px 0}.takvim.kisa .gecmis{display:none}.takvim .gecen{display:inline-flex;margin:14px 0 4px}.gun a.ic{grid-template-columns:auto 1fr auto!important}.gun a.ic .durum{display:inline-flex}.gun.bugun.bosgun{display:block}.gun a.ic>span:nth-child(2){display:-webkit-box}.detay-bar .soluk{font-size:13px}}
 .gun.uzerinde{box-shadow:inset 0 0 0 2px var(--kara)}.gun a.ic[draggable=true]{cursor:grab}
 .resim{position:relative;display:block;width:fit-content;max-width:100%}.resim img{display:block}.isaret-kip .resim{cursor:crosshair;outline:3px solid var(--lime);outline-offset:-3px}.nokta{position:absolute;translate:-50% -50%;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--kara);color:#fff;font-size:13px;font-weight:500;box-shadow:0 2px 8px #0005}.nokta::after{content:"";position:absolute;inset:-9px}.nokta-no{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-right:4px;border:0;border-radius:50%;background:var(--kara);color:#fff;font-size:12px}.nokta.parla{background:var(--lime);color:var(--kara)}.olay.parla{background:var(--yuzey);border-radius:8px}.detay-sol:not(:has(img.tam)) [data-is=isaretle]{display:none}
 
@@ -215,6 +221,7 @@ main.ekip .d-onayda{background:var(--yuzey);color:var(--metin)}main.ekip .d-tasl
 </style></head><body><div id="uyg"></div><div id="bildirim" role="status" aria-live="polite"></div>
 <script type="module">// src/baglanti.js
 var SAYI = /^\d+$/;
+var ANAHTAR = /^[\w-]+$/;
 function guvenliUrl(ham2) {
   try {
     const u = new URL(String(ham2 || "").trim());
@@ -223,81 +230,111 @@ function guvenliUrl(ham2) {
     return null;
   }
 }
+var adindan = (s) => {
+  try {
+    return decodeURIComponent(s || "").replace(/\.\w{2,4}$/, "").replace(/[-_+]+/g, " ").trim();
+  } catch {
+    return "";
+  }
+};
+var KART = [
+  [["frame.io", "f.io"], "Frame.io", "Video, Frame.io’da izleniyor ve notlar orada kalıyor.", "Kapak görseli eklerseniz müşteri burada ne olduğunu görür. Onay videosu için Vimeo ya da Drive linki sayfanın içinde oynar."],
+  [["wetransfer.com", "we.tl"], "WeTransfer", "Dosyalar WeTransfer’dan iniyor; link bir süre sonra kapanır.", "WeTransfer linki kısa sürede kapanır (ücretsiz planda en çok 3 gün). Kalıcı olması için dosyayı Drive’a koyun."],
+  [["onedrive.live.com", "1drv.ms", "sharepoint.com"], "OneDrive", "Dosya kurum hesabıyla OneDrive’da açılıyor.", "Kapak görseli eklerseniz dosyayı açamayan da burada ne olduğunu görür."],
+  [["canva.com", "canva.link"], "Canva", "Tasarım Canva’da açılıyor.", "Sayfanın içinde görünmesi için PDF ya da görsel olarak Drive’a koyun."]
+];
 function baglantiCoz(ham2) {
   const u = guvenliUrl(ham2);
   if (!u) return null;
-  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href;
+  const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href, p = yol.split("/").filter(Boolean);
+  const ait = (d2) => ev === d2 || ev.endsWith("." + d2), al2 = (k, r = ANAHTAR) => {
+    const v = u.searchParams.get(k) || "";
+    return r.test(v) ? v : "";
+  };
   let m;
-  if (ev === "drive.google.com") {
-    if (m = yol.match(/\/folders\/([\w-]+)/))
-      return { tur: "drive-klasor", ad: "Drive klasörü", id: m[1], url, cerceve: `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid` };
-    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || (/^[\w-]+$/.test(u.searchParams.get("id") || "") ? u.searchParams.get("id") : null);
+  if (ev === "drive.google.com" || ev === "drive.usercontent.google.com") {
+    const rk = al2("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
+    const klasor = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al2("id");
+    if (klasor) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor}${r}#grid` };
+    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al2("id");
     if (id) return {
       tur: "drive",
       ad: "Drive",
       id,
       url,
-      cerceve: `https://drive.google.com/file/d/${id}/preview`,
-      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000`,
-      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600`,
-      indir: `https://drive.google.com/uc?export=download&id=${id}`
+      kaydirir: true,
+      cerceve: `https://drive.google.com/file/d/${id}/preview${rk ? "?resourcekey=" + rk : ""}`,
+      gorsel: `https://drive.google.com/thumbnail?id=${id}&sz=w2000${r}`,
+      kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${r}`
     };
   }
-  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/)) && m[2] !== "e") {
-    const ad2 = { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[m[1]];
+  if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)(?:\/u\/\d+)?\/d\/(e\/)?([\w-]+)/)) && m[3] !== "e") {
+    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ""}${id}/`, rk = al2("resourcekey"), sunum = tip === "presentation";
     return {
-      tur: "google-" + m[1],
-      ad: ad2,
-      id: m[2],
+      tur: "google-" + tip,
+      ad: { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[tip],
+      id,
       url,
-      oran: m[1] === "presentation" ? "16/9" : void 0,
-      cerceve: `https://docs.google.com/${m[1]}/d/${m[2]}/${m[1] === "presentation" ? "embed?rm=minimal" : "preview"}`,
-      kucuk: `https://drive.google.com/thumbnail?id=${m[2]}&sz=w600`
+      kaydirir: true,
+      oran: sunum ? "960/569" : void 0,
+      cerceve: kok + (sunum ? "embed?start=false&loop=false" : yayinli ? tip === "document" ? "pub?embedded=true" : "pubhtml?widget=true" : "preview" + (rk ? "?" : "")) + (rk ? (sunum || yayinli ? "&" : "") + "resourcekey=" + rk : ""),
+      ...yayinli ? {} : { kucuk: `https://drive.google.com/thumbnail?id=${id}&sz=w600${rk ? "&resourcekey=" + rk : ""}` }
     };
   }
-  if (ev === "figma.com" && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/([\w]+)/))) {
-    const tip = m[1] === "file" ? "design" : m[1];
-    const q = new URLSearchParams({ "embed-host": "griyer" });
-    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
-    if (tip === "proto") {
-      q.set("hide-ui", "1");
-      if (!q.has("scaling")) q.set("scaling", "contain");
-    } else q.set("footer", "false");
-    return { tur: "figma", ad: tip === "proto" ? "Figma prototip" : "Figma", id: m[2], url, cerceve: `https://embed.figma.com/${tip}/${m[2]}/hub?${q}` };
+  if ((ev === "figma.com" || ev === "embed.figma.com") && (m = yol.match(/^\/(design|file|proto|board|slides|deck)\/(\w+)(?:\/branch\/(\w+))?(?:\/([^/]+))?/))) {
+    const tip = m[1] === "file" ? "design" : m[1], q = new URLSearchParams({ "embed-host": "griyer" });
+    for (const k of ["node-id", "page-id", "starting-point-node-id", "scaling", "content-scaling", "hotspot-hints"]) if (u.searchParams.get(k)) q.set(k, u.searchParams.get(k));
+    if (tip === "proto" && !q.has("scaling")) q.set("scaling", "contain");
+    q.set("footer", "false");
+    return {
+      tur: "figma",
+      ad: { proto: "Figma prototip", board: "FigJam", slides: "Figma Slides", deck: "Figma Slides" }[tip] || "Figma",
+      id: m[3] || m[2],
+      url,
+      kaydirir: true,
+      oneri: adindan(m[4]),
+      oran: tip === "slides" || tip === "deck" ? "16/9" : void 0,
+      cerceve: `https://embed.figma.com/${tip}/${m[2]}${m[3] ? "/branch/" + m[3] : ""}/hub?${q}`
+    };
   }
-  const yt = ev === "youtu.be" ? yol.slice(1).split("/")[0] : ev.endsWith("youtube.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
+  const yt = ev === "youtu.be" ? p[0] : ait("youtube.com") || ait("youtube-nocookie.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
   if (yt && /^[\w-]{6,}$/.test(yt)) {
+    const b = al2("t", /^\d+s?$/) || al2("start", SAYI);
     return {
       tur: "youtube",
       ad: "YouTube",
       id: yt,
       url,
       oran: yol.startsWith("/shorts") ? "9/16" : "16/9",
-      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`,
+      cerceve: `https://www.youtube-nocookie.com/embed/${yt}?rel=0${b ? "&start=" + parseInt(b) : ""}`,
       kucuk: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`
     };
   }
-  if (ev === "vimeo.com" || ev === "player.vimeo.com") {
-    const p = yol.split("/").filter(Boolean), i = p.findIndex((x) => SAYI.test(x));
+  if (ait("vimeo.com")) {
+    const v = p.lastIndexOf("video") >= 0 ? p.lastIndexOf("video") : p.lastIndexOf("videos"), i = v >= 0 && SAYI.test(p[v + 1] || "") ? v + 1 : /^(showcase|album|event|user\d*|folder)$/.test(p[0] || "") || p.includes("review") ? -1 : p.findIndex((x) => SAYI.test(x));
     if (i >= 0) {
-      const h = u.searchParams.get("h") || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
-      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}${h ? "?h=" + encodeURIComponent(h) : ""}` };
+      const h = al2("h", /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
+      return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}?${h ? "h=" + h + "&" : ""}title=0&byline=0&portrait=0` };
     }
+    return { tur: "baglanti", ad: "Vimeo", url, neden: "Bu Vimeo sayfası ayrı sekmede açılıyor.", not: "Bu bir vitrin, etkinlik ya da inceleme sayfası. Burada oynaması için videonun kendi linkini yapıştırın." };
   }
-  if (ev === "instagram.com" && (m = yol.match(/\/(p|reel|tv)\/([\w-]+)/)))
-    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1]}/${m[2]}/embed` };
-  if (ev === "dropbox.com") {
+  if (ait("instagram.com") && (m = yol.match(/\/(p|reels?|tv)\/([\w-]+)/)))
+    return { tur: "instagram", ad: "Instagram", id: m[2], url, cerceve: `https://www.instagram.com/${m[1] === "reels" ? "reel" : m[1]}/${m[2]}/embed` };
+  if (ait("dropbox.com")) {
     const d2 = new URL(url);
     d2.searchParams.delete("dl");
     d2.searchParams.set("raw", "1");
-    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, gorsel: d2.href, kucuk: d2.href };
-    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, video: d2.href };
-    return { tur: "baglanti", ad: "Dropbox", url };
+    const oneri2 = /\.\w{2,4}$/.test(yol) ? adindan(p.at(-1)) : "";
+    if (/\.(png|jpe?g|webp|gif)$/i.test(yol)) return { tur: "gorsel", ad: "Dropbox", url, oneri: oneri2, gorsel: d2.href, kucuk: d2.href };
+    if (/\.(mp4|mov|webm)$/i.test(yol)) return { tur: "video", ad: "Dropbox", url, oneri: oneri2, video: d2.href };
+    return { tur: "baglanti", ad: /^\/(sh|scl\/fo)\//.test(yol) ? "Dropbox klasörü" : "Dropbox", url, oneri: oneri2, neden: "Dropbox bu dosyayı kendi sayfasında açıyor.", not: "Dropbox’tan yalnız görsel ve videolar sayfanın içinde açılır. PDF ve klasör için Drive linki kullanın." };
   }
-  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, gorsel: url, kucuk: url };
-  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, video: url };
-  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url };
-  return { tur: "baglanti", ad: ev, url };
+  for (const [adresler, ad2, neden, not] of KART) if (adresler.some(ait)) return { tur: "baglanti", ad: ad2, url, neden, not };
+  const oneri = adindan(p.at(-1));
+  if (/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(yol)) return { tur: "gorsel", ad: "Görsel", url, oneri, gorsel: url, kucuk: url };
+  if (/\.(mp4|webm|mov)$/i.test(yol)) return { tur: "video", ad: "Video", url, oneri, video: url };
+  if (/\.pdf$/i.test(yol)) return { tur: "pdf", ad: "PDF", url, oneri, neden: "PDF ayrı sekmede açılıyor.", not: "PDF’in sayfa içinde açılması için Drive linki kullanın." };
+  return { tur: "baglanti", ad: ev, url, neden: "Bu kaynak sayfa içinde açılmıyor." };
 }
 var AY = ["oca", "şub", "mar", "nis", "may", "haz", "tem", "ağu", "eyl", "eki", "kas", "ara"];
 var AY_AD = "(?:ocak|oca|şubat|şub|mart|mar|nisan|nis|mayıs|may|haziran|haz|temmuz|tem|ağustos|ağu|eylül|eyl|ekim|eki|kasım|kas|aralık|ara)";
@@ -314,7 +351,7 @@ var SUS_SON = /(?:[\s\-–—|:;,•*_]+|\p{Extended_Pictographic}\u{FE0F}?)$/u;
 function topluCoz(metin) {
   const cikti = [];
   for (let s of String(metin || "").split(/\r?\n/)) {
-    s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, "").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 $2").replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox)\.com|youtu\.be)\/)/gi, "$1https://$2");
+    s = s.trim().replace(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–]?\s*[^:\d]{1,40}:\s*/, "").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 $2").replace(/(^|[\s(])((?:(?:drive|docs)\.google\.com|(?:www\.)?(?:figma|youtube|vimeo|dropbox|instagram|wetransfer)\.com|(?:app\.|next\.)?frame\.io|f\.io|we\.tl|youtu\.be)\/)/gi, "$1https://$2");
     const linkler = (s.match(/https?:\/\/[^\s,;<>"]+/g) || []).filter(guvenliUrl);
     let t = s;
     for (const l of linkler) t = t.replace(l, " ");
@@ -617,27 +654,55 @@ var gommeKapat = () => {
   gomulebilir = false;
 };
 var img = (src, sinif, alt) => html`<img src="${src}" class="${sinif}" alt="${alt || ""}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+var acik = /* @__PURE__ */ new Map();
+var kapakOf = (t) => t.kapak || t.onKapak;
 function kucuk(t, sinif = "") {
   if (!t) return html`<span class="kucuk bos ${sinif}"><b>Görsel bekleniyor</b></span>`;
-  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = t.kapak || c.kucuk;
+  const c = baglantiCoz(t.url) || { ad: "Bağlantı" }, g = kapakOf(t) || c.kucuk;
   return html`<span class="kucuk ${sinif}"><b>${c.ad}</b>${g ? img(g, "", t.baslik) : ""}</span>`;
 }
 var kaynakta = (t, c) => html`<a class="dugme" href="${t.url}" target="_blank" rel="noopener">Kaynağında aç</a>`;
+function cerceve(t, c, dikey) {
+  const oran = t.oran || (dikey ? "9/16" : c.oran), k = kapakOf(t) || c.kucuk;
+  return html`<div class="kare cerceve ${oran ? "oranli" : ""}" style="${oran ? "--oran:" + oran : ""}"><div class="bekle">${k ? img(k, "fon") : ""}<p class="bekle-ilk">${c.ad} açılıyor…</p><div class="bekle-gec"><p>${c.ad} yanıt vermedi. İnternet bağlantınız ya da şirket ağınız engelliyor olabilir.</p><span>${kaynakta(t, c)}<button class="dugme" data-is="yenidenDene">Yeniden dene</button></span></div></div>
+    <iframe data-src="${c.cerceve}" title="${t.baslik || c.ad}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${c.kaydirir && !dikey ? html`<button class="kalkan" data-is="buyut" data-id="${t.id}"><span>Büyütüp gezin</span></button>` : ""}</div>`;
+}
+var kart = (t, c) => html`<div class="kare kart"><b>${c.ad}</b>${gomulebilir || !c.cerceve ? c.neden ? html`<p>${c.neden}</p>` : "" : html`<p>Canlı sistemde burada açılır.</p>`}${kaynakta(t, c)}</div>`;
 function buyuk(t, tip, isaret = []) {
   const c = baglantiCoz(t.url);
   if (!c) return html`<div class="kare kart"><p>Bağlantı okunamadı.</p></div>`;
-  const dikey = tip === "reel" || tip === "story", oran = dikey ? "9/16" : c.oran;
-  if (c.video) return html`<div class="kare"><video src="${c.video}" controls playsinline preload="metadata" ${t.kapak ? html`poster="${t.kapak}"` : ""}></video></div>`;
+  const dikey = tip === "reel" || tip === "story", kapak = kapakOf(t);
+  acik.set(String(t.id), t);
+  if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ""}></video></div>`;
   const duragan = !dikey && (tip === "post" || tip === "carousel");
-  const g = !gomulebilir && t.kapak ? t.kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? t.kapak : null;
-  if (g) return html`<div class="kare" ${c.cerceve && gomulebilir ? html`data-yedek="${c.cerceve}"` : ""}><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada oynar</span>` : ""}</div>`;
-  if (c.cerceve && gomulebilir) return html`<div class="kare cerceve ${dikey ? "dikey" : ""}" style="${oran ? "aspect-ratio:" + oran : ""}"><iframe src="${c.cerceve}" title="${t.baslik || c.ad}" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  return html`<div class="kare kart"><p>${c.ad}</p>${kaynakta(t, c)}</div>`;
+  const g = !gomulebilir && kapak ? kapak : c.tur === "gorsel" ? t.kapak || c.gorsel : duragan && c.tur === "drive" ? c.gorsel : !gomulebilir || !c.cerceve ? kapak : null;
+  if (g) return html`<div class="kare" data-t="${t.id}"><span class="resim" data-t="${t.id}">${img(g, "tam", t.baslik)}${isaret.filter((o) => o.nokta.t === t.id).map((o) => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada ${c.kaydirir ? "açılır" : "oynar"}</span>` : c.neden ? html`<a class="rozet" href="${t.url}" target="_blank" rel="noopener">${c.ad} · ayrı sekmede aç</a>` : ""}</div>`;
+  return c.cerceve && gomulebilir ? cerceve(t, c, dikey) : kart(t, c);
 }
+var SURE = 12e3;
+function baslatCerceve(k) {
+  const f = k.querySelector("iframe");
+  clearTimeout(k.sayac);
+  k.classList.remove("acildi", "gec");
+  f.onload = () => {
+    clearTimeout(k.sayac);
+    k.classList.remove("gec");
+    k.classList.add("acildi");
+  };
+  f.src = f.dataset.src;
+  k.sayac = setTimeout(() => k.classList.add("gec"), SURE);
+}
+var goz = globalThis.IntersectionObserver && new IntersectionObserver((l) => {
+  for (const x of l) if (x.isIntersecting) {
+    goz.unobserve(x.target);
+    baslatCerceve(x.target);
+  }
+}, { threshold: 0.01 });
+var izle = (kok) => kok.querySelectorAll("iframe[data-src]:not([src])").forEach((f) => goz ? goz.observe(f.closest(".kare")) : baslatCerceve(f.closest(".kare")));
 function sahne(liste2, tip, isaret, isaretlenir) {
   if (!liste2.length) return html`<div class="sahne"><div class="kare kart"><p>Bu içeriğin görseli henüz eklenmedi.</p></div></div>`;
   const t = liste2[0], c = baglantiCoz(t.url) || {};
-  return html`<div class="sahne" tabindex="0" aria-label="Önizleme">
+  return html`<div class="sahne" tabindex="0" aria-label="Önizleme" data-imza="${JSON.stringify([tip, liste2.map((x) => [x.id, x.url, x.kapak, x.onKapak, x.oran])])}">
     <div class="serit">${liste2.map((x) => html`<div class="yaprak">${buyuk(x, tip, isaret)}</div>`)}</div>
     ${liste2.length > 1 ? html`<button class="ok sol" data-is="kaydir" data-yon="-1" aria-label="Önceki görsel">←</button><button class="ok sag" data-is="kaydir" data-yon="1" aria-label="Sonraki görsel">→</button><span class="sayac">1 / ${liste2.length}</span>` : ""}
     <button class="tam-kapat" data-is="tamkapat" aria-label="Tam ekrandan çık">×</button>
@@ -645,26 +710,18 @@ function sahne(liste2, tip, isaret, isaretlenir) {
 }
 function gorselHatasi(e) {
   const i = e.target;
-  if (i.tagName !== "IMG") return;
+  if (i.tagName !== "IMG" && i.tagName !== "VIDEO") return;
   const k = i.closest(".kare");
-  (i.closest(".resim") || i).remove();
-  if (!k) return;
-  if (k.dataset.yedek) {
-    k.classList.add("cerceve");
-    const f = document.createElement("iframe");
-    f.src = k.dataset.yedek;
-    f.allowFullscreen = true;
-    f.title = "Önizleme";
-    k.append(f);
-  } else {
-    k.classList.add("kart");
-    k.textContent = "Görsel açılamadı.";
-  }
+  if (!k || i.classList.contains("fon")) return i.remove();
+  const t = acik.get(k.dataset.t), c = t && baglantiCoz(t.url), ust = k.parentElement;
+  if (!c) return;
+  k.outerHTML = (c.cerceve && gomulebilir ? cerceve(t, c) : kart(t, c.neden || c.cerceve ? c : { ...c, neden: i.tagName === "VIDEO" ? "Bu video tarayıcıda oynatılamadı." : "Görsel burada açılamadı." })).s;
+  izle(ust);
 }
 function telefonda(i, liste2, marka) {
   const m = i.metin || "", kes = m.length > 125 ? Math.max(m.lastIndexOf(" ", 125), 80) : m.length;
   const g = (t) => {
-    const c = baglantiCoz(t.url), u = t.kapak || c?.gorsel || c?.kucuk;
+    const c = baglantiCoz(t.url), u = kapakOf(t) || c?.gorsel || c?.kucuk;
     return html`<div class="yaprak">${u ? img(u, "", i.baslik) : html`<span>${c?.ad || "Görsel yok"}</span>`}</div>`;
   };
   return html`<div class="telefon ${i.tip === "reel" || i.tip === "story" ? "dikey" : ""}"><div class="tel-ust"><i>${(marka.ad || "?")[0]}</i><b>${marka.hesap || marka.ad}</b></div>
@@ -743,10 +800,10 @@ function markaOzeti(b, bugun2) {
   const onayda = b.icerikler.filter((i) => i.durum === "onayda");
   const enEski = onayda.map((i) => i.gonderim).filter(Boolean).sort()[0] || null;
   const ad2 = Object.fromEntries(b.icerikler.map((i) => [i.id, i.baslik])), kisa2 = (i) => ({ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat }), yarin = new Date(Date.parse(bugun2) + 864e5).toISOString().slice(0, 10);
-  const acik = b.icerikler.filter((i) => i.tarih && i.tarih >= bugun2 && i.durum !== "yayinda").sort((a, c) => (a.tarih + (a.saat || "")).localeCompare(c.tarih + (c.saat || ""))), revde = new Set(b.icerikler.filter((i) => i.durum === "revizyon").map((i) => i.id));
+  const acik2 = b.icerikler.filter((i) => i.tarih && i.tarih >= bugun2 && i.durum !== "yayinda").sort((a, c) => (a.tarih + (a.saat || "")).localeCompare(c.tarih + (c.saat || ""))), revde = new Set(b.icerikler.filter((i) => i.durum === "revizyon").map((i) => i.id));
   const kapak = (i) => {
     const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter((x) => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0];
-    return t ? { url: t.url, kapak: t.kapak || null } : null;
+    return t ? { url: t.url, kapak: t.kapak || t.onKapak || null } : null;
   };
   return {
     // Revizyondaki içeriğin notu zaten revizyon satırında görünür; iki kez sayılmaz.
@@ -761,8 +818,8 @@ function markaOzeti(b, bugun2) {
     yayinda: say("yayinda"),
     geciken: b.icerikler.filter((i) => i.tarih && i.tarih < bugun2 && i.durum !== "yayinda").length,
     enEski,
-    siradaki: acik[0]?.tarih || null,
-    siradakiler: acik.slice(0, 6).map((i) => ({ ...kisa2(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
+    siradaki: acik2[0]?.tarih || null,
+    siradakiler: acik2.slice(0, 6).map((i) => ({ ...kisa2(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
     kirik: b.teslimler.filter((t) => t.kirik || t.erisim === "kapali").length
   };
 }
@@ -906,7 +963,7 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
   if (yontem === "POST" && p[0] === "erisim") {
     const c = baglantiCoz(govde.url);
     yok(c, "Geçerli bir bağlantı yapıştırın (https://…)");
-    return { erisim: ek.erisimDene ? await ek.erisimDene(c) : "bilinmiyor" };
+    return ek.erisimDene ? ek.erisimDene(c) : { erisim: "bilinmiyor" };
   }
   if (yontem === "POST" && p[0] === "marka" && !p[1]) {
     const v = temizle("marka", govde);
@@ -999,8 +1056,10 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
     const e = p[1] && await depo3.al(tur, p[1]);
     yok(e, "Kayıt bulunamadı", 404);
     if (yontem === "POST" && tur === "teslim" && p[2] === "denetle") {
-      const r = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : "bilinmiyor";
-      return depo3.yaz(tur, { ...e, erisim: r, ...r === "acik" ? { kirik: null } : {} });
+      const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: "bilinmiyor" }, son = await depo3.al(tur, e.id);
+      yok(son, "Kayıt bulunamadı", 404);
+      if (son.url !== e.url) return son;
+      return depo3.yaz(tur, { ...son, erisim, ...onKapak ? { onKapak } : {}, ...oran ? { oran } : {}, ...erisim === "acik" ? { kirik: null } : {} });
     }
     if (yontem === "PUT") {
       const v = temizle(tur, govde);
@@ -1010,6 +1069,10 @@ async function istek(depo3, kim2, yontem, yol, govde = {}, ek = {}) {
         if ("url" in v) {
           yok(v.url, "Bağlantı gerekli");
           v.kirik = null;
+          if (v.url !== e.url) {
+            v.onKapak = null;
+            v.oran = null;
+          }
         }
       }
       if (tur === "icerik") {
@@ -1119,7 +1182,7 @@ function yenilikler(s) {
   return Object.values(son).sort((a, b) => b.zaman.localeCompare(a.zaman)).map((o) => ({ o, i: s.icerikler.find((i) => i.id === o.icerik) })).filter((x) => x.i && (x.o.tur === "yorum" || x.i.durum === "onayda" && x.o.tur !== "gonderim"));
 }
 function simdi(s) {
-  const b = bekleyenler(s), rev = s.icerikler.filter((i) => i.durum === "revizyon"), izle = s.ben.rol === "izle";
+  const b = bekleyenler(s), rev = s.icerikler.filter((i) => i.durum === "revizyon"), izle2 = s.ben.rol === "izle";
   const yakinda = sirala(s.icerikler.filter((i) => i.durum === "onayli" && i.tarih && i.tarih >= s.bugun)).slice(0, 4);
   const son = sirala(s.icerikler.filter((i) => i.durum === "yayinda")).reverse().slice(0, 6);
   const rapor = [...s.raporlar].sort((a, c) => c.ay.localeCompare(a.ay))[0];
@@ -1127,17 +1190,17 @@ function simdi(s) {
   const gelecek = ayKay(s.bugun.slice(0, 7), 1), d2 = s.donemler.find((x) => x.ay === gelecek), ilk = b[0];
   let no2 = 0;
   const B = [], zaman = (i) => i.tarih ? html`<b>${yakin(i.tarih, s.bugun)}</b><small>${tarih(i.tarih)}</small>` : "tarih yok";
-  if (b.length) B.push(bolum(++no2, izle ? "Onay bekleyenler" : "Kararınızı bekleyenler", b.map((i) => icerikSatiri(s, i, zaman(i), "karar")), `${b.length} içerik`));
+  if (b.length) B.push(bolum(++no2, izle2 ? "Onay bekleyenler" : "Kararınızı bekleyenler", b.map((i) => icerikSatiri(s, i, zaman(i), "karar")), `${b.length} içerik`));
   const yeni = yenilikler(s);
   if (yeni.length) B.push(bolum(++no2, "Son girişinizden beri", yeni.slice(0, 5).map(({ o, i }) => satir({ git: git(s, i.durum === "onayda" ? "karar" : "icerik", i.id), ic: html`<span class="yazi-kol"><b>${i.baslik}</b><small>${o.tur === "yorum" ? html`${o.kim}: ${o.metin}` : "İstediğiniz değişiklik yapıldı, yeni sürüm hazır"}</small></span>`, deger: yakin(o.zaman, s.bugun) })), `${yeni.length} yenilik`));
   if (yakinda.length) B.push(bolum(++no2, "Sırada yayımlanacaklar", yakinda.map((i) => icerikSatiri(s, i, zaman(i))), yakin(yakinda[0].tarih, s.bugun)));
   if (rev.length) B.push(bolum(++no2, "GRIYER üzerinde çalışıyor", sirala(rev).map((i) => icerikSatiri(s, i)), `${rev.length} revizyon`));
   if (rapor) B.push(bolum(++no2, "Son rapor", satir({ git: git(s, "raporlar", rapor.id), ic: html`<span class="yazi-kol"><b>${ayAdi(rapor.ay)} raporu</b><small>Sunum olarak açılır</small></span>`, deger: "Aç" }), ayAdi(rapor.ay)));
   if (dosya.length) B.push(bolum(++no2, "Son eklenen dosyalar", dosya.map((t) => dosyaSatiri(t)), kisaTarih(dosya[0].olusturma)));
-  if (!izle || d2?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d2), d2?.brief ? "yazıldı" : "yazılmadı"));
-  const bas = b.length ? izle ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
-  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
-  return iki(panel(bas, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
+  if (!izle2 || d2?.brief) B.push(bolum(++no2, `${ayAdi(gelecek)} için öncelikleriniz`, briefKutusu(s, gelecek, d2), d2?.brief ? "yazıldı" : "yazılmadı"));
+  const bas = b.length ? izle2 ? `${b.length} içerik onayda` : `${b.length} içerik kararınızı bekliyor` : "Sizi bekleyen iş yok";
+  const alt = b.length ? (ilk.tarih ? `İlk yayın ${yakin(ilk.tarih, s.bugun)}, ${tarih(ilk.tarih)}.` : "") + (izle2 ? "" : ` Hepsine bakmak yaklaşık ${Math.max(1, Math.round(b.length * 0.4))} dakika.`) : yakinda[0] ? `Sıradaki yayın ${yakin(yakinda[0].tarih, s.bugun)}: ${yakinda[0].baslik}` : "Yeni içerik hazır olduğunda burada göreceksiniz.";
+  return iki(panel(bas, "", html`<p class="soluk">${alt}</p>${b.length ? html`<a class="dugme ana iri" href="${git(s, "karar", ilk.id)}">${izle2 ? "İçeriklere bak" : "Şimdi incele"}</a>` : ""}`, B), !b.length && !yakinda.length && !rev.length && son.length ? html`<p class="levha-ad"><b>Son yayımlananlar</b></p>${levhalar(s, son)}` : levhalar(s, b.length ? b : [...yakinda, ...sirala(rev)], "Yeni içerik geldiğinde önizlemesi burada görünür.", b.length ? "karar" : "icerik"));
 }
 var briefKutusu = (s, ay, d2) => html`<div class="brief">${d2?.brief ? html`<p class="oku">${d2.brief}</p><small class="soluk">${d2.briefKim}, ${saat(d2.briefZaman)}</small>` : html`<p class="soluk">${s.ekip ? "Müşteri henüz öncelik yazmadı." : "Lansman, fuar, ürün, duyuru… Bir iki cümle yeter; planı buna göre kurarız."}</p>`}
   ${s.ben.rol !== "izle" ? html`<button class="dugme" data-is="brief" data-ay="${ay}">${d2?.brief ? "Düzenle" : "Yaz"}</button>` : ""}</div>`;
@@ -1198,11 +1261,11 @@ function icerik(s) {
     const say = H.map(([k, n]) => [k, n, l.filter((i) => i.tip === k).length]);
     B.push(bolum(++no2, "Aylık kapsam", html`<div class="sayilar">${say.map(([k, n, v]) => html`<span><small>${TIP[k] || k}</small><b>${v} / ${n}</b></span>`)}</div>`, say.every((x) => x[2] >= x[1]) ? "tamam" : `${say.reduce((q, x) => q + Math.max(0, x[1] - x[2]), 0)} eksik`));
   }
-  if (d2.klasor) B.push(bolum(++no2, "Plan klasörü", html`<a class="dugme" href="${d2.klasor}" target="_blank" rel="noopener">Klasörü aç</a>`, baglantiCoz(d2.klasor)?.ad));
+  if (d2.klasor) B.push(bolum(++no2, "Plan klasörü", dosyaSatiri(planKlasoru(d2)), baglantiCoz(d2.klasor)?.ad));
   if (d2.brief) B.push(bolum(++no2, s.ekip ? "Müşterinin öncelikleri" : "Öncelikleriniz", briefKutusu(s, ay, d2), d2.briefKim));
   if (!l.length && !d2.klasor) B.push(s.ekip ? bos(`${ayAdi(ay)} henüz boş.`, "En hızlısı: Drive linklerini satır satır yapıştırmak. Başlık, tarih ve tür kendiliğinden ayrılır.", html`<button class="dugme ana" data-is="toplu">Toplu ekle</button>`) : bos(`${ayAdi(ay)} planı hazırlanıyor.`, "Hazır olduğunda size haber vereceğiz."));
   const hepsi = izgara ? sirala(s.icerikler.filter((i) => i.tip !== "story" && i.ay <= ay)).reverse() : [];
-  const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${d2.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([{ id: "klasor", url: d2.klasor, baslik: ayAdi(ay) + " planı" }], "")}</div>` : ""}${l.length || !d2.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}`;
+  const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map((i) => html`<a href="${git(s, "icerik", i.id)}" class="${i.durum === "yayinda" ? "" : "planli"}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos("Izgarada gösterilecek içerik yok.")}</div>` : html`${l.length || !d2.klasor ? levhalar(s, l, "Bu ayın görselleri burada görünecek.") : ""}${d2.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d2)], "")}</div>` : ""}`;
   return iki(panel("İçerik", l.length ? `${l.length} içerik` : "", arac, B), sag, izgara || tablo ? "izgarada" : "");
 }
 var KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
@@ -1227,35 +1290,46 @@ function strateji(s) {
   const m = s.marka, B = [], e = s.ekip, odak = m.odak || [], sutun = m.sutunlar || [];
   let no2 = 0;
   const don = s.icerikler.filter((i) => i.sutun && i.ay >= ayKay(s.bugun.slice(0, 7), -2) && i.ay <= s.bugun.slice(0, 7));
-  const dos = s.teslimler.filter((t) => !t.icerik && t.bolum === "Strateji");
+  const dos = dosyaListesi(s, "strateji"), sec = dos.find((t) => t.id === s.dosya) || dos[0];
   if (odak.length) B.push(bolum(++no2, "Odak konular", odak.map((o) => satir({ ic: html`<span class="yazi-kol"><b>${o.ad}</b>${o.not ? html`<small>${o.not}</small>` : ""}</span>`, deger: o.donem || "" })), `${odak.length} konu`));
   if (m.kitle) B.push(bolum(++no2, "Hedef kitle", html`<p class="oku">${m.kitle}</p>`));
   if (m.ton) B.push(bolum(++no2, "Dil ve ton", html`<p class="oku">${m.ton}</p>`));
   if ((m.hesaplar || []).length) B.push(bolum(++no2, "Hesaplar", m.hesaplar.map((h) => satir({ ic: html`<span class="yazi-kol"><b>${h.ad}</b>${h.not ? html`<small>${h.not}</small>` : ""}</span>`, deger: h.platform || "" })), `${m.hesaplar.length} hesap`));
-  if (dos.length) B.push(bolum(++no2, "Strateji dosyaları", dos.map((t) => dosyaSatiri(t, e)), `${dos.length} dosya`));
+  if (dos.length) B.push(bolum(++no2, "Strateji dosyaları", dos.map((t) => dosyaSatiri(t, e, dos.length > 1 && t === sec)), `${dos.length} dosya`));
   if (!no2 && !sutun.length) B.push(bos(e ? "Strateji henüz yazılmadı." : "Strateji hazırlanıyor.", e ? "Odak konular ve içerik sütunları yeterli bir başlangıçtır. Boş bölümler müşteriye görünmez." : "", e ? html`<button class="dugme ana" data-is="strateji">Stratejiyi yaz</button>` : ""));
   const sag = html`${sutun.length ? html`<p class="levha-ad"><b>İçerik sütunları</b><span>${don.length ? `son 3 ay, ${don.length} içerik` : "hedefler"}</span></p><div class="kartlar">${sutun.map((o) => {
     const p = don.length ? Math.round(100 * don.filter((i) => i.sutun === o.ad).length / don.length) : null;
     return html`<div class="kart-k"><div class="kart-bas"><b>${o.ad}</b>${p ?? o.hedef ? html`<strong>%${p ?? o.hedef}</strong>` : ""}</div>${p != null && o.hedef ? html`<span class="olcek" role="img" aria-label="Gerçekleşen yüzde ${p}, hedef yüzde ${o.hedef}"><i style="width:${p}%"></i><u style="left:${o.hedef}%"></u></span><small>Hedef %${o.hedef}</small>` : ""}${o.not ? html`<p>${o.not}</p>` : ""}</div>`;
   })}</div>` : ""}
-    ${dos.length ? html`<p class="levha-ad"><b>${dos[0].baslik}</b><span>${baglantiCoz(dos[0].url)?.ad}</span></p><div class="klasor">${sahne([dos[0]], "")}</div>` : ""}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ""}`;
+    ${sec ? dosyaGorunumu(dos, sec) : ""}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ""}`;
   return iki(panel("Strateji", "", e && (no2 || sutun.length) ? html`<div class="araclar"><button class="dugme" data-is="strateji">Düzenle</button></div>` : "", B), sag, "acik");
 }
 var BOLUMLER = ["Sunum", "Strateji", "Marka varlıkları", "Çekim", "Teslim", "Diğer"];
 var dosyaSatiri = (t, ekip, secili) => html`<div class="satir icerik-satir ${secili ? "secili" : ""}"><button class="ic" data-is="dosyaAc" data-id="${t.id}" ${secili ? "aria-current=true" : ""}>${kucuk(t)}<span class="yazi-kol"><b>${t.baslik || baglantiCoz(t.url)?.ad}</b><small>${t.aciklama || baglantiCoz(t.url)?.ad}${ekip && t.kirik ? " · müşteride açılmadı" : ekip && t.erisim === "kapali" ? " · paylaşıma kapalı" : ""}</small></span></button><span class="deger">${kisaTarih(t.olusturma)}${ekip ? html` <button class="yazi" data-is="teslimDuzenle" data-id="${t.id}">Düzenle</button>` : ""}</span></div>`;
+var dosyaBolumu = (t) => BOLUMLER.includes(t.bolum) ? t.bolum : "Diğer";
+var planKlasoru = (d2) => ({ id: "klasor-" + d2.ay, url: d2.klasor, baslik: ayAdi(d2.ay) + " planı" });
+function dosyaListesi(s, ekran) {
+  const D = s.teslimler.filter((t) => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma));
+  if (ekran === "strateji") return D.filter((t) => t.bolum === "Strateji");
+  return [...BOLUMLER.flatMap((b) => D.filter((t) => dosyaBolumu(t) === b)), ...s.donemler.filter((d2) => d2.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
+}
+var dosyaGorunumu = (L, t, kapat) => {
+  const n = L.findIndex((x) => x.id === t.id), ad2 = baglantiCoz(t.url)?.ad;
+  return html`<div class="dosya-bar"><b>${t.baslik || ad2}</b><span class="soluk">${ad2}${t.olusturma ? " · " + kisaTarih(t.olusturma) : ""}</span><span class="bosluk"></span>${L.length > 1 ? html`<span class="soluk">${n + 1} / ${L.length}</span><button class="simge" data-is="dosyaGit" data-yon="-1" aria-label="Önceki dosya">←</button><button class="simge" data-is="dosyaGit" data-yon="1" aria-label="Sonraki dosya">→</button>` : ""}${kapat ? html`<button class="simge" data-kapat aria-label="Kapat">×</button>` : ""}</div><div class="klasor">${sahne([t], "")}</div>`;
+};
 function dosyalar(s) {
-  const D = s.teslimler.filter((t) => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma)), B = [], sec = D.find((t) => t.id === s.dosya) || D[0];
+  const L = dosyaListesi(s), D = L.filter((t) => t.olusturma), B = [], sec = L.find((t) => t.id === s.dosya) || [...D].sort((a, c) => String(c.olusturma).localeCompare(a.olusturma))[0] || L[0];
   let no2 = 0;
   for (const b of BOLUMLER) {
-    const l = D.filter((t) => (BOLUMLER.includes(t.bolum) ? t.bolum : "Diğer") === b);
+    const l = D.filter((t) => dosyaBolumu(t) === b);
     if (l.length) B.push(bolum(++no2, b, l.map((t) => dosyaSatiri(t, s.ekip, t === sec)), `${l.length} dosya`));
   }
-  const kl = s.donemler.filter((d2) => d2.klasor).sort((a, b) => b.ay.localeCompare(a.ay));
-  if (kl.length) B.push(bolum(++no2, "Aylık plan klasörleri", kl.map((d2) => html`<a class="satir" href="${d2.klasor}" target="_blank" rel="noopener"><span class="ic"><span class="yazi-kol"><b>${ayAdi(d2.ay)}</b></span></span><span class="deger">Klasörü aç</span></a>`), `${kl.length} ay`));
+  const kl = L.filter((t) => !t.olusturma);
+  if (kl.length) B.push(bolum(++no2, "Aylık plan klasörleri", kl.map((t) => dosyaSatiri(t, false, t === sec)), `${kl.length} ay`));
   if (!B.length) B.push(bos("Henüz dosya yok.", s.ekip ? "Drive, Figma, YouTube, Vimeo ya da doğrudan dosya linki yapıştırın." : "Sunumlar, çekimler ve marka dosyaları burada toplanacak."));
   return iki(
-    panel("Dosyalar", D.length || "", s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : "", B),
-    sec ? html`<p class="levha-ad"><b>${sec.baslik}</b><span>${baglantiCoz(sec.url)?.ad} · ${kisaTarih(sec.olusturma)}</span></p><div class="klasor">${sahne([sec], "")}</div>` : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`
+    panel("Dosyalar", L.length || "", s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : "", B),
+    sec ? dosyaGorunumu(L, sec) : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`
   );
 }
 function pano(s) {
@@ -1639,13 +1713,13 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   const gorsel = (i) => {
     if (i.gid) return { gid: i.gid };
     const l = i.hub ? teslimler.filter((t2) => t2.icerik === i.hub.id) : [], s = Math.max(0, ...l.map((t2) => t2.surum || 1)), t = l.filter((t2) => (t2.surum || 1) === s).sort((a, b) => (a.sira || 0) - (b.sira || 0))[0];
-    return t ? { url: t.url, kapak: t.kapak || null } : null;
+    return t ? { url: t.url, kapak: t.kapak || (/vimeocdn/.test(t.onKapak || "") ? t.onKapak : null) } : null;
   };
   const hubGorseli = (i) => {
     const g2 = i && gorsel({ ...i, gid: null });
     return !!g2 && !!(g2.kapak || baglantiCoz(g2.url)?.kucuk);
   };
-  const kart = (i) => ({ id: i.id, baslik: baslik(i), tarih: i.tarih, tip: i.tip, sutun: i.hub?.sutun || null, url: i.url, g: gorsel(i), m: Object.fromEntries(Object.entries(i.m).map(([k, v]) => [k, v[0]])), kp: i.kp });
+  const kart2 = (i) => ({ id: i.id, baslik: baslik(i), tarih: i.tarih, tip: i.tip, sutun: i.hub?.sutun || null, url: i.url, g: gorsel(i), m: Object.fromEntries(Object.entries(i.m).map(([k, v]) => [k, v[0]])), kp: i.kp });
   const sirali2 = [...olculen].sort((a, b) => deger(b) - deger(a)), nIyi = Math.min(5, Math.max(3, Math.floor(olculen.length / 3)));
   let iyi = [];
   if (olculen.length >= 3) {
@@ -1661,11 +1735,11 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
         break;
       }
     }
-    const son = olculen.length >= 6 && sirali2.at(-1), zayif = son && okunan(son) && deger(son) < deger(ust) ? kart(son) : null;
-    S.push({ id: "iyiler", olcu, olcuAd: ICERIK[olcu], icerikler: iyi.map(kart), zayif, cumleler: C2 });
+    const son = olculen.length >= 6 && sirali2.at(-1), zayif = son && okunan(son) && deger(son) < deger(ust) ? kart2(son) : null;
+    S.push({ id: "iyiler", olcu, olcuAd: ICERIK[olcu], icerikler: iyi.map(kart2), zayif, cumleler: C2 });
   }
   const kpL = M.filter((i) => i.kp != null), kpMed = medyan(kpL.map((i) => i.kp)), oL = akis(onceki).map(kpOran).filter((x) => x != null), anilan = /* @__PURE__ */ new Map(), an = (x, i) => {
-    anilan.set(i.id, kart(i));
+    anilan.set(i.id, kart2(i));
     return { ...x, ic: i.id };
   };
   if (kpL.length >= 3) {
@@ -1719,7 +1793,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     }
     if (eks.length && !kismi) oneriler.push([3, c("oneri.kapsam", sifir ? `Plandaki ${h} içeriği gelecek ayın takvimine yerleştirelim.` : `Eksik kalan ${eksS} için gelecek ayın planında yer açalım.`, eks.map((r) => `${r.ad}: ${r.yayin} / ${r.hedef}`).join("; ")), { kur: { tur: "tip", hedef: Object.fromEntries(eks.map((r) => [r.tip, r.hedef])) }, plan: eks.flatMap((r) => Array.from({ length: r.hedef - r.yayin }, () => ({ baslik: r.ad + ", konu seçilecek", tip: r.tip }))).slice(0, 12) }]);
     kapsam = { id: "kapsam", satirlar: K, hedef: h, yayin: y, cumleler: C2, ...izgara.length ? { icerikler: izgara.map((i) => {
-      const { m: _, kp: __, ...x } = kart(i);
+      const { m: _, kp: __, ...x } = kart2(i);
       return x;
     }), dahasi: M.length - izgara.length } : {} };
     S.splice(1 + S.findIndex((s) => s.id === (S.some((x) => x.id === "ozet") ? "ozet" : "kapak")), 0, kapsam);
@@ -1789,7 +1863,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     if (V(a)) aylar.push({ ay: a, ...Object.fromEntries(AD3.map((k) => [k, hesapDegeri(V(a), k)?.d ?? null])) });
   }
   return { ay, uretim: simdi2, kismi, slaytlar: S, uyarilar: [...new Set(uyarilar)], tablo: { aylar, icerikler: [...M].reverse().map((i) => {
-    const { g: _, ...k } = kart(i);
+    const { g: _, ...k } = kart2(i);
     return k;
   }) }, gorselGerek: [...new Set([...iyi, ...[...anilan.keys()].map((id) => M.find((i) => i.id === id)), ...izgara].filter((i) => !i.gid && i.gorsel && !hubGorseli(i)).map((i) => i.id))] };
 }
@@ -1809,8 +1883,8 @@ function uygula(sonuc, duzen = {}, { gizliler = false } = {}) {
 }
 var musteriTablosu = (t, duzen, ayIcin) => !t || duzen?.tabloGizli ? null : { aylar: t.aylar.filter((x) => ayIcin(x.ay)), icerikler: t.icerikler.map(({ sutun, kp, ...i }) => i) };
 function yayinKopyasi(r, simdi2, aylar = []) {
-  const { ay, kismi, tablo } = r.sonuc, acik = /* @__PURE__ */ new Set([...aylar, ay]);
-  return { id: r.id, marka: r.marka, ay, durum: "yayinda", kismi: !!kismi, surum: (r.yayin?.surum || 0) + 1, yayinTarihi: simdi2, slaytlar: uygula(r.sonuc, r.duzen), tablo: musteriTablosu(tablo, r.duzen, (a) => acik.has(a)) };
+  const { ay, kismi, tablo } = r.sonuc, acik2 = /* @__PURE__ */ new Set([...aylar, ay]);
+  return { id: r.id, marka: r.marka, ay, durum: "yayinda", kismi: !!kismi, surum: (r.yayin?.surum || 0) + 1, yayinTarihi: simdi2, slaytlar: uygula(r.sonuc, r.duzen), tablo: musteriTablosu(tablo, r.duzen, (a) => acik2.has(a)) };
 }
 function degistiMi(r) {
   if (!r.yayin) return false;
@@ -2704,6 +2778,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     if (s.hedef !== void 0 && s.hedef !== id) throw Object.assign(new Error("eski yanıt"), { iptal: true });
     Object.assign(s, y);
     s.ay = s.ay || varsayilanAy();
+    const once = s.imza;
+    s.imza = JSON.stringify(y);
+    return s.imza !== once;
   }
   function varsayilanAy() {
     const b = s.bugun.slice(0, 7), a = bekleyenler(s)[0]?.ay;
@@ -2784,10 +2861,21 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     const kay = document.querySelector(".moduller")?.scrollLeft || 0, od = document.activeElement?.closest?.("main [data-is], .ust a"), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ["v", "n", "id", "ay"].map((k) => od.dataset[k] !== void 0 ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : "").join("") : `.ust a[href="${od.getAttribute("href")}"]`), klavyede = tusla || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector(".detay-sol .serit")?.scrollLeft || 0;
     const yer = yeni ? [] : [".panel", ".kuyu"].map((x) => document.querySelector(x)?.scrollTop || 0);
+    const canli = document.body.moveBefore && kok.querySelector(".kuyu .sahne:has(iframe[src])");
+    if (canli) document.body.moveBefore(canli, null);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? "markalar" : "simdi"}" aria-label="Ana sayfa">GRIYER</a>
       ${pano2 ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.filter(([k]) => s.ekip || k === aktif || !bosBolum(s, k)).map(([k, ad2], n2) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ""}><span>0${n2}</span> ${ad2}${k === "simdi" && bek ? html`<em>${bek}</em>` : ""}</a>`)}</nav>`}
       <span class="bosluk"></span>${s.ekip && s.marka ? html`<label class="gizli" for="marka-sec">Marka</label><select id="marka-sec" data-degis="marka">${(s.markalar || []).filter((m) => !m.arsiv || m.id === s.marka.id).map((m) => html`<option value="${m.id}" ${m.id === s.marka.id ? ham("selected") : ""}>${m.ad}</option>`)}</select>` : pano2 ? "" : html`<span class="musteri-adi">${s.marka.ad}</span>`}
       ${demo || ""}${s.ekip && pano2 && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ""}</header>${ben.onizleme ? html`<p class="serit-onizleme">Müşteri gözüyle önizleme. Ekip oturumunuz açık; işlem yapılmaz, giriş sayılmaz.</p>` : ""}<main class="e-${e} ${s.ekip ? "ekip" : ""}">${ekran}</main>`.s;
+    if (canli) {
+      const y = [...kok.querySelectorAll(".sahne")].find((x) => x.dataset.imza === canli.dataset.imza);
+      canli.classList.remove("isaret-kip");
+      if (y) {
+        y.parentNode.moveBefore(canli, y);
+        y.remove();
+      } else canli.remove();
+    }
+    izle(kok);
     const n = document.querySelector(".moduller");
     if (n) {
       n.scrollLeft = kay;
@@ -2816,7 +2904,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       }
     }
     document.title = (pano2 ? "Sosyal Medya" : s.marka.ad) + " · GRIYER";
-    kok.querySelectorAll(".serit").forEach((x) => x.addEventListener("scroll", () => sayacGuncelle(x), { passive: true }));
+    kok.querySelectorAll(".serit").forEach((x) => {
+      x.onscroll = () => sayacGuncelle(x);
+    });
   }
   function sayacGuncelle(x) {
     const n = Math.round(x.scrollLeft / x.clientWidth), c = x.parentElement.querySelector(".sayac"), alt = x.parentElement.nextElementSibling;
@@ -2908,18 +2998,25 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
   const icerikVeri = (v) => ({ ...v, platform: (v.platform || "").split(",").map((x) => x.trim()).filter(Boolean) });
   let dene;
   const linkDegisti = (ad2, v, d2) => {
-    if (ad2 !== "url") return;
+    if (ad2 !== "url" && ad2 !== "klasor") return;
     clearTimeout(dene);
-    const y = d2.querySelector("[data-ek=url]");
+    const y = d2.querySelector(`[data-ek=${ad2}]`);
     dene = setTimeout(async () => {
-      const L = v.url.trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
+      const L = v[ad2].trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk);
       if (!c) {
-        y.innerHTML = v.url ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
+        y.innerHTML = v[ad2] ? '<p class="uyari">Bağlantı tanınmadı.</p>' : "";
         return;
       }
-      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${tekrar(L).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
-      const { erisim } = await cagir2("POST", "erisim", { url: ilk }).catch(() => ({ erisim: "bilinmiyor" })), p = y.querySelector(".erisim");
-      if (!p) return;
+      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, "post")}</div><p class="erisim" data-url="${ilk}">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${c.not ? html`<p class="uyari">${c.not}</p>` : ""}${(ad2 === "klasor" ? s.donemler.filter((x) => x.klasor && x.ay !== s.ay && anahtar2(x.klasor) === anahtar2(ilk)).map((x) => `Bu klasör ${ayAdi(x.ay)} planında da kullanılıyor; doğru ay mı?`) : tekrar(L)).map((x) => html`<p class="uyari">${x}</p>`)}`.s;
+      izle(y);
+      const isim = (x) => {
+        const b = d2.querySelector("[name=baslik]");
+        if (x && b && !b.value) b.value = x;
+      };
+      isim(c.oneri);
+      const { erisim, baslik } = await cagir2("POST", "erisim", { url: ilk }).catch(() => ({ erisim: "bilinmiyor" })), p = y.querySelector(".erisim");
+      if (!p || p.dataset.url !== ilk) return;
+      isim(baslik);
       d2.dataset.erisim = erisim;
       p.className = "erisim " + erisim;
       p.textContent = erisim === "acik" ? `${c.ad}: müşteri açabiliyor.` : erisim === "kapali" ? c.tur === "figma" ? "Müşteri açamıyor. Figma’da Share > Anyone with the link > can view seçin." : c.tur.startsWith("drive") || c.tur.startsWith("google") ? "Müşteri açamıyor. Drive’da Paylaş > Bağlantıya sahip olan herkes > Görüntüleyen seçin." : "Müşteri açamıyor. Paylaşım ayarını kontrol edin." : `${c.ad}: erişim buradan denetlenemedi; gizli pencerede bir kez açıp bakın.`;
@@ -2952,9 +3049,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       not: yeniSurum ? "Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır." : null,
       degisti: linkDegisti,
       alanlar: [
-        { ad: "url", etiket: "Drive, Figma, YouTube, Vimeo veya dosya linki", tip: coklu ? "metin" : "url", satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? "Kaydırmalı gönderi için her satıra bir link." : null },
+        { ad: "url", etiket: "Drive, Figma, Vimeo, YouTube veya dosya linki", tip: coklu ? "metin" : "url", satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? "Kaydırmalı gönderi için her satıra bir link." : null },
         ...icerik2 || t?.icerik ? [] : [{ ad: "baslik", etiket: "Başlık", deger: t?.baslik, zorunlu: 1 }, { ad: "bolum", etiket: "Bölüm", tip: "secim", secenek: BOLUMLER.map((x) => [x, x]), deger: t?.bolum || "Sunum", yarim: 1 }, { ad: "aciklama", etiket: "Kısa açıklama", deger: t?.aciklama, yarim: 1 }],
-        { ad: "kapak", etiket: "Kapak görseli linki", tip: "url", deger: t?.kapak, ipucu: "İsteğe bağlı. Figma ve video için listede görünen küçük görsel." }
+        { ad: "kapak", etiket: "Kapak görseli linki", tip: "url", deger: t?.kapak, ipucu: "İsteğe bağlı. Listede ve dosya açılamadığında görünür." }
       ],
       async kaydet(v, d2) {
         const erisim = d2.dataset.erisim;
@@ -2969,7 +3066,7 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
         s.surum = null;
         await yenile();
         bildir("Kaydedildi");
-        denetle(t ? [t] : yeni.slice(erisim ? 1 : 0));
+        denetle(t ? [t] : yeni);
         if (yeniSurum && bul("icerikler", icerik2.id)?.durum === "onayda") setTimeout(() => mesaj("surum", 1, s.marka, s.baglantilar, icerik2), 0);
       },
       sil: t && { yap: async () => {
@@ -2998,9 +3095,11 @@ ${nere(x)}`;
     pencere(html`<div class="form"><header><h2>${tur === "hafta" ? "Bu haftanın özeti" : tur === "hatirlat" ? "Hatırlatma mesajı" : "Müşteriye haber verin"}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>
       ${K.length > 1 ? html`<div class="alan"><label for="kisi">Kime</label><select id="kisi">${K.map((x, i) => html`<option value="${i}">${x.ad}</option>`)}</select></div>` : ""}
       <div class="alan"><label for="mesaj">Mesaj</label><textarea id="mesaj" rows="${tur === "hafta" ? 12 : 5}">${m(k)}</textarea></div>
-      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d2) {
+      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme" data-eposta>E-posta</a><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d2) {
       const t = d2.querySelector("#mesaj"), w = d2.querySelector("[data-wa]"), g = () => {
-        w.href = "https://wa.me/?text=" + encodeURIComponent(t.value);
+        const m2 = encodeURIComponent(t.value);
+        w.href = "https://wa.me/?text=" + m2;
+        d2.querySelector("[data-eposta]").href = `mailto:?subject=${encodeURIComponent(marka.ad + " sosyal medya")}&body=${m2.replace(/%0A/g, "%0D%0A")}`;
       };
       g();
       t.oninput = g;
@@ -3017,6 +3116,24 @@ ${nere(x)}`;
     const n = acikIsaret(s, i, v);
     return n.length ? (n.length > 1 ? "Görselde işaretlediğim yerler:\n" : "Görselde işaretlediğim yer: ") + n.map((o) => (n.length > 1 ? "• " : "") + o.metin).join("\n") : "";
   };
+  function dosyaPenceresi(L, t) {
+    let n = L.findIndex((x) => x.id === t.id);
+    const goster = (d2) => {
+      d2.innerHTML = html`<div class="dosya-pencere">${dosyaGorunumu(L, L[n], true)}</div>`.s;
+      izle(d2);
+    };
+    pencere("", { sinif: "genis", acildi(d2) {
+      goster(d2);
+      d2.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-is=dosyaGit]");
+        if (!b) return;
+        e.stopPropagation();
+        n = (n + +b.dataset.yon + L.length) % L.length;
+        goster(d2);
+        d2.querySelector(`[data-is=dosyaGit][data-yon="${b.dataset.yon}"]`).focus();
+      });
+    } });
+  }
   const IS = {
     tekrar: () => yonlendir(),
     cikis: () => cikis(),
@@ -3047,7 +3164,7 @@ ${nere(x)}`;
       x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     },
     tamekran(b) {
-      const x = b.closest(".detay-sol, .dosya-pencere, .klasor")?.querySelector(".sahne");
+      const x = b.closest(".klasor, .detay-sol, .dosya-pencere")?.querySelector(".sahne");
       if (!x) return;
       if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir("Tam ekran bu tarayıcıda açılamadı", true));
       else x.classList.toggle("sahte-tam");
@@ -3089,8 +3206,8 @@ ${nere(x)}`;
       ciz();
     },
     kirik(b) {
-      const id = b.dataset.id;
-      pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p>Önce “Kaynağında aç” ile deneyin; bazı şirket ağları Drive ve Figma önizlemesini engelliyor. Orada da açılmıyorsa bize bildirin.</p><footer><span class="bosluk"></span>${id === "klasor" ? "" : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d2, kapat) {
+      const id = b.dataset.id, t = acik.get(id), c = baglantiCoz(t?.url) || {}, google = /^(drive|google)/.test(c.tur);
+      pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? "Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin." : c.tur === "figma" ? "Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin." : "Orada da açılmıyorsa bize bildirin."}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ""}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith("klasor") ? "" : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d2, kapat) {
         d2.querySelector("[data-bildir]")?.addEventListener("click", async () => {
           try {
             await cagir2("POST", `teslim/${id}/kirik`, {});
@@ -3272,17 +3389,30 @@ ${nere(x)}`;
     dosyaEkle() {
       teslimFormu({});
     },
+    // Geniş ekranda dosya sağdaki alanda, telefonda tam boy pencerede açılır.
     dosyaAc(b) {
-      const t = bul("teslimler", b.dataset.id);
-      if (s.yol[0] === "dosyalar" && matchMedia("(min-width:961px)").matches) {
-        s.dosya = t.id;
-        return ciz();
-      }
-      pencere(html`<div class="dosya-pencere"><header><h2>${t.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>${sahne([t], "")}</div>`, { sinif: "genis" });
+      const L = dosyaListesi(s, s.yol[0]), t = L.find((x) => x.id === b.dataset.id);
+      if (!t) return;
+      if (!["dosyalar", "strateji"].includes(s.yol[0]) || !matchMedia("(min-width:961px)").matches) return dosyaPenceresi(L, t);
+      s.dosya = t.id;
+      ciz();
+      if (s.yol[0] === "strateji") kok.querySelector(".dosya-bar")?.scrollIntoView({ block: "start" });
+    },
+    dosyaGit(b) {
+      const L = dosyaListesi(s, s.yol[0]), n = L.findIndex((x) => x.id === kok.querySelector(".kuyu .sahne-alt [data-is=kirik]")?.dataset.id);
+      s.dosya = L[(n + +b.dataset.yon + L.length) % L.length].id;
+      ciz();
+    },
+    buyut(b) {
+      const t = acik.get(b.dataset.id), L = dosyaListesi(s, s.yol[0]);
+      if (t) dosyaPenceresi(!t.icerik && L.some((x) => x.id === t.id) ? L : [t], t);
+    },
+    yenidenDene(b) {
+      baslatCerceve(b.closest(".kare"));
     },
     odak() {
       const d2 = s.donemler.find((x) => x.ay === s.ay) || {};
-      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d2.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d2.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], async kaydet(v) {
+      form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: "odak", etiket: "Ayın odağı", tip: "metin", satir: 3, deger: d2.odak }, { ad: "klasor", etiket: "Drive plan klasörü", tip: "url", deger: d2.klasor, ipucu: "İsteğe bağlı. Klasörün içi sayfada açılır." }], degisti: linkDegisti, async kaydet(v) {
         koy("donemler", await cagir2("PUT", `donem/${s.marka.id}/${s.ay}`, v));
         ciz();
       } });
@@ -3543,6 +3673,12 @@ ${nere(x)}`;
     if (x && x.children.length > 1) {
       e.preventDefault();
       IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === "ArrowLeft" ? -1 : 1 } });
+    } else {
+      const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === "ArrowLeft" ? -1 : 1}"]`);
+      if (g?.offsetParent) {
+        e.preventDefault();
+        IS.dosyaGit(g);
+      }
     }
   });
   document.addEventListener("toggle", (e) => {
@@ -3556,7 +3692,7 @@ ${nere(x)}`;
   document.addEventListener("visibilitychange", async () => {
     if (document.hidden || !s.marka || document.querySelector("dialog[open]") || document.getElementById("yorum")?.value || document.querySelector(".ay-tablo") || document.fullscreenElement) return;
     try {
-      await yenile();
+      if (await yukle(s.marka.id)) ciz();
     } catch {
     }
   });
@@ -4224,7 +4360,7 @@ var depo2 = bellekDepo(kayit || ornekVeri(bugun), (k) => {
 var rol = bellek.getItem("hub.demo.rol") || "musteri";
 var kim = rol === "ekip" ? { rol: "ekip", ad: "Eslem" } : { rol: "onay", ad: "Defne", marka: "nova", baglanti: "nova-onay" };
 if (!location.pathname.startsWith("/demo-canli")) gommeKapat();
-var cagir = async (y, yol, g) => istek(depo2, kim, y, yol, g && structuredClone(g), { uzantilar: demoUzantilar, erisimDene: async (c) => c.id && String(c.id).startsWith("ornek") ? "acik" : "bilinmiyor" });
+var cagir = async (y, yol, g) => istek(depo2, kim, y, yol, g && structuredClone(g), { uzantilar: demoUzantilar, erisimDene: async (c) => ({ erisim: c.id && String(c.id).startsWith("ornek") ? "acik" : "bilinmiyor" }) });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-demo]");
   if (!b) return;

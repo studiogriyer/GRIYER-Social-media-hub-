@@ -1,7 +1,7 @@
 // Uygulama: durum, yönlendirme ve eylemler.
 import { topluCoz, baglantiCoz } from '../baglanti.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, satirTopla, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
-import { gorselHatasi, sahne, buyuk } from './onizleme.js';
+import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
 import { raporEkrani, raporEylem } from './rapor.js';
 
@@ -16,7 +16,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const koy = (l, x) => { if (!x) return; const n = s[l].findIndex(y => y.id === x.id); n < 0 ? s[l].push(x) : s[l][n] = x; };
   const link = k => `${kokAdres || location.origin}/m/${k.anahtar}`;
 
-  async function yukle(id) { const y = await cagir('GET', 'marka/' + encodeURIComponent(id)); if (s.hedef !== undefined && s.hedef !== id) throw Object.assign(new Error('eski yanıt'), { iptal: true }); Object.assign(s, y); s.ay = s.ay || varsayilanAy(); }
+  async function yukle(id) { const y = await cagir('GET', 'marka/' + encodeURIComponent(id)); if (s.hedef !== undefined && s.hedef !== id) throw Object.assign(new Error('eski yanıt'), { iptal: true }); Object.assign(s, y); s.ay = s.ay || varsayilanAy(); const once = s.imza; s.imza = JSON.stringify(y); return s.imza !== once; }
   // Açılışta bulunduğumuz ay; müşteri bekleyen işin olduğu aya gelir. Boş markada ayın son on gününde ekip gelecek ayı planlar.
   function varsayilanAy() { const b = s.bugun.slice(0, 7), a = E.bekleyenler(s)[0]?.ay; return a || (s.icerikler.some(i => i.ay === b) ? b : s.icerikler.map(i => i.ay).filter(x => x >= b).sort()[0] || (s.ekip && +s.bugun.slice(8) > 20 ? ayKay(b, 1) : b)); }
 
@@ -54,10 +54,14 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const kay = document.querySelector('.moduller')?.scrollLeft || 0, od = document.activeElement?.closest?.('main [data-is], .ust a'), odak = od && (od.dataset.is ? `[data-is="${od.dataset.is}"]` + ['v', 'n', 'id', 'ay'].map(k => od.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(od.dataset[k])}"]` : '').join('') : `.ust a[href="${od.getAttribute('href')}"]`), klavyede = tusla || document.activeElement !== document.body;
     const kaydi = yeni ? 0 : document.querySelector('.detay-sol .serit')?.scrollLeft || 0;
     const yer = yeni ? [] : ['.panel', '.kuyu'].map(x => document.querySelector(x)?.scrollTop || 0);
+    // Açık önizleme yerinde kalır: not yazmak ya da onaylamak videoyu başa sarmaz, Figma'yı yeniden yüklemez.
+    const canli = document.body.moveBefore && kok.querySelector('.kuyu .sahne:has(iframe[src])'); if (canli) document.body.moveBefore(canli, null);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? 'markalar' : 'simdi'}" aria-label="Ana sayfa">GRIYER</a>
       ${pano ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.filter(([k]) => s.ekip || k === aktif || !E.bosBolum(s, k)).map(([k, ad], n) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ''}><span>0${n}</span> ${ad}${k === 'simdi' && bek ? html`<em>${bek}</em>` : ''}</a>`)}</nav>`}
       <span class="bosluk"></span>${s.ekip && s.marka ? html`<label class="gizli" for="marka-sec">Marka</label><select id="marka-sec" data-degis="marka">${(s.markalar || []).filter(m => !m.arsiv || m.id === s.marka.id).map(m => html`<option value="${m.id}" ${m.id === s.marka.id ? ham('selected') : ''}>${m.ad}</option>`)}</select>` : pano ? '' : html`<span class="musteri-adi">${s.marka.ad}</span>`}
       ${demo || ''}${s.ekip && pano && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ''}</header>${ben.onizleme ? html`<p class="serit-onizleme">Müşteri gözüyle önizleme. Ekip oturumunuz açık; işlem yapılmaz, giriş sayılmaz.</p>` : ''}<main class="e-${e} ${s.ekip ? 'ekip' : ''}">${ekran}</main>`.s;
+    if (canli) { const y = [...kok.querySelectorAll('.sahne')].find(x => x.dataset.imza === canli.dataset.imza); canli.classList.remove('isaret-kip'); if (y) { y.parentNode.moveBefore(canli, y); y.remove(); } else canli.remove(); }
+    izle(kok);
     const n = document.querySelector('.moduller'); if (n) { n.scrollLeft = kay; if (yeni) { const a = n.querySelector('[aria-current]'); if (a) n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } }
     yer.forEach((y, k) => { const x = document.querySelector(['.panel', '.kuyu'][k]); if (x) x.scrollTop = y; });
     if (kaydi) { const x = kok.querySelector('.detay-sol .serit'); if (x) { x.scrollTo({ left: kaydi, behavior: 'instant' }); requestAnimationFrame(() => sayacGuncelle(x)); } }
@@ -65,7 +69,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     // Yeniden çizimde klavye odağı kaybolmaz: aynı düğme varsa ona, yoksa başlığa gider.
     if (klavyede && !document.querySelector('dialog[open]')) { const x = (odak && kok.querySelector(odak)) || (yeni && kok.querySelector('main h1')); if (x) { if (x.tagName === 'H1') x.tabIndex = -1; x.focus({ preventScroll: true }); } }
     document.title = (pano ? 'Sosyal Medya' : s.marka.ad) + ' · GRIYER';
-    kok.querySelectorAll('.serit').forEach(x => x.addEventListener('scroll', () => sayacGuncelle(x), { passive: true }));
+    kok.querySelectorAll('.serit').forEach(x => { x.onscroll = () => sayacGuncelle(x); });
   }
   function sayacGuncelle(x) {
     const n = Math.round(x.scrollLeft / x.clientWidth), c = x.parentElement.querySelector('.sayac'), alt = x.parentElement.nextElementSibling; if (c) c.textContent = `${n + 1} / ${x.children.length}`;
@@ -104,11 +108,12 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   /* ---- link yapıştırınca anında önizleme ve müşteri gözüyle erişim denetimi ---- */
   let dene;
   const linkDegisti = (ad, v, d) => {
-    if (ad !== 'url') return; clearTimeout(dene); const y = d.querySelector('[data-ek=url]');
+    if (ad !== 'url' && ad !== 'klasor') return; clearTimeout(dene); const y = d.querySelector(`[data-ek=${ad}]`);
     dene = setTimeout(async () => {
-      const L = v.url.trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk); if (!c) { y.innerHTML = v.url ? '<p class="uyari">Bağlantı tanınmadı.</p>' : ''; return; }
-      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, 'post')}</div><p class="erisim">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${tekrar(L).map(x => html`<p class="uyari">${x}</p>`)}`.s;
-      const { erisim } = await cagir('POST', 'erisim', { url: ilk }).catch(() => ({ erisim: 'bilinmiyor' })), p = y.querySelector('.erisim'); if (!p) return;
+      const L = v[ad].trim().split(/\s+/), ilk = L[0], c = baglantiCoz(ilk); if (!c) { y.innerHTML = v[ad] ? '<p class="uyari">Bağlantı tanınmadı.</p>' : ''; return; }
+      y.innerHTML = html`<div class="deneme">${buyuk({ url: ilk }, 'post')}</div><p class="erisim" data-url="${ilk}">${c.ad}: müşteri açabiliyor mu, bakılıyor…</p>${c.not ? html`<p class="uyari">${c.not}</p>` : ''}${(ad === 'klasor' ? s.donemler.filter(x => x.klasor && x.ay !== s.ay && anahtar(x.klasor) === anahtar(ilk)).map(x => `Bu klasör ${ayAdi(x.ay)} planında da kullanılıyor; doğru ay mı?`) : tekrar(L)).map(x => html`<p class="uyari">${x}</p>`)}`.s; izle(y);
+      const isim = x => { const b = d.querySelector('[name=baslik]'); if (x && b && !b.value) b.value = x; }; isim(c.oneri);
+      const { erisim, baslik } = await cagir('POST', 'erisim', { url: ilk }).catch(() => ({ erisim: 'bilinmiyor' })), p = y.querySelector('.erisim'); if (!p || p.dataset.url !== ilk) return; isim(baslik);
       d.dataset.erisim = erisim; p.className = 'erisim ' + erisim;
       p.textContent = erisim === 'acik' ? `${c.ad}: müşteri açabiliyor.` : erisim === 'kapali' ? (c.tur === 'figma' ? 'Müşteri açamıyor. Figma’da Share > Anyone with the link > can view seçin.' : c.tur.startsWith('drive') || c.tur.startsWith('google') ? 'Müşteri açamıyor. Drive’da Paylaş > Bağlantıya sahip olan herkes > Görüntüleyen seçin.' : 'Müşteri açamıyor. Paylaşım ayarını kontrol edin.') : `${c.ad}: erişim buradan denetlenemedi; gizli pencerede bir kez açıp bakın.`;
     }, 450);
@@ -121,9 +126,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   function teslimFormu({ t, icerik, yeniSurum }) {
     const coklu = icerik && !t;
     form({ baslik: t ? 'Dosyayı düzenle' : yeniSurum ? 'Yeni sürüm ekle' : 'Dosya linki ekle', not: yeniSurum ? 'Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır.' : null, degisti: linkDegisti,
-      alanlar: [{ ad: 'url', etiket: 'Drive, Figma, YouTube, Vimeo veya dosya linki', tip: coklu ? 'metin' : 'url', satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? 'Kaydırmalı gönderi için her satıra bir link.' : null },
+      alanlar: [{ ad: 'url', etiket: 'Drive, Figma, Vimeo, YouTube veya dosya linki', tip: coklu ? 'metin' : 'url', satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? 'Kaydırmalı gönderi için her satıra bir link.' : null },
         ...(icerik || t?.icerik ? [] : [{ ad: 'baslik', etiket: 'Başlık', deger: t?.baslik, zorunlu: 1 }, { ad: 'bolum', etiket: 'Bölüm', tip: 'secim', secenek: E.BOLUMLER.map(x => [x, x]), deger: t?.bolum || 'Sunum', yarim: 1 }, { ad: 'aciklama', etiket: 'Kısa açıklama', deger: t?.aciklama, yarim: 1 }]),
-        { ad: 'kapak', etiket: 'Kapak görseli linki', tip: 'url', deger: t?.kapak, ipucu: 'İsteğe bağlı. Figma ve video için listede görünen küçük görsel.' }],
+        { ad: 'kapak', etiket: 'Kapak görseli linki', tip: 'url', deger: t?.kapak, ipucu: 'İsteğe bağlı. Listede ve dosya açılamadığında görünür.' }],
       async kaydet(v, d) {
         const erisim = d.dataset.erisim; let yeni = [];
         if (t) { await cagir('PUT', 'teslim/' + t.id, { ...v, ...(erisim ? { erisim } : {}) }); }
@@ -131,7 +136,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
           const l = coklu ? v.url.split(/\s+/).filter(Boolean) : [v.url], bz = l.find(x => !baglantiCoz(x)); if (bz) throw new Error('Bu satır bağlantı değil: ' + bz.slice(0, 60));
           yeni = (await cagir('POST', 'teslim', { ...v, url: l[0], linkler: l, marka: s.marka.id, icerik: icerik?.id, yeniSurum: !!yeniSurum, ...(erisim ? { erisim } : {}) })).teslimler;
         }
-        s.surum = null; await yenile(); bildir('Kaydedildi'); denetle(t ? [t] : yeni.slice(erisim ? 1 : 0));
+        s.surum = null; await yenile(); bildir('Kaydedildi'); denetle(t ? [t] : yeni);
         if (yeniSurum && bul('icerikler', icerik.id)?.durum === 'onayda') setTimeout(() => mesaj('surum', 1, s.marka, s.baglantilar, icerik), 0);
       },
       sil: t && { yap: async () => { await cagir('DELETE', 'teslim/' + t.id); await yenile(); } } });
@@ -143,8 +148,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     pencere(html`<div class="form"><header><h2>${tur === 'hafta' ? 'Bu haftanın özeti' : tur === 'hatirlat' ? 'Hatırlatma mesajı' : 'Müşteriye haber verin'}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>
       ${K.length > 1 ? html`<div class="alan"><label for="kisi">Kime</label><select id="kisi">${K.map((x, i) => html`<option value="${i}">${x.ad}</option>`)}</select></div>` : ''}
       <div class="alan"><label for="mesaj">Mesaj</label><textarea id="mesaj" rows="${tur === 'hafta' ? 12 : 5}">${m(k)}</textarea></div>
-      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d) {
-        const t = d.querySelector('#mesaj'), w = d.querySelector('[data-wa]'), g = () => { w.href = 'https://wa.me/?text=' + encodeURIComponent(t.value); }; g(); t.oninput = g;
+      <footer><span class="bosluk"></span><button class="dugme" data-kopya>Kopyala</button><a class="dugme" data-eposta>E-posta</a><a class="dugme ana" target="_blank" rel="noopener" data-wa>WhatsApp’ta aç</a></footer></div>`, { acildi(d) {
+        const t = d.querySelector('#mesaj'), w = d.querySelector('[data-wa]'), g = () => { const m = encodeURIComponent(t.value); w.href = 'https://wa.me/?text=' + m; d.querySelector('[data-eposta]').href = `mailto:?subject=${encodeURIComponent(marka.ad + ' sosyal medya')}&body=${m.replace(/%0A/g, '%0D%0A')}`; }; g(); t.oninput = g;
         d.querySelector('#kisi')?.addEventListener('change', e => { t.value = m(K[e.target.value]); g(); }); d.querySelector('[data-kopya]').onclick = () => kopyala(t.value);
       } });
   }
@@ -153,19 +158,24 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
 
   // Son karardan sonra görsele bırakılan işaretler revizyon isteğine hazır yazılır.
   const isaretNotu = (i, v) => { const n = E.acikIsaret(s, i, v); return n.length ? (n.length > 1 ? 'Görselde işaretlediğim yerler:\n' : 'Görselde işaretlediğim yer: ') + n.map(o => (n.length > 1 ? '• ' : '') + o.metin).join('\n') : ''; };
+  function dosyaPenceresi(L, t) {
+    let n = L.findIndex(x => x.id === t.id); const goster = d => { d.innerHTML = html`<div class="dosya-pencere">${E.dosyaGorunumu(L, L[n], true)}</div>`.s; izle(d); };
+    pencere('', { sinif: 'genis', acildi(d) { goster(d); d.addEventListener('click', e => { const b = e.target.closest('[data-is=dosyaGit]'); if (!b) return; e.stopPropagation(); n = (n + +b.dataset.yon + L.length) % L.length; goster(d); d.querySelector(`[data-is=dosyaGit][data-yon="${b.dataset.yon}"]`).focus(); }); } });
+  }
   const IS = {
     tekrar: () => yonlendir(), cikis: () => cikis(),
     async yedek() { const y = await cagir('GET', 'yedek'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(y, null, 1)], { type: 'application/json' })); a.download = `griyer-hub-yedek-${y.zaman.slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
     ay(b) { git(s.yol[0], ayKay(s.ay, +b.dataset.n)); }, kip(b) { s.kip = b.dataset.v; ciz(); }, surum(b) { s.surum = +b.dataset.v; ciz(); }, gorunum(b) { s.gorunum = b.dataset.v; ciz(); },
     kaydir(b) { const x = b.parentElement.querySelector('.serit'); x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
-    tamekran(b) { const x = b.closest('.detay-sol, .dosya-pencere, .klasor')?.querySelector('.sahne'); if (!x) return; if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir('Tam ekran bu tarayıcıda açılamadı', true)); else x.classList.toggle('sahte-tam'); },
+    tamekran(b) { const x = b.closest('.klasor, .detay-sol, .dosya-pencere')?.querySelector('.sahne'); if (!x) return; if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir('Tam ekran bu tarayıcıda açılamadı', true)); else x.classList.toggle('sahte-tam'); },
     isaretle(b) { const x = b.closest('.detay-sol').querySelector('.sahne'), a = x.classList.toggle('isaret-kip'); b.setAttribute('aria-pressed', a); b.textContent = a ? 'Vazgeç' : 'Görselde işaretle'; if (a) bildir('Görselde değişmesini istediğiniz yere dokunun'); },
     nokta(b) { const x = document.querySelector(`[data-olay="${b.dataset.o}"]`); x?.closest('details')?.setAttribute('open', ''); x?.scrollIntoView({ block: 'center' }); x?.classList.add('parla'); setTimeout(() => x?.classList.remove('parla'), 1600); },
     noktaGit(b) { const v = +b.dataset.v; s.gorunum = 'dosya'; if (v !== (s.surum || E.surumler(s, bul('icerikler', bul('olaylar', b.dataset.o).icerik)).son)) s.surum = v; ciz(); const n = kok.querySelector(`.nokta[data-o="${b.dataset.o}"]`); if (!n) return bildir('İşaretin olduğu görsel artık yok'); const r = n.closest('.serit'); r.scrollTo({ left: n.closest('.yaprak').offsetLeft - r.offsetLeft, behavior: 'instant' }); r.scrollIntoView({ block: 'nearest' }); n.classList.add('parla'); },
     tamkapat() { document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); },
     devam(b) { b.nextElementSibling.hidden = false; b.remove(); }, gecmis() { s.gecmis = true; ciz(); },
     kirik(b) {
-      const id = b.dataset.id; pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p>Önce “Kaynağında aç” ile deneyin; bazı şirket ağları Drive ve Figma önizlemesini engelliyor. Orada da açılmıyorsa bize bildirin.</p><footer><span class="bosluk"></span>${id === 'klasor' ? '' : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) { d.querySelector('[data-bildir]')?.addEventListener('click', async () => { try { await cagir('POST', `teslim/${id}/kirik`, {}); kapat(); bildir('İletildi, bakıyoruz'); } catch (x) { bildir(x.message, true); } }); } });
+      const id = b.dataset.id, t = acik.get(id), c = baglantiCoz(t?.url) || {}, google = /^(drive|google)/.test(c.tur);
+      pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? 'Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin.' : c.tur === 'figma' ? 'Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin.' : 'Orada da açılmıyorsa bize bildirin.'}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ''}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith('klasor') ? '' : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) { d.querySelector('[data-bildir]')?.addEventListener('click', async () => { try { await cagir('POST', `teslim/${id}/kirik`, {}); kapat(); bildir('İletildi, bakıyoruz'); } catch (x) { bildir(x.message, true); } }); } });
     },
     kopyalaMetin(b) { const i = bul('icerikler', s.yol[1]) || E.bekleyenler(s)[0]; kopyala(i[b.dataset.k]); },
     async onayla(b) { if (Date.now() < kilit) return; const id = b.dataset.id, not = document.getElementById('yorum')?.value.trim() || ''; b.disabled = true; try { const y = await kararVer(id, 'onay', not); bellek.removeItem('hub.not.' + id); bildir(`“${y.icerik.baslik}” onaylandı${not ? ', notunuz iletildi' : ''}`, false, () => geriAl(id)); sonraki(id); } finally { b.disabled = false; } },
@@ -205,8 +215,16 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         async kaydet(v) { const r = await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: oku(v.metin) }); bellek.removeItem('hub.toplu.' + s.marka.id); s.ay = r.icerikler.some(i => i.ay === s.ay) ? s.ay : r.icerikler[0].ay; await yenile(); git('icerik', s.ay); bildir(`${ayAdi(s.ay)} planına ${r.icerikler.length} taslak eklendi`); denetle(r.teslimler); } });
     },
     teslimEkle(b) { teslimFormu({ icerik: bul('icerikler', b.dataset.id), yeniSurum: !!b.dataset.yeni }); }, teslimDuzenle(b) { teslimFormu({ t: bul('teslimler', b.dataset.id) }); }, dosyaEkle() { teslimFormu({}); },
-    dosyaAc(b) { const t = bul('teslimler', b.dataset.id); if (s.yol[0] === 'dosyalar' && matchMedia('(min-width:961px)').matches) { s.dosya = t.id; return ciz(); } pencere(html`<div class="dosya-pencere"><header><h2>${t.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>${sahne([t], '')}</div>`, { sinif: 'genis' }); },
-    odak() { const d = s.donemler.find(x => x.ay === s.ay) || {}; form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: 'odak', etiket: 'Ayın odağı', tip: 'metin', satir: 3, deger: d.odak }, { ad: 'klasor', etiket: 'Drive plan klasörü', tip: 'url', deger: d.klasor, ipucu: 'İsteğe bağlı. Klasörün içi sayfada açılır.' }], async kaydet(v) { koy('donemler', await cagir('PUT', `donem/${s.marka.id}/${s.ay}`, v)); ciz(); } }); },
+    // Geniş ekranda dosya sağdaki alanda, telefonda tam boy pencerede açılır.
+    dosyaAc(b) {
+      const L = E.dosyaListesi(s, s.yol[0]), t = L.find(x => x.id === b.dataset.id); if (!t) return;
+      if (!['dosyalar', 'strateji'].includes(s.yol[0]) || !matchMedia('(min-width:961px)').matches) return dosyaPenceresi(L, t);
+      s.dosya = t.id; ciz(); if (s.yol[0] === 'strateji') kok.querySelector('.dosya-bar')?.scrollIntoView({ block: 'start' });
+    },
+    dosyaGit(b) { const L = E.dosyaListesi(s, s.yol[0]), n = L.findIndex(x => x.id === kok.querySelector('.kuyu .sahne-alt [data-is=kirik]')?.dataset.id); s.dosya = L[(n + +b.dataset.yon + L.length) % L.length].id; ciz(); },
+    buyut(b) { const t = acik.get(b.dataset.id), L = E.dosyaListesi(s, s.yol[0]); if (t) dosyaPenceresi(!t.icerik && L.some(x => x.id === t.id) ? L : [t], t); },
+    yenidenDene(b) { baslatCerceve(b.closest('.kare')); },
+    odak() { const d = s.donemler.find(x => x.ay === s.ay) || {}; form({ baslik: `${ayAdi(s.ay)} odağı`, sakla: `odak.${s.marka.id}.${s.ay}`, alanlar: [{ ad: 'odak', etiket: 'Ayın odağı', tip: 'metin', satir: 3, deger: d.odak }, { ad: 'klasor', etiket: 'Drive plan klasörü', tip: 'url', deger: d.klasor, ipucu: 'İsteğe bağlı. Klasörün içi sayfada açılır.' }], degisti: linkDegisti, async kaydet(v) { koy('donemler', await cagir('PUT', `donem/${s.marka.id}/${s.ay}`, v)); ciz(); } }); },
     brief(b) { const d = s.donemler.find(x => x.ay === b.dataset.ay) || {}; form({ baslik: `${ayAdi(b.dataset.ay)} öncelikleri`, sakla: `brief.${s.marka.id}.${b.dataset.ay}`, alanlar: [{ ad: 'brief', etiket: 'Bu ay neyi öne çıkaralım?', tip: 'metin', satir: 6, deger: d.brief, ornek: 'Lansman, fuar, ürün, duyuru, kaçınılacak konular…' }], async kaydet(v) { if (!v.brief.trim() && !d.brief) return; koy('donemler', await cagir('PUT', `donem/${s.marka.id}/${b.dataset.ay}`, v)); ciz(); bildir(v.brief.trim() ? 'Kaydedildi' : 'Öncelik silindi'); } }); },
     etkinlikEkle() { IS.etkinlikDuzenle({ dataset: {} }); },
     etkinlikDuzenle(b) { const e = b.dataset.id ? bul('etkinlikler', b.dataset.id) : {}; form({ baslik: e.id ? 'Etkinliği düzenle' : 'Yeni etkinlik', alanlar: [{ ad: 'ad', etiket: 'Ad', deger: e.ad, zorunlu: 1 }, { ad: 'tarih', etiket: 'Başlangıç', tip: 'date', deger: e.tarih, yarim: 1 }, { ad: 'bitis', etiket: 'Bitiş', tip: 'date', deger: e.bitis, yarim: 1 }, { ad: 'belirsiz', etiket: 'Tarih belli değilse', deger: e.belirsiz, ornek: 'Son çeyrek', yarim: 1 }, { ad: 'yer', etiket: 'Ülke veya yer', deger: e.yer, yarim: 1 }, { ad: 'not', etiket: 'Not', tip: 'metin', satir: 2, deger: e.not }], async kaydet(v) { await cagir(e.id ? 'PUT' : 'POST', 'etkinlik' + (e.id ? '/' + e.id : ''), { ...v, marka: s.marka.id }); await yenile(); }, sil: e.id && { yap: async () => { await cagir('DELETE', 'etkinlik/' + e.id); await yenile(); } } }); },
@@ -270,11 +288,11 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('dragend', () => { tasinan = null; izSil(); });
   document.addEventListener('error', gorselHatasi, true);
   document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); } });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } else { const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === 'ArrowLeft' ? -1 : 1}"]`); if (g?.offsetParent) { e.preventDefault(); IS.dosyaGit(g); } } });
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
   addEventListener('hashchange', e => { if (geriKarsila()) return history.pushState(null, '', e.oldURL); yonlendir(); });
   // Sekmeye dönünce veri tazelenir; yazı yazılıyorsa dokunulmaz.
-  document.addEventListener('visibilitychange', async () => { if (document.hidden || !s.marka || document.querySelector('dialog[open]') || document.getElementById('yorum')?.value || document.querySelector('.ay-tablo') || document.fullscreenElement) return; try { await yenile(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden || !s.marka || document.querySelector('dialog[open]') || document.getElementById('yorum')?.value || document.querySelector('.ay-tablo') || document.fullscreenElement) return; try { if (await yukle(s.marka.id)) ciz(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });
   yonlendir();
   return { s, yonlendir };
 }

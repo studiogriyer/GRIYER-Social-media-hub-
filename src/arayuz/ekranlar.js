@@ -137,12 +137,12 @@ export function icerik(s) {
   if (d.odak || s.ekip) B.push(bolum(++no, 'Ayın odağı', html`<div class="brief">${d.odak ? html`<p class="oku">${d.odak}</p>` : html`<p class="soluk">Bu ay neyi anlatıyoruz? Müşteri içeriklere bakmadan önce bunu okur.</p>`}${s.ekip ? html`<button class="dugme" data-is="odak">${d.odak || d.klasor ? 'Düzenle' : 'Yaz'}</button>` : ''}</div>`, d.odak ? '' : 'boş'));
   for (const [ad, g] of [['Akış', l.filter(i => i.tip !== 'story')], ['Hikâyeler', l.filter(i => i.tip === 'story')]]) if (g.length) B.push(bolum(++no, ad, g.map(i => icerikSatiri(s, i)), `${g.length} içerik`));
   if (s.ekip && l.length && H.length) { const say = H.map(([k, n]) => [k, n, l.filter(i => i.tip === k).length]); B.push(bolum(++no, 'Aylık kapsam', html`<div class="sayilar">${say.map(([k, n, v]) => html`<span><small>${TIP[k] || k}</small><b>${v} / ${n}</b></span>`)}</div>`, say.every(x => x[2] >= x[1]) ? 'tamam' : `${say.reduce((q, x) => q + Math.max(0, x[1] - x[2]), 0)} eksik`)); }
-  if (d.klasor) B.push(bolum(++no, 'Plan klasörü', html`<a class="dugme" href="${d.klasor}" target="_blank" rel="noopener">Klasörü aç</a>`, baglantiCoz(d.klasor)?.ad));
+  if (d.klasor) B.push(bolum(++no, 'Plan klasörü', dosyaSatiri(planKlasoru(d)), baglantiCoz(d.klasor)?.ad));
   if (d.brief) B.push(bolum(++no, s.ekip ? 'Müşterinin öncelikleri' : 'Öncelikleriniz', briefKutusu(s, ay, d), d.briefKim));
   if (!l.length && !d.klasor) B.push(s.ekip ? bos(`${ayAdi(ay)} henüz boş.`, 'En hızlısı: Drive linklerini satır satır yapıştırmak. Başlık, tarih ve tür kendiliğinden ayrılır.', html`<button class="dugme ana" data-is="toplu">Toplu ekle</button>`) : bos(`${ayAdi(ay)} planı hazırlanıyor.`, 'Hazır olduğunda size haber vereceğiz.'));
   const hepsi = izgara ? sirala(s.icerikler.filter(i => i.tip !== 'story' && i.ay <= ay)).reverse() : [];
   const sag = tablo ? ayTablosu(s, l) : izgara ? html`<div class="izgara-sar"><div class="izgara-ust"><i>${s.marka.ad[0]}</i><div><b>${s.marka.hesap || s.marka.ad}</b><small>Planlanan içerikler yayımlandığında profil böyle görünür.</small></div></div>${hepsi.length ? html`<div class="izgara">${hepsi.slice(0, 60).map(i => html`<a href="${git(s, 'icerik', i.id)}" class="${i.durum === 'yayinda' ? '' : 'planli'}" aria-label="${i.baslik}, ${DURUM[i.durum]}">${kucuk(surumler(s, i).kapak)}<span>${i.tarih ? kisaTarih(i.tarih) : DURUM[i.durum]}</span></a>`)}</div>` : bos('Izgarada gösterilecek içerik yok.')}</div>`
-    : html`${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([{ id: 'klasor', url: d.klasor, baslik: ayAdi(ay) + ' planı' }], '')}</div>` : ''}${l.length || !d.klasor ? levhalar(s, l, 'Bu ayın görselleri burada görünecek.') : ''}`;
+    : html`${l.length || !d.klasor ? levhalar(s, l, 'Bu ayın görselleri burada görünecek.') : ''}${d.klasor ? html`<div class="klasor"><p class="levha-ad"><b>Plan klasörü</b></p>${sahne([planKlasoru(d)], '')}</div>` : ''}`;
   return iki(panel('İçerik', l.length ? `${l.length} içerik` : '', arac, B), sag, izgara || tablo ? 'izgarada' : '');
 }
 export const KAYITSIZ = html`Kaydedilmedi. <button class="yazi" data-is="hucreDene">Yeniden dene</button>`;
@@ -169,29 +169,40 @@ export function takvim(s) {
 export function strateji(s) {
   const m = s.marka, B = [], e = s.ekip, odak = m.odak || [], sutun = m.sutunlar || []; let no = 0;
   const don = s.icerikler.filter(i => i.sutun && i.ay >= ayKay(s.bugun.slice(0, 7), -2) && i.ay <= s.bugun.slice(0, 7));
-  const dos = s.teslimler.filter(t => !t.icerik && t.bolum === 'Strateji');
+  const dos = dosyaListesi(s, 'strateji'), sec = dos.find(t => t.id === s.dosya) || dos[0];
   if (odak.length) B.push(bolum(++no, 'Odak konular', odak.map(o => satir({ ic: html`<span class="yazi-kol"><b>${o.ad}</b>${o.not ? html`<small>${o.not}</small>` : ''}</span>`, deger: o.donem || '' })), `${odak.length} konu`));
   if (m.kitle) B.push(bolum(++no, 'Hedef kitle', html`<p class="oku">${m.kitle}</p>`));
   if (m.ton) B.push(bolum(++no, 'Dil ve ton', html`<p class="oku">${m.ton}</p>`));
   if ((m.hesaplar || []).length) B.push(bolum(++no, 'Hesaplar', m.hesaplar.map(h => satir({ ic: html`<span class="yazi-kol"><b>${h.ad}</b>${h.not ? html`<small>${h.not}</small>` : ''}</span>`, deger: h.platform || '' })), `${m.hesaplar.length} hesap`));
-  if (dos.length) B.push(bolum(++no, 'Strateji dosyaları', dos.map(t => dosyaSatiri(t, e)), `${dos.length} dosya`));
+  if (dos.length) B.push(bolum(++no, 'Strateji dosyaları', dos.map(t => dosyaSatiri(t, e, dos.length > 1 && t === sec)), `${dos.length} dosya`));
   if (!no && !sutun.length) B.push(bos(e ? 'Strateji henüz yazılmadı.' : 'Strateji hazırlanıyor.', e ? 'Odak konular ve içerik sütunları yeterli bir başlangıçtır. Boş bölümler müşteriye görünmez.' : '', e ? html`<button class="dugme ana" data-is="strateji">Stratejiyi yaz</button>` : ''));
   const sag = html`${sutun.length ? html`<p class="levha-ad"><b>İçerik sütunları</b><span>${don.length ? `son 3 ay, ${don.length} içerik` : 'hedefler'}</span></p><div class="kartlar">${sutun.map(o => { const p = don.length ? Math.round(100 * don.filter(i => i.sutun === o.ad).length / don.length) : null;
     return html`<div class="kart-k"><div class="kart-bas"><b>${o.ad}</b>${p ?? o.hedef ? html`<strong>%${p ?? o.hedef}</strong>` : ''}</div>${p != null && o.hedef ? html`<span class="olcek" role="img" aria-label="Gerçekleşen yüzde ${p}, hedef yüzde ${o.hedef}"><i style="width:${p}%"></i><u style="left:${o.hedef}%"></u></span><small>Hedef %${o.hedef}</small>` : ''}${o.not ? html`<p>${o.not}</p>` : ''}</div>`; })}</div>` : ''}
-    ${dos.length ? html`<p class="levha-ad"><b>${dos[0].baslik}</b><span>${baglantiCoz(dos[0].url)?.ad}</span></p><div class="klasor">${sahne([dos[0]], '')}</div>` : ''}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ''}`;
+    ${sec ? dosyaGorunumu(dos, sec) : ''}${!sutun.length && !dos.length ? html`<p class="kuyu-bos">İçerik sütunları ve strateji dosyası burada görünür.</p>` : ''}`;
   return iki(panel('Strateji', '', e && (no || sutun.length) ? html`<div class="araclar"><button class="dugme" data-is="strateji">Düzenle</button></div>` : '', B), sag, 'acik');
 }
 
 /* ---- 04 Dosyalar ---- */
 export const BOLUMLER = ['Sunum', 'Strateji', 'Marka varlıkları', 'Çekim', 'Teslim', 'Diğer'];
 export const dosyaSatiri = (t, ekip, secili) => html`<div class="satir icerik-satir ${secili ? 'secili' : ''}"><button class="ic" data-is="dosyaAc" data-id="${t.id}" ${secili ? 'aria-current=true' : ''}>${kucuk(t)}<span class="yazi-kol"><b>${t.baslik || baglantiCoz(t.url)?.ad}</b><small>${t.aciklama || baglantiCoz(t.url)?.ad}${ekip && t.kirik ? ' · müşteride açılmadı' : ekip && t.erisim === 'kapali' ? ' · paylaşıma kapalı' : ''}</small></span></button><span class="deger">${kisaTarih(t.olusturma)}${ekip ? html` <button class="yazi" data-is="teslimDuzenle" data-id="${t.id}">Düzenle</button>` : ''}</span></div>`;
+const dosyaBolumu = t => BOLUMLER.includes(t.bolum) ? t.bolum : 'Diğer';
+/** Aylık plan klasörü de bir dosya gibi açılır; ayrı kayıt tutulmaz. */
+const planKlasoru = d => ({ id: 'klasor-' + d.ay, url: d.klasor, baslik: ayAdi(d.ay) + ' planı' });
+/** Soldaki listeyle aynı sırada; önceki ve sonraki dosya buna göre bulunur. */
+export function dosyaListesi(s, ekran) {
+  const D = s.teslimler.filter(t => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma)); if (ekran === 'strateji') return D.filter(t => t.bolum === 'Strateji');
+  return [...BOLUMLER.flatMap(b => D.filter(t => dosyaBolumu(t) === b)), ...s.donemler.filter(d => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
+}
+/** Büyük önizleme: adı, kaynağı ve yanında önceki / sonraki dosya. */
+export const dosyaGorunumu = (L, t, kapat) => { const n = L.findIndex(x => x.id === t.id), ad = baglantiCoz(t.url)?.ad;
+  return html`<div class="dosya-bar"><b>${t.baslik || ad}</b><span class="soluk">${ad}${t.olusturma ? ' · ' + kisaTarih(t.olusturma) : ''}</span><span class="bosluk"></span>${L.length > 1 ? html`<span class="soluk">${n + 1} / ${L.length}</span><button class="simge" data-is="dosyaGit" data-yon="-1" aria-label="Önceki dosya">←</button><button class="simge" data-is="dosyaGit" data-yon="1" aria-label="Sonraki dosya">→</button>` : ''}${kapat ? html`<button class="simge" data-kapat aria-label="Kapat">×</button>` : ''}</div><div class="klasor">${sahne([t], '')}</div>`; };
 export function dosyalar(s) {
-  const D = s.teslimler.filter(t => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma)), B = [], sec = D.find(t => t.id === s.dosya) || D[0]; let no = 0;
-  for (const b of BOLUMLER) { const l = D.filter(t => (BOLUMLER.includes(t.bolum) ? t.bolum : 'Diğer') === b); if (l.length) B.push(bolum(++no, b, l.map(t => dosyaSatiri(t, s.ekip, t === sec)), `${l.length} dosya`)); }
-  const kl = s.donemler.filter(d => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)); if (kl.length) B.push(bolum(++no, 'Aylık plan klasörleri', kl.map(d => html`<a class="satir" href="${d.klasor}" target="_blank" rel="noopener"><span class="ic"><span class="yazi-kol"><b>${ayAdi(d.ay)}</b></span></span><span class="deger">Klasörü aç</span></a>`), `${kl.length} ay`));
+  const L = dosyaListesi(s), D = L.filter(t => t.olusturma), B = [], sec = L.find(t => t.id === s.dosya) || [...D].sort((a, c) => String(c.olusturma).localeCompare(a.olusturma))[0] || L[0]; let no = 0;
+  for (const b of BOLUMLER) { const l = D.filter(t => dosyaBolumu(t) === b); if (l.length) B.push(bolum(++no, b, l.map(t => dosyaSatiri(t, s.ekip, t === sec)), `${l.length} dosya`)); }
+  const kl = L.filter(t => !t.olusturma); if (kl.length) B.push(bolum(++no, 'Aylık plan klasörleri', kl.map(t => dosyaSatiri(t, false, t === sec)), `${kl.length} ay`));
   if (!B.length) B.push(bos('Henüz dosya yok.', s.ekip ? 'Drive, Figma, YouTube, Vimeo ya da doğrudan dosya linki yapıştırın.' : 'Sunumlar, çekimler ve marka dosyaları burada toplanacak.'));
-  return iki(panel('Dosyalar', D.length || '', s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : '', B),
-    sec ? html`<p class="levha-ad"><b>${sec.baslik}</b><span>${baglantiCoz(sec.url)?.ad} · ${kisaTarih(sec.olusturma)}</span></p><div class="klasor">${sahne([sec], '')}</div>` : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`);
+  return iki(panel('Dosyalar', L.length || '', s.ekip ? html`<div class="araclar"><button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button></div>` : '', B),
+    sec ? dosyaGorunumu(L, sec) : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`);
 }
 
 /* ---- Ekip: bütün markalar ---- */

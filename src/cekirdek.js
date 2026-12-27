@@ -63,7 +63,7 @@ export function markaOzeti(b, bugun) {
   const ad = Object.fromEntries(b.icerikler.map(i => [i.id, i.baslik])), kisa = i => ({ id: i.id, baslik: i.baslik, tarih: i.tarih, saat: i.saat }), yarin = new Date(Date.parse(bugun) + 864e5).toISOString().slice(0, 10);
   const acik = b.icerikler.filter(i => i.tarih && i.tarih >= bugun && i.durum !== 'yayinda').sort((a, c) => (a.tarih + (a.saat || '')).localeCompare(c.tarih + (c.saat || ''))), revde = new Set(b.icerikler.filter(i => i.durum === 'revizyon').map(i => i.id));
   // Panodaki küçük görsel: son sürümün ilk dosyası.
-  const kapak = i => { const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter(x => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || null } : null; };
+  const kapak = i => { const v = guncelSurum(b.teslimler, i.id), t = b.teslimler.filter(x => x.icerik === i.id && (x.surum || 1) === v).sort((a, c) => (a.sira || 0) - (c.sira || 0))[0]; return t ? { url: t.url, kapak: t.kapak || t.onKapak || null } : null; };
   return {
     // Revizyondaki içeriğin notu zaten revizyon satırında görünür; iki kez sayılmaz.
     notlar: yanitBekleyen(b.olaylar || []).filter(o => ad[o.icerik] && !revde.has(o.icerik)).map(o => ({ id: o.icerik, baslik: ad[o.icerik], metin: o.metin.slice(0, 240), kim: o.kim, zaman: o.zaman })),
@@ -105,7 +105,7 @@ const musteriMarkasi = ({ raporAyar, arsiv, ...m }) => m;
 
 /**
  * @param kim {rol:'ekip'|'onay'|'izle', ad, marka?, baglanti?}
- * @param ek  {simdi?:()=>Date, erisimDene?:(url)=>Promise<string>, uzantilar?:[]}
+ * @param ek  {simdi?:()=>Date, erisimDene?:(baglanti)=>Promise<{erisim,baslik?,onKapak?,oran?}>, uzantilar?:[]}
  */
 export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   const simdi = (ek.simdi ? ek.simdi() : new Date()).toISOString(), bugun = gunu(simdi);
@@ -208,7 +208,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
 
   if (yontem === 'POST' && p[0] === 'erisim') {
     const c = baglantiCoz(govde.url); yok(c, 'Geçerli bir bağlantı yapıştırın (https://…)');
-    return { erisim: ek.erisimDene ? await ek.erisimDene(c) : 'bilinmiyor' };
+    return ek.erisimDene ? ek.erisimDene(c) : { erisim: 'bilinmiyor' };
   }
 
   if (yontem === 'POST' && p[0] === 'marka' && !p[1]) {
@@ -282,9 +282,14 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     }
     const e = p[1] && await depo.al(tur, p[1]); yok(e, 'Kayıt bulunamadı', 404);
     // Müşterinin bu dosyayı açıp açamadığına yeniden bakar.
-    if (yontem === 'POST' && tur === 'teslim' && p[2] === 'denetle') { const r = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : 'bilinmiyor'; return depo.yaz(tur, { ...e, erisim: r, ...(r === 'acik' ? { kirik: null } : {}) }); }
+    if (yontem === 'POST' && tur === 'teslim' && p[2] === 'denetle') {
+      const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: 'bilinmiyor' }, son = await depo.al(tur, e.id);
+      // Yoklama sürerken link değiştiyse sonuç eskidir; kayda dokunulmaz.
+      yok(son, 'Kayıt bulunamadı', 404); if (son.url !== e.url) return son;
+      return depo.yaz(tur, { ...son, erisim, ...(onKapak ? { onKapak } : {}), ...(oran ? { oran } : {}), ...(erisim === 'acik' ? { kirik: null } : {}) });
+    }
     if (yontem === 'PUT') {
-      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Bağlantı gerekli'); v.kirik = null; } }
+      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Bağlantı gerekli'); v.kirik = null; if (v.url !== e.url) { v.onKapak = null; v.oran = null; } } }
       if (tur === 'icerik') {
         yok(govde.rv === undefined || (govde.rv || 0) === (e.rv || 0), 'Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.', 409);
         yok(!('baslik' in v) || v.baslik, 'Başlık gerekli'); yok(!('ay' in v) || v.ay, 'Ay gerekli');
