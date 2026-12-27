@@ -35,6 +35,6 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 
 **Son bağımsız inceleme (14 hata giderildi):** zamanlayıcı hatalı ya da çok hikâyeli markada diğerlerini bekletmez (25–30 marka simüle edildi); farklı tanımla ölçülen aylar kıyaslanmaz; cihazdaki taslaklar kişiye göre ayrı; toplu "yayımlandı" araya giren revizyonu ezmez; öneri iki kez plana eklenmez.
 
-**Açık:** gerçek Instagram hesabı, gerçek D1, iOS Safari, ekran okuyucu ve gerçek Drive/Figma linkleri denenmedi; ay tablosunda çakışmadan sonra "Yeniden dene" başkasının yazdığının üstüne geçer; bildirimdeki "Geri al"a klavyeyle ulaşmak zor.
+**Açık:** gerçek Instagram hesabı, gerçek D1, iOS Safari, ekran okuyucu ve gerçek Drive/Figma linkleri denenmedi; bildirimdeki "Geri al"a klavyeyle ulaşmak zor.
 
 **Önizleme turu:** Figma, klasör ve belgeler büyük açılır; dosyalar arası geçiş; yanıt gelmezse yardım; telefonda kaydırma tuzağı yok; Vimeo/YouTube/Figma kapağı kendiliğinden gelir; mesaj penceresinde e-posta. **Pilotta ilk bakılacak:** Drive klasör görünümü (`embeddedfolderview`), yayımlanmamış Slides, Figma dalı. Post türünde Drive videosu durağan görünür; oynaması için tür Reels olmalı.

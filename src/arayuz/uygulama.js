@@ -252,7 +252,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       } });
     }
   };
-  IS.hucreDene = b => { const r = b.closest('.ay-satir'); for (const h of Object.keys(s.hucre?.[r.dataset.id] || {})) r.querySelector(`[data-hucre=${h}]`).dispatchEvent(new Event('change', { bubbles: true })); };
+  IS.hucreBirak = b => { const id = b.closest('.ay-satir').dataset.id; delete s.hucre[id]; delete s.cakis[id]; ciz(); };
+  IS.hucreDene = b => { const r = b.closest('.ay-satir'); if (s.cakis) delete s.cakis[r.dataset.id]; for (const h of Object.keys(s.hucre?.[r.dataset.id] || {})) r.querySelector(`[data-hucre=${h}]`).dispatchEvent(new Event('change', { bubbles: true })); };
   const ortam = { s, cagir, ciz, yenile, git, koy, bul, form, pencere, bildir, link };
   document.addEventListener('click', e => {
     const g = e.target.closest?.('.isaret-kip .resim'); if (!g || e.target.closest('.nokta')) return;
@@ -272,9 +273,11 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const id = r.dataset.id, n = r.querySelector('[role=status]'), deger = e.target.value, marka = s.marka.id; n.className = ''; n.textContent = 'Kaydediliyor…';
     sira[id] = (sira[id] || Promise.resolve()).then(async () => {
       if (s.marka?.id !== marka) return;
-      try { const y = await cagir('PUT', 'icerik/' + id, { [h]: deger || null, rv: bul('icerikler', id).rv || 0 }); koy('icerikler', y); if (s.hucre?.[id]) { delete s.hucre[id][h]; if (!Object.keys(s.hucre[id]).length) delete s.hucre[id]; } n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + ' planına taşındı' : 'Kaydedildi'; r.querySelector('.durum').outerHTML = durumEt(y.durum).s; }
+      try { const y = await cagir('PUT', 'icerik/' + id, { [h]: deger || null, rv: bul('icerikler', id).rv || 0 }); koy('icerikler', y); if (s.cakis) delete s.cakis[id]; if (s.hucre?.[id]) { delete s.hucre[id][h]; if (!Object.keys(s.hucre[id]).length) delete s.hucre[id]; } n.textContent = y.ay !== s.ay ? ayAdi(y.ay) + ' planına taşındı' : 'Kaydedildi'; r.querySelector('.durum').outerHTML = durumEt(y.durum).s; }
       // Kaydedilemeyen yazı saklanır; başka ekrana geçip dönünce de yerindedir.
-      catch (x) { s.hucre = { ...s.hucre, [id]: { ...s.hucre?.[id], [h]: deger } }; n.className = 'uyari'; n.innerHTML = E.KAYITSIZ.s; n.title = x.message; if (x.kod === 409) await yukle(marka).catch(() => {}); }
+      catch (x) { s.hucre = { ...s.hucre, [id]: { ...s.hucre?.[id], [h]: deger } }; n.className = 'uyari'; n.title = x.message;
+        if (x.kod === 409) { const once = bul('icerikler', id)?.[h] ?? ''; await yukle(marka).catch(() => {}); const simdi = bul('icerikler', id)?.[h] ?? ''; if (once !== simdi) s.cakis = { ...s.cakis, [id]: simdi }; }
+        n.innerHTML = E.kayitsiz(s.cakis?.[id]).s; }
     });
   });
   document.addEventListener('change', e => { if (e.target.dataset.degis === 'marka') location.hash = '#' + e.target.value + '.' + (s.yol[0] || 'simdi').replace('karar', 'simdi'); });
