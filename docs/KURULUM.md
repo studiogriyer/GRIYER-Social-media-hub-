@@ -17,7 +17,12 @@ Mac'te Terminal ile tek komut. İlk kurulum 5–10 dakika sürer; **güncelleme 
 
 Komut kendi `griyer-hub` veritabanını açar; teklif sistemine (`griyer-os`) dokunmaz, hiçbir şeyi silmez. Yarıda kalırsa yeniden çalıştırın, kaldığı yerden sürer.
 
-**Önce ne yapacağını görmek için:** `cd ~/griyer-hub && npm install && npm run kur -- --prova`. Cloudflare'da hiçbir şeyi değiştirmez.
+**Önce yalnız bakmak isterseniz** 3. maddedeki komut yerine bunu yapıştırın. Dosyaları indirir, Cloudflare'da hiçbir şeyi değiştirmez:
+
+```
+mkdir -p ~/griyer-hub && curl -fL https://github.com/studiogriyer/GRIYER-Social-media-hub-/archive/refs/heads/claude/social-media-hub-page-873mq8.tar.gz | tar xz --strip-components=1 -C ~/griyer-hub && cd ~/griyer-hub && npm install && npm run kur -- --prova
+```
+Bu Mac'te Cloudflare'a daha önce girilmediyse "Cloudflare girişi yok" deyip biter; bu normaldir. Asıl kurulum da aynı listeyi gösterir ve siz Enter'a basmadan hiçbir şeyi değiştirmez.
 
 ## 2. Güncelleme
 3. maddedeki komutu yeniden yapıştırın. Veriler, şifreler, panelden eklediğiniz değişkenler ve fontlar yerinde kalır. Yeni sürümden önce hub'dan **Yedek al**mak iyi alışkanlıktır.
@@ -58,10 +63,10 @@ Kendi alan adınızı kullanın: Workers & Pages → `griyer-hub` → Settings �
 
   ```
   cd ~/griyer-hub
-  node araclar/yedekten-sql.mjs ~/Downloads/yedek.json > geri.sql
+  node araclar/yedekten-sql.mjs "$(ls -t ~/Downloads/griyer-hub-yedek-*.json | head -1)" > geri.sql &&
   npx wrangler d1 execute griyer-hub --remote -c wrangler.yerel.toml --file geri.sql
   ```
-  Bitince `geri.sql` dosyasını silin; müşteri anahtarlarını içerir.
+  İndirilenler klasöründeki **en yeni** yedeği yükler; başka bir günü istiyorsanız tırnak içine o dosyanın adını yazın. Sorulursa `y` yazıp Enter'a basın. Bitince `geri.sql` dosyasını silin; müşteri anahtarlarını içerir.
 - **Son günlere dönme:** D1 Time Travel (Cloudflare → D1 → `griyer-hub` → Time Travel).
 
 ## Yedek yol: Terminal'siz, sürükle-bırak (Pages)

@@ -162,3 +162,9 @@ test('repoda gerçek kimlik yok, yerel dosya gitignore içinde', () => {
 });
 
 test('tanınmayan seçenekte hiçbir şey yapmadan durur', async t => { const y = await ortam(t, {}).calis('', ['--porva']); assert.equal(y.kod, 1); assert.match(y.c, /Hiçbir şey yapılmadı/); assert.doesNotMatch(y.c, /Yayımlan/); });
+
+test('belgedeki komutlar: indirme adresi tek, yedek adı uygulamanın indirdiği adla aynı', () => {
+  const b = readFileSync(join(REPO, 'docs/KURULUM.md'), 'utf8'), indir = b.split('\n').filter(x => x.includes('curl -fL'));
+  assert.equal(indir.length, 2); assert.equal(new Set(indir.map(x => x.trim().split(' && cd ')[0])).size, 1); assert.match(indir[0], /&& npm run kur$/); assert.match(indir[1], /&& npm run kur -- --prova$/);
+  const ad = readFileSync(join(REPO, 'src/arayuz/uygulama.js'), 'utf8').match(/a\.download = `([\w-]+-)\$\{/)[1]; assert.ok(b.includes(`~/Downloads/${ad}*.json`));
+});
