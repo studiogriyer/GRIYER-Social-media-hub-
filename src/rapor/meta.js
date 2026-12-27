@@ -65,7 +65,7 @@ export async function kitleCek(al, simdi) {
 
 const degerler = (liste, harita) => { const m = {}; for (const d of liste || []) { const v = d.total_value?.value ?? d.values?.[0]?.value; if (harita[d.name] && typeof v === 'number') m[harita[d.name]] = v; } return m; };
 const tipi = g => /\/reels?\//.test(g.permalink || '') || g.media_type === 'VIDEO' ? 'reel' : g.media_type === 'CAROUSEL_ALBUM' ? 'carousel' : 'post';
-const satir = (g, m, tip, z) => { const t = istanbul(g.timestamp); return { ay: t.ay, i: icerikTemizle({ id: g.id, url: g.permalink, tarih: t.tarih, saat: t.saat, tip: tip || tipi(g), metin: g.caption, gorsel: g.media_type === 'IMAGE' || g.media_type === 'CAROUSEL_ALBUM' ? g.media_url || g.thumbnail_url : g.thumbnail_url, m }, 'meta', z) }; };
+const satir = (g, m, tip, z) => { const t = istanbul(g.timestamp); return { ay: t.ay, i: icerikTemizle({ id: g.id, url: g.permalink, tarih: t.tarih, saat: t.saat, tip: tip || tipi(g), metin: g.caption, gorsel: g.thumbnail_url || (g.media_type === 'VIDEO' ? null : g.media_url), m }, 'meta', z) }; };
 
 /** Ayın gönderileri, yeniden eskiye. Metrikler listeyle birlikte istenir; Meta bunu reddederse gönderi başına sorulur. */
 export async function icerikCek(al, ay, simdi, atla = new Set()) {
@@ -104,7 +104,7 @@ const GORSEL = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
 export async function gorselAl(url, getir, butce) {
   let u; try { u = new URL(url); } catch { return null; } if (u.protocol !== 'https:' || !GORSEL.test(u.hostname) || butce.ag < 1) return null; butce.ag--;
   try {
-    const y = await getir(u.href, { signal: AbortSignal.timeout(10000) }), t = (y.headers.get('content-type') || '').split(';')[0]; if (!y.ok || !/^image\/(jpeg|png|webp)$/.test(t)) return null;
+    const y = await getir(u.href, { redirect: 'manual', signal: AbortSignal.timeout(10000) }), t = (y.headers.get('content-type') || '').split(';')[0]; if (!y.ok || !/^image\/(jpeg|png|webp)$/.test(t) || Number(y.headers.get('content-length') || 0) > 9e5) { await y.body?.cancel().catch(() => {}); return null; }
     const b = new Uint8Array(await y.arrayBuffer()); if (b.length > 9e5) return null;
     let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return `data:${t};base64,${btoa(s)}`;

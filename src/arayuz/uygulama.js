@@ -217,7 +217,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       } });
     }
   };
-  const ortam = { s, cagir, ciz, yenile, git, koy, bul, form, pencere, bildir };
+  const ortam = { s, cagir, ciz, yenile, git, koy, bul, form, pencere, bildir, link };
   document.addEventListener('click', e => {
     const g = e.target.closest?.('.isaret-kip .resim'); if (!g || e.target.closest('.nokta')) return;
     const k = g.getBoundingClientRect(), yuz = (a, b) => Math.round(Math.min(100, Math.max(0, 100 * a / b)) * 10) / 10, id = document.querySelector('[data-form=yorum]').dataset.id;

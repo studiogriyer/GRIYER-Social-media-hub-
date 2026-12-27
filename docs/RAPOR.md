@@ -4,9 +4,19 @@ Akış: **veri → hesap → taslak → ekip kontrolü → yayımlama → sunum 
 
 ## Ekip her ay ne yapar?
 1. Ayın 3'ünden sonra pano "Rapor taslağı kontrol bekliyor" der. Marka → **Raporlar**.
-2. Slaytları okuyun. "Düzenle" ile cümleyi değiştirin, boş bırakırsanız gizlenir; "Yorumunuz" kendi değerlendirmenizdir. Slaytları gizleyebilir, sırasını değiştirebilirsiniz.
-3. **Müşteriye yayımla.** Sonraki düzenlemeler, siz yeniden yayımlayana kadar müşteriye yansımaz.
-4. Toplantıda **Sun**: ok tuşları, dokunma, `f` tam ekran, Esc kapatır. **PDF**: yazdırma penceresinde "PDF olarak kaydet"; her slayt bir sayfadır.
+2. Veri bölümündeki “Kontrol edin” notlarına bakın, sonra slaytları okuyun. "Düzenle" ile cümleyi değiştirin, boş bırakırsanız gizlenir; "Yorumunuz" kendi değerlendirmenizdir. Slaytları gizleyebilir, sırasını değiştirebilirsiniz.
+3. **Müşteriye yayımla.** Sonraki düzenlemeler, siz yeniden yayımlayana kadar müşteriye yansımaz. Slaytların yanındaki ayrıntı tabloları istenmiyorsa Slaytlar → Ayrıntı tabloları → **Gizle**.
+4. Yayımlayınca **Kısa özet** penceresi açılır: toplantı yoksa WhatsApp'a gidecek 4–5 satır ve link. Sonradan rapor başlığındaki düğmeyle de açılır; yayımlanan kopyadan yazılır.
+5. Toplantıda **Sun**: ok tuşları, dokunma, `f` tam ekran, Esc kapatır. **PDF**: yazdırma penceresinde "PDF olarak kaydet"; her slayt bir sayfadır.
+6. Kabul edilen öneri için **Önerileri plana ekle → Plana ekle**: sonraki ayın planına taslak içerik olur, müşteri görmez. Geçmiş ay için düğme çıkmaz; önerilen gün geçtiyse taslak tarihsiz girer.
+
+## Sunumun akışı
+Kapak → Ayın özeti → Bu ay yayımlananlar (plan ve ızgara) → Öne çıkanlar → Eğilim → Türler → Sütunlar → Geçen ayın önerileri → Ne öğrendik → Gelecek ay. Verisi olmayan slayt çıkmaz.
+- **Başlık:** ana ölçü %10'dan az oynadıysa ve başka bir ölçü en az iki katı oynadıysa o öne geçer; ters yöndeki değişim aynı cümlede söylenir. Önceki değeri 30'un altındaki ölçü başlığa çıkmaz.
+- **Kendiliğinden gizlenen slaytlar:** fark bulunmayan yayın günü, kıyaslanamayan içerik türleri ve sütunları, en kalabalık yaş grubu ve şehri geçen ayla aynı olan takipçiler. Slaytlar bölümünden “Göster” ile açılır. Öneri çıkmayan ayda “Gelecek ay” da gizlidir; yorum yazınca açılır.
+- **Geçen ayın önerileri:** yalnız yayımlanmış raporun önerilerine bakar. Önce plana eklenen içeriğin yayımlanıp yayımlanmadığı, yoksa sayılabilen hedef (tür, sütun, konu adı) okunur. Metnini değiştirdiğiniz öneri yalnız plana eklendiyse izlenir.
+- **Ortadaki değer:** ortanca (medyan). Müşteriye bu adla ve kısa açıklamasıyla yazılır.
+- **Yazı boyu:** 1920 px sunumda küçük yazı 25–31 px. Metin sığmazsa slayt ölçülerek küçülür.
 
 ## Veri kaynakları
 | Yol | Ne gelir | Ne zaman |
@@ -38,7 +48,7 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 ### 4. Zamanlayıcı
 `wrangler.toml` içindeki cron günlük işi çalıştırır: takipçi sayısı, açık hikâyeler, anahtar yenileme; ayın 3–12'si önceki ayın çekimi ve taslak rapor.
 - Hikâye metrikleri 24 saat açık kalır. Günde bir okuma, hikâyenin son saatlerini kaçırır; günde iki ya da daha çok çalışma daha doğru sonuç verir. İş 5 saatten sık tekrarlanmaz.
-- Ücretsiz Workers planında çalışma başına 50 dış istek ve 50 D1 sorgusu vardır. İş kendini 45 / 46 ile sınırlar; sığmayan marka sonraki çalışmaya kalır. Sahte yanıtlarla 9 marka 4 çalışmada bitti. `wrangler.toml` bu yüzden günde beş çalışma kurar.
+- Ücretsiz Workers planında çalışma başına 50 dış istek ve 50 D1 sorgusu vardır. İş kendini 45 / 46 ile sınırlar; sığmayan marka sonraki çalışmaya kalır. Sahte yanıtlarla görseller dahil 1–6 markada her çalışmada bir marka bitti (en çok 45 sorgu); görselsiz 9 marka 6 çalışma sürdü. `wrangler.toml` bu yüzden günde beş çalışma kurar.
 - Pages'te zamanlayıcı yoktur: ekip "Bu ayı al" düğmesini kullanır, hikâyeler toplanmaz.
 
 ## Raporun kuralları
@@ -46,6 +56,8 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 - Kıyas: önceki ay, önceki üç ayın ortalaması, varsa geçen yılın aynı ayı ve markanın sayısal hedefi (Rapor ayarı).
 - Tür, sütun ve gün karşılaştırmasında üçten az içerikli grup iddiaya girmez; soluk ve "örnek az" yazılır.
 - Bir haftadan yeni gönderi "zayıf" sayılmaz.
+- Ay bitmeden alınan Instagram verisi tam ay sayılmaz: rapor “tamamlanmadı” der, kıyas yapılmaz, ay kapandıktan 48 saat sonra yeniden çekilir.
+- Müşteriye giden tabloda yalnız raporu yayımlanmış aylar ve bu ay vardır.
 - Araya verisiz ay girerse önceki ay oranı verilmez. İki ay farklı yoldan ölçüldüyse de verilmez.
 - Sütun kırılımı için gönderi hub içeriğiyle eşleşir: önce gönderi linki, sonra yakın tarih ve metin. En güvenlisi "Yayımlandı" derken linki yapıştırmaktır.
 
@@ -71,6 +83,8 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 - Business Suite CSV sütun adları. Tanınmayan sütun yükleme penceresinde elle eşlenir ve marka için hatırlanır.
 
 ## Bilinen sınırlar
+- Hub'da görseli olmayan gönderinin Instagram görselinden kopya saklanır: raporda en çok 15 görsel, görsel başına en çok 900 KB. API küçük boy vermiyor (yalnız videoda kapak var). Görseller yedeğe girmez; yoksa slayt sayıyla açılır.
+- Bir CSV yüklemesinde ay başına en çok 500 gönderi.
 - 31 günlük ayda erişim ayın ilk 30 gününden okunur ve kartta öyle yazar. Toplanabilen sayılar 31 günü kapsar.
 - Takipçi sayısının geçmişi sorulamaz. Bağlantıdan önceki aylar için elle girin.
 - 90 günden eski aylar Instagram'dan alınamaz; CSV kullanın.

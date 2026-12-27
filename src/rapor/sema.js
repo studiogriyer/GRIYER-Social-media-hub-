@@ -27,6 +27,15 @@ export const gunSayisi = ay => +aySonu(ay).slice(8);
 export const aySiniri = ay => [ay, ayEkle(ay, 1)].map(a => Date.parse(a + '-01T00:00:00+03:00') / 1000);
 export const istanbul = an => { const d = new Date(new Date(an).getTime() + 3 * 36e5).toISOString(); return { tarih: d.slice(0, 10), saat: d.slice(11, 16), ay: d.slice(0, 7) }; };
 
+/** Instagram verisi 48 saate kadar gecikir: ayın çekimi ancak ay kapandıktan iki gün sonra başladıysa kesindir. */
+export const kesinlesir = ay => aySiniri(ay)[1] * 1000 + 48 * 36e5;
+export const cekimKesin = (c, ay) => !!c?.bitti && Date.parse(c.basla) >= kesinlesir(ay);
+const DONEM = ['erisim', 'goruntulenme', 'etkilesim', 'etkilesen', 'begeni', 'yorum', 'kaydetme', 'paylasim', 'linkTik', 'disErisim'];
+/** Ay bitmeden okunan Instagram toplamı ayın toplamı değildir. */
+export const yarimMi = (v, ay = v?.ay) => !!v && ((v.cekim?.basla && Date.parse(v.cekim.basla) < aySiniri(ay)[1] * 1000 && Object.keys(v.hesap).every(k => k === 'takipci' || v.hesap[k].k === 'meta')) || DONEM.some(k => v.hesap[k]?.k === 'meta' && Date.parse(v.hesap[k].z) < aySiniri(ay)[1] * 1000));
+/** Yarım okunan ay kıyasa giremez: Instagram'dan gelen dönem toplamları düşer, elle ve CSV girilenler kalır. */
+export const yarimiAt = v => yarimMi(v) ? { ...v, yarim: true, hesap: Object.fromEntries(Object.entries(v.hesap).filter(([k, x]) => !DONEM.includes(k) || x.k !== 'meta' || Date.parse(x.z) >= aySiniri(v.ay)[1] * 1000)) } : v;
+
 /** Instagram gönderisinin kalıcı kodu: instagram.com/p/KOD, /reel/KOD, /hesap/p/KOD */
 export const igKodu = u => (String(u || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([\w-]+)/i) || [])[1] || null;
 

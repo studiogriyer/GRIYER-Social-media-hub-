@@ -5,7 +5,7 @@
 - [x] Faz 1 · Temel hub (Şimdi, İçerik, Takvim, Strateji, Dosyalar; onay akışı; önizleme; ekip panosu)
 - [x] Faz 2 · Bağımsız inceleme agentları ve düzeltmeler
 - [x] Faz 3 · Aylık rapor motoru (gerçek Instagram hesabıyla denenmedi)
-- [ ] Faz 4 · Rapor iyileştirme agentı
+- [x] Faz 4 · Rapor iyileştirme agentı
 - [ ] Faz 5 · Cloudflare'da pilot marka (`npm run kur`, kullanıcının Mac'inde)
 
 ## Kararlar

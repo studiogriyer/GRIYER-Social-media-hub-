@@ -39,8 +39,8 @@ export function ornekRapor(K, bugun) {
     yaz('kiyi', ay, I, { erisim: e, goruntulenme: Math.round(e * 2.1), etkilesim: topla(I, 'etkilesim'), kaydetme: topla(I, 'kaydetme'), paylasim: topla(I, 'paylasim'), begeni: topla(I, 'begeni'), yorum: topla(I, 'yorum'), takipci: [3412, 3420, 3409][x] });
   });
   const rapor = (m, n, yayin, ek = {}) => {
-    const ay = ayEkle(buAy, -n), V = hepsi('raporveri', m), simdi = z(ay), sonuc = raporHazirla({ marka: hepsi('marka', m)[0], ay, veri: V.find(v => v.ay === ay), gecmis: V.filter(v => v.ay < ay), icerikler: hepsi('icerik', m), teslimler: hepsi('teslim', m), etkinlikler: hepsi('etkinlik', m), donemler: hepsi('donem', m), simdi }); delete sonuc.gorselGerek;
-    const r = { id: m + ':' + ay, marka: m, ay, durum: 'taslak', duzen: {}, sonuc, olusturma: simdi, guncel: simdi, rv: 1, ...ek }; if (yayin) { r.yayin = yayinKopyasi(r, ayEkle(ay, 1) + '-04T08:30:00.000Z'); r.durum = 'yayinda'; r.yayimlayan = 'Eslem'; } koy('rapor', r);
+    const ay = ayEkle(buAy, -n), V = hepsi('raporveri', m), simdi = z(ay), sonuc = raporHazirla({ marka: hepsi('marka', m)[0], ay, veri: V.find(v => v.ay === ay), gecmis: V.filter(v => v.ay < ay), icerikler: hepsi('icerik', m), teslimler: hepsi('teslim', m), etkinlikler: hepsi('etkinlik', m), donemler: hepsi('donem', m), oncekiRapor: hepsi('rapor', m).find(r => r.ay === ayEkle(ay, -1)), simdi }); delete sonuc.gorselGerek;
+    const r = { id: m + ':' + ay, marka: m, ay, durum: 'taslak', duzen: {}, sonuc, olusturma: simdi, guncel: simdi, rv: 1, ...ek }; if (yayin) { r.yayin = yayinKopyasi(r, ayEkle(ay, 1) + '-04T08:30:00.000Z', hepsi('rapor', m).filter(x => x.durum === 'yayinda').map(x => x.ay)); r.durum = 'yayinda'; r.yayimlayan = 'Eslem'; } koy('rapor', r);
   };
   rapor('nova', 3, true); rapor('nova', 2, true, { duzen: { yorum: { ozet: 'Malzeme içeriklerini ayın ilk yarısına topladık; soruların çoğu derz ve renk üzerineydi.' } } });
   rapor('nova', 1, false, { icNot: 'Yayımlamadan önce lansman tarihini müşteriyle teyit et.' }); rapor('kiyi', 1, false);
