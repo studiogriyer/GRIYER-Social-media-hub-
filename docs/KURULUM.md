@@ -37,7 +37,13 @@ Bu Mac'te Cloudflare'a daha önce girilmediyse "Cloudflare girişi yok" deyip bi
 **Paylaşım izni:** Hub, linki kaydederken müşterinin açıp açamadığını oturumsuz dener. "Müşteri açamıyor" derse: Drive → Paylaş → *Bağlantıya sahip olan herkes · Görüntüleyen*; Figma → Share → *Anyone with the link · can view*.
 
 ### Aylık planı Drive'dan almak
-**İçerik → Drive'dan planı al** → ayın klasör linkini yapıştırın → **Planı oku** → kontrol edin → **taslak ekle**. Plan PDF'i klasörün içindeyse ayrıca link gerekmez. Okuma sizin tarayıcınızda yapılır (12 içerik yaklaşık bir dakika); pencereyi açık tutun. Eklenenler taslaktır, müşteri "Onaya gönder" demeden görmez.
+**İçerik → Drive'dan planı al** → linkleri yapıştırın → ayı seçip **Planı oku** → kontrol edin → ekleyin. Üç yol var:
+
+- **Bütün aylar:** Notion'daki "Monthly Content Plans" sayfasında her şeyi seçip kopyalayın, kutuya yapıştırın. Hub linkleri ayıklar, ayları sıralar. Düğme ya da gömme olarak duran linkler kopyalanmaz; onları tek tek ekleyin.
+- **Üst klasör:** markanın bütün aylarını barındıran Drive klasörünün linki. Yeni ay açılınca **Yeni ay var mı?** yeter.
+- **Tek ay:** o ayın `05_Plan` klasörünün linki. Plan PDF'i içindeyse ayrıca link gerekmez.
+
+Aylar markada saklanır, bir daha link istenmez. Paylaşım "Bağlantıya sahip olan herkes" olmalı. Okuma sizin tarayıcınızda yapılır (ay başına yaklaşık bir dakika); pencereyi açık tutun. Yeni ay taslak olarak eklenir, müşteri "Onaya gönder" demeden görmez. Üç aydan eski planda **Bu ay yayımlandı** işaretli gelir: içerikler onay istenmeden arşive girer ve müşteri görür.
 
 | Klasörde | Hub'da |
 |---|---|
@@ -45,12 +51,17 @@ Bu Mac'te Cloudflare'a daha önce girilmediyse "Cloudflare girişi yok" deyip bi
 | `01_….mp4`, `07_….mov` | Aynı numaralı içeriğin videosu |
 | `04_1.jpg`, `04_2.jpg` | PDF'ten kesilen görsellerin yerine asıl dosyalar (isteğe bağlı) |
 | `29 Ekim Story/` | Ayrı bir hikâye; tarihi klasör adından |
+| `02_Carousel_…/1.jpg, 2.mp4` | O içeriğin kareleri, sırasıyla |
+| `03_Carousel-2.mp4` | Kaydırmalının 2. karesi |
+| `…_v2`, `Revizyon/` | En yeni sürüm alınır |
+| `…_EN`, `…_FR`, `…_GER` | Türkçesi varsa eklenmez, satırda yazar |
+| `x`, `eski`, `arşiv`, `alternatif` klasörleri | Bakılmaz |
 | Numarasız dosya | Adı tek bir metinde geçiyorsa önerilir, yoksa "Eşleşmeyen dosyalar"da siz seçersiniz |
 
 - PDF'te her içerik bir sayfa, başlık `01_İçerik Metni` biçiminde olmalı. Videolu kaydırmalıda karenin üstüne "video" yazın; video o sıraya oturur.
 - PDF'i Figma'dan **doğrudan** dışa aktarın. Önizleme'de küçültülen ya da yeniden yazdırılan PDF resme döner; hub onu da okur ama bir iki harf hatası olabilir. "PDF'teki yazıyla karşılaştır" bunun için.
 - Yeni sürüm gelince (v3) aynı işlemi tekrarlayın: değişmeyene dokunulmaz, değişen "yeni sürüm" olarak gelir, hub'da elle düzelttiğiniz metin için uyarır.
-- Kesilen görseller hub'ın veritabanında durur: ayda marka başına yaklaşık 10 MB. Ücretsiz planın sınırı 500 MB'tır.
+- Kesilen görseller hub'ın veritabanında durur: yeni ayda marka başına yaklaşık 10 MB, arşiv aylarında daha az. Ücretsiz planın sınırı 500 MB'tır.
 
 ## 4. Font
 `griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını `griyer-hub/yayin/fonts/` içine kopyalayıp `npm run kur` çalıştırın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.

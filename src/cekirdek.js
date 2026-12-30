@@ -4,7 +4,7 @@ import { baglantiCoz, guvenliUrl } from './baglanti.js';
 export const DURUMLAR = ['taslak', 'onayda', 'revizyon', 'onayli', 'yayinda'];
 export const TIPLER = ['post', 'carousel', 'reel', 'story'];
 const EKIP_TURLERI = {
-  marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: 'sayi', aylikHedef: 'nesne', odak: 'nesne', sutunlar: 'nesne', ton: 2000, kitle: 2000, hesaplar: 'nesne', arsiv: 'mantik', raporAyar: 'nesne' },
+  marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: 'sayi', aylikHedef: 'nesne', odak: 'nesne', sutunlar: 'nesne', ton: 2000, kitle: 2000, hesaplar: 'nesne', arsiv: 'mantik', raporAyar: 'nesne', planlar: 'nesne' },
   icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6000, metin2: 6000, platform: 'nesne', sutun: 80, icNot: 4000, kredi: 1000, yayinUrl: 'url', sorumlu: 80, sira: 'sayi', no: 'sayi', iz: 600 },
   teslim: { icerik: 40, surum: 'sayi', sira: 'sayi', url: 'url', baslik: 200, bolum: 60, erisim: 20, aciklama: 1000, kapak: 'url', video: 'mantik' },
   etkinlik: { tarih: 10, bitis: 10, belirsiz: 60, ad: 200, yer: 200, not: 2000 },
@@ -16,7 +16,7 @@ export const gunu = z => new Date(z).toLocaleDateString('sv-SE', { timeZone: 'Eu
 
 export class Hata extends Error { constructor(kod, mesaj) { super(mesaj); this.kod = kod; } }
 const TAZELE = 'Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.', LINK_YOK = 'Geçerli bir link yapıştırın (https://…)', AY_YOK = 'Ayı 2026-11 gibi yazın', ICERIK_YOK = 'İçerik bulunamadı; geri çekilmiş ya da silinmiş olabilir.', IZLEYEN = 'Bu linkle yalnız bakabilirsiniz. Karar ve not için GRIYER’e yazın.';
-const LISTE = ['platform', 'odak', 'sutunlar', 'hesaplar'];
+const LISTE = ['platform', 'odak', 'sutunlar', 'hesaplar', 'planlar'];
 const yok = (k, m, kod = 400) => { if (!k) throw new Hata(kod, m); };
 
 export function kimlik(bayt = 9) {
@@ -135,7 +135,7 @@ function musteriPaketi(b) {
 }
 const musteriIcerigi = ({ icNot, sorumlu, no, iz, ...i }) => i;
 const musteriOlayi = ({ bag, ...o }) => o;
-const musteriMarkasi = ({ raporAyar, arsiv, rv, ...m }) => m;
+const musteriMarkasi = ({ raporAyar, arsiv, rv, planlar, ...m }) => m;
 const ayni = (a, b) => { const d = x => (x === '' || x == null || (Array.isArray(x) && !x.length) ? null : JSON.stringify(x)); return d(a) === d(b); };
 
 /**
@@ -286,7 +286,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const hazir = satirlar.map((x, n) => ({ v: temizle('icerik', { ...x, ...(x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}), sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((x, k) => linkCoz(x, k)) }));
     for (const { v, l } of hazir) {
       yok(v.ay, 'Ayı seçin');
-      const i = { id: kimlik(), marka: p[1], tip: 'post', ...v, durum: 'taslak', olusturma: simdi, guncel: simdi }; s.push(i);
+      const i = { id: kimlik(), marka: p[1], tip: 'post', ...v, durum: govde.yayinlandi === true ? 'yayinda' : 'taslak', olusturma: simdi, guncel: simdi }; s.push(i);
       for (const k of l) t.push({ id: kimlik(), marka: p[1], ...k, icerik: i.id, surum: 1, olusturma: simdi });
     }
     await depo.yazToplu([...s.map(x => ['icerik', x]), ...t.map(x => ['teslim', x])]);

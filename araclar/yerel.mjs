@@ -24,6 +24,6 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     if (q.url === '/demo') { s.writeHead(200, { 'content-type': TIP['.html'] }); return s.end(readFileSync(resolve('yayin-demo/index.html'))); }
     const p = []; for await (const c of q) p.push(c);
     const y = await w.fetch(new Request(`http://localhost:${port}${q.url}`, { method: q.method, headers: q.headers, body: p.length ? Buffer.concat(p) : undefined }), env, { waitUntil: x => x });
-    s.writeHead(y.status, [...y.headers].flat()); s.end(Buffer.from(await y.arrayBuffer()));
+    s.writeHead(y.status, [...y.headers].flat()); if (y.body) try { for await (const c of y.body) { if (s.destroyed) break; if (!s.write(c)) await new Promise(ok => { s.once('drain', ok); s.once('close', ok); }); } } catch { s.destroy(); } s.end();
   }).listen(port, () => console.log(`http://localhost:${port}/ekip  (şifre: ${env.EKIP_SIFRE})\nhttp://localhost:${port}/m/${('demo-nova-onay' + '-'.repeat(32)).slice(0, 32)}\nhttp://localhost:${port}/demo`));
 }

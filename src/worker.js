@@ -107,7 +107,7 @@ async function api(r, env, url, ctx) {
   } catch (e) { console.error(e); return json({ hata: 'Veritabanı okunamadı. Kurulum belgesindeki tablo adımını kontrol edin.' }, 503); }
   if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try {
-    const p = await planApi(env, kim, r.method, yol, govde, url, depo); if (p) return p instanceof Response ? p : json(p);
+    const p = await planApi(env, kim, r.method, yol, govde, url, depo, r.headers.get('range')); if (p) return p instanceof Response ? p : json(p);
     return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
   } catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);

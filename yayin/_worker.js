@@ -129,7 +129,7 @@ var BASLIK = new RegExp(`^(?:${AY_AD}\\s*(?:\\d{4})?\\s*(?:(?:ayı\\s+)?(?:içer
 var DURUMLAR = ["taslak", "onayda", "revizyon", "onayli", "yayinda"];
 var TIPLER = ["post", "carousel", "reel", "story"];
 var EKIP_TURLERI = {
-  marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: "sayi", aylikHedef: "nesne", odak: "nesne", sutunlar: "nesne", ton: 2e3, kitle: 2e3, hesaplar: "nesne", arsiv: "mantik", raporAyar: "nesne" },
+  marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: "sayi", aylikHedef: "nesne", odak: "nesne", sutunlar: "nesne", ton: 2e3, kitle: 2e3, hesaplar: "nesne", arsiv: "mantik", raporAyar: "nesne", planlar: "nesne" },
   icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6e3, metin2: 6e3, platform: "nesne", sutun: 80, icNot: 4e3, kredi: 1e3, yayinUrl: "url", sorumlu: 80, sira: "sayi", no: "sayi", iz: 600 },
   teslim: { icerik: 40, surum: "sayi", sira: "sayi", url: "url", baslik: 200, bolum: 60, erisim: 20, aciklama: 1e3, kapak: "url", video: "mantik" },
   etkinlik: { tarih: 10, bitis: 10, belirsiz: 60, ad: 200, yer: 200, not: 2e3 },
@@ -147,7 +147,7 @@ var LINK_YOK = "Geçerli bir link yapıştırın (https://…)";
 var AY_YOK = "Ayı 2026-11 gibi yazın";
 var ICERIK_YOK = "İçerik bulunamadı; geri çekilmiş ya da silinmiş olabilir.";
 var IZLEYEN = "Bu linkle yalnız bakabilirsiniz. Karar ve not için GRIYER’e yazın.";
-var LISTE = ["platform", "odak", "sutunlar", "hesaplar"];
+var LISTE = ["platform", "odak", "sutunlar", "hesaplar", "planlar"];
 var yok = (k, m, kod = 400) => {
   if (!k) throw new Hata(kod, m);
 };
@@ -258,7 +258,7 @@ function musteriPaketi(b) {
 }
 var musteriIcerigi = ({ icNot, sorumlu, no: no2, iz, ...i }) => i;
 var musteriOlayi = ({ bag, ...o }) => o;
-var musteriMarkasi = ({ raporAyar, arsiv, rv, ...m }) => m;
+var musteriMarkasi = ({ raporAyar, arsiv, rv, planlar, ...m }) => m;
 var ayni = (a, b) => {
   const d = (x) => x === "" || x == null || Array.isArray(x) && !x.length ? null : JSON.stringify(x);
   return d(a) === d(b);
@@ -435,7 +435,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const hazir = satirlar.map((x, n) => ({ v: temizle("icerik", { ...x, ...x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}, sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((x2, k) => linkCoz(x2, k)) }));
     for (const { v, l } of hazir) {
       yok(v.ay, "Ayı seçin");
-      const i = { id: kimlik(), marka: p[1], tip: "post", ...v, durum: "taslak", olusturma: simdi, guncel: simdi };
+      const i = { id: kimlik(), marka: p[1], tip: "post", ...v, durum: govde.yayinlandi === true ? "yayinda" : "taslak", olusturma: simdi, guncel: simdi };
       s.push(i);
       for (const k of l) t.push({ id: kimlik(), marka: p[1], ...k, icerik: i.id, surum: 1, olusturma: simdi });
     }
@@ -904,8 +904,8 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     }
     if (sn >= 2 && !C.some((x) => x.id === "egilim.uc" && (/arttı/.test(x.metin) ? yon > 0 : yon < 0))) C.push(c("egilim.seri", `${metrikAdi(egAd)} ${{ 2: "iki", 3: "üç", 4: "dört" }[sn] || sn} aydır art arda ${yon > 0 ? "artıyor" : "azalıyor"}.`, tam.slice(-Math.min(4, sn + 1)).map((x, n) => `${n ? AYLAR[no(x.ay)].toLocaleLowerCase("tr") : AYLAR[no(x.ay)]} ${sayi(x.d)}`).join(", ")));
     const soylendi = C.length && ust.ay === ay && /en yüksek değerine/.test(ozet[0]?.metin);
-    const duz2 = ust.d - Math.min(...kap.map((x) => x.d)) < ust.d * 0.03;
-    if (kap.length > 1 && !soylendi) C.push(duz2 ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
+    const duz = ust.d - Math.min(...kap.map((x) => x.d)) < ust.d * 0.03;
+    if (kap.length > 1 && !soylendi) C.push(duz ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
     const te = st.filter((x) => x.d != null), tf = te.length ? te.at(-1).d - te[0].d : 0, DAN = te.length ? DA[no(te[0].ay)].toLocaleLowerCase("tr") + "n" : "";
     if (te.length >= 3) C.push(c("egilim.takipci", te.at(-1).d === te[0].d ? `Takipçi sayısı ${DAN} bu yana değişmedi.` : Math.abs(tf) < te[0].d * 5e-3 ? `Takipçi sayısı ${DAN} bu yana aynı seviyede.` : `Takipçi sayısı ${DAN} bu yana ${sayi(Math.abs(tf))} kişi ${tf > 0 ? "arttı" : "azaldı"}.`, `${sayi(te[0].d)} → ${sayi(te.at(-1).d)}`));
     S.push({ id: "egilim", seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...egAd !== "takipci" && dolu2(st) >= 3 ? [{ ad: "takipci", etiket: "Takipçi", cizgi: true, noktalar: st }] : []], cumleler: C });
@@ -1674,9 +1674,7 @@ async function zamanli(env, ek = {}) {
 }
 
 // src/plan.js
-var AYLAR2 = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
 var cozHtml = (s) => s.replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
-var duz = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ıİ]/g, "i").toLowerCase();
 function klasorCoz(h) {
   if (!/flip-entries|class="flip-/.test(h)) return null;
   const l = [];
@@ -1685,18 +1683,6 @@ function klasorCoz(h) {
     if (id && ad) l.push({ id, ad: cozHtml(ad).normalize("NFC"), klasor: /drive\/folders\//.test((b.match(/href="([^"]+)"/) || [])[1] || "") });
   }
   return { ad: cozHtml((h.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""), l };
-}
-var uzanti = (ad) => (ad.match(/\.(\w{2,5})\s*$/) || [])[1]?.toLowerCase() || "";
-var cinsi = (ad) => {
-  const u = uzanti(ad);
-  return /^(mp4|mov|m4v|webm|avi)$/.test(u) ? "video" : /^(jpe?g|png|webp|gif|heic|tiff?)$/.test(u) ? "gorsel" : u === "pdf" ? "pdf" : "diger";
-};
-function planSec(l) {
-  const puan = (f) => {
-    const a = duz(f.ad), v = +(a.match(/v\s*_?(\d+)/) || [])[1] || 0;
-    return (/plan|icerik/.test(a) ? 100 : 0) + (AYLAR2.some((x) => a.includes(duz(x))) ? 50 : 0) + v;
-  };
-  return l.filter((f) => !f.klasor && cinsi(f.ad) === "pdf").sort((a, b) => puan(b) - puan(a))[0] || null;
 }
 
 // src/plan-sunucu.js
@@ -1713,19 +1699,17 @@ async function klasor(id) {
   if (!k) throw new Hata(y.status >= 500 || y.status === 429 ? 502 : 400, y.status >= 500 || y.status === 429 ? "Drive yanıt vermedi. Biraz sonra tekrar deneyin." : KAPALI);
   return k;
 }
-async function klasorListele(id) {
-  const k = await klasor(id), alt = k.l.filter((x) => x.klasor).slice(0, 25), acilmayan = [];
-  const ic = await Promise.all(alt.map((a) => klasor(a.id).then((y) => y.l.filter((x) => !x.klasor).map((x) => ({ ...x, yer: a.ad })), () => {
-    acilmayan.push(a.ad);
-    return [];
-  })));
-  const dosyalar = [...k.l.filter((x) => !x.klasor), ...ic.flat()].map(({ id: id2, ad, yer }) => ({ id: id2, ad, yer: yer || "", cins: cinsi(ad) }));
-  return { ad: k.ad, dosyalar, plan: planSec(dosyalar)?.id || null, acilmayan };
-}
-async function pdf(id) {
+var utf8 = (s) => {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(s, (c) => c.charCodeAt(0))).normalize("NFC");
+  } catch {
+    return s;
+  }
+};
+async function pdf(id, parca) {
   let y;
   try {
-    y = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { signal: AbortSignal.timeout(6e4) });
+    y = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: /^bytes=\d+-\d*$/.test(parca || "") ? { range: parca } : {}, signal: AbortSignal.timeout(9e4) });
   } catch {
     throw new Hata(502, "Plan dosyası Drive’dan indirilemedi. Tekrar deneyin.");
   }
@@ -1738,9 +1722,10 @@ async function pdf(id) {
     await y.body?.cancel();
     throw new Hata(400, "Plan dosyası PDF olmalı.");
   }
-  return new Response(y.body, { headers: { "content-type": "application/octet-stream", "content-disposition": "attachment", "cache-control": "no-store", "x-content-type-options": "nosniff", ...y.headers.get("content-length") ? { "x-boy": y.headers.get("content-length") } : {}, "x-ad": encodeURIComponent((ad.match(/filename="([^"]+)"/) || [])[1] || "") } });
+  const gec = Object.fromEntries(["content-length", "content-range", "accept-ranges"].filter((k) => y.headers.get(k)).map((k) => [k, y.headers.get(k)]));
+  return new Response(y.body, { status: y.status === 206 ? 206 : 200, headers: { ...gec, "content-type": "application/octet-stream", "content-disposition": "attachment", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-ad": encodeURIComponent(utf8((ad.match(/filename="([^"]+)"/) || [])[1] || "")) } });
 }
-async function planApi(env, kim, yontem, yol, govde, url, depo) {
+async function planApi(env, kim, yontem, yol, govde, url, depo, parca) {
   if (!/^(plan\/(klasor|pdf)|gorsel)$/.test(yol)) return null;
   if (kim.rol !== "ekip") throw new Hata(404, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.");
   if (yol === "gorsel") {
@@ -1755,7 +1740,7 @@ async function planApi(env, kim, yontem, yol, govde, url, depo) {
   }
   const id = url.searchParams.get("id") || "";
   if (yontem !== "GET" || !ID.test(id)) throw new Hata(400, "Drive linki okunamadı.");
-  return yol === "plan/klasor" ? klasorListele(id) : pdf(id);
+  return yol === "plan/klasor" ? klasor(id) : pdf(id, parca);
 }
 var coz = (v) => {
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(v);
@@ -1892,7 +1877,7 @@ async function api(r, env, url, ctx) {
   }
   if (!kim) return json({ hata: linkli ? "Bu link artık geçerli değil. GRIYER’den yeni link isteyin." : "Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.", sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try {
-    const p = await planApi(env, kim, r.method, yol, govde, url, depo);
+    const p = await planApi(env, kim, r.method, yol, govde, url, depo, r.headers.get("range"));
     if (p) return p instanceof Response ? p : json(p);
     return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
   } catch (e) {

@@ -17,7 +17,7 @@
 - **Boş bölüm müşteriye gösterilmez.**
 - **Sorumlu yalnız bir addır:** kullanıcı yönetimi yok; oturum adıyla eşleşir (Türkçe harf duyarsız, "Ada, Ece" iki kişidir). Müşteriye giden hiçbir yanıtta yer almaz; testle korunur.
 - **Ekip ana ekranı tek iş listesidir** (`isListesi`): içerik başına bir satır. Sıra: yayın günü geçen ya da bugün olan, müşterinin istediği (revizyon, not), 7 gün içinde yayımlanacak ama hazır olmayan, müşteride 3 gündür bekleyen ya da yayınına 2 gün kalan. Süzgeç sorumlusuz işleri saklamaz, sayısını gösterir.
-- **Plan kaynağı Figma değil, Drive klasörü + plan PDF'i:** Figma dosyasında taslak kareler karışıktır; PDF ise ekibin son sözüdür. PDF ekibin tarayıcısında okunur (pdf.js, gerekirse tesseract); Worker yalnız Drive'dan geçirir. Kesilen görseller `gorsel` tablosunda, tahmin edilemeyen `/g/<kimlik>.jpg` adresindedir. Sınır zorlanırsa sıradaki adım R2.
+- **Plan kaynağı Figma değil, Drive klasörü + plan PDF'i:** Figma dosyasında taslak kareler karışıktır; PDF ise ekibin son sözüdür. PDF ekibin tarayıcısında okunur (pdf.js, gerekirse tesseract); Worker yalnız Drive'dan geçirir. Kesilen görseller `gorsel` tablosunda, tahmin edilemeyen `/g/<kimlik>.jpg` adresindedir. Klasörleri tarayıcı gezer, Worker her istekte tek klasör listeler (ücretsiz planda istek başına 50 alt istek). Ay, dosya adından önce PDF kapağından okunur; dosya adlarında yanlış yıl görülüyor. Sınır zorlanırsa sıradaki adım R2.
 
 ## Sıradaki fikirler
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)
