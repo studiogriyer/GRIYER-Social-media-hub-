@@ -36,6 +36,22 @@ Bu Mac'te Cloudflare'a daha önce girilmediyse "Cloudflare girişi yok" deyip bi
 
 **Paylaşım izni:** Hub, linki kaydederken müşterinin açıp açamadığını oturumsuz dener. "Müşteri açamıyor" derse: Drive → Paylaş → *Bağlantıya sahip olan herkes · Görüntüleyen*; Figma → Share → *Anyone with the link · can view*.
 
+### Aylık planı Drive'dan almak
+**İçerik → Drive'dan planı al** → ayın klasör linkini yapıştırın → **Planı oku** → kontrol edin → **taslak ekle**. Plan PDF'i klasörün içindeyse ayrıca link gerekmez. Okuma sizin tarayıcınızda yapılır (12 içerik yaklaşık bir dakika); pencereyi açık tutun. Eklenenler taslaktır, müşteri "Onaya gönder" demeden görmez.
+
+| Klasörde | Hub'da |
+|---|---|
+| `Marka_Kasım_2026_v2.pdf` | Ay, içerik numaraları, metinler, görseller. Birden çok PDF varsa son sürüm. |
+| `01_….mp4`, `07_….mov` | Aynı numaralı içeriğin videosu |
+| `04_1.jpg`, `04_2.jpg` | PDF'ten kesilen görsellerin yerine asıl dosyalar (isteğe bağlı) |
+| `29 Ekim Story/` | Ayrı bir hikâye; tarihi klasör adından |
+| Numarasız dosya | Adı tek bir metinde geçiyorsa önerilir, yoksa "Eşleşmeyen dosyalar"da siz seçersiniz |
+
+- PDF'te her içerik bir sayfa, başlık `01_İçerik Metni` biçiminde olmalı. Videolu kaydırmalıda karenin üstüne "video" yazın; video o sıraya oturur.
+- PDF'i Figma'dan **doğrudan** dışa aktarın. Önizleme'de küçültülen ya da yeniden yazdırılan PDF resme döner; hub onu da okur ama bir iki harf hatası olabilir. "PDF'teki yazıyla karşılaştır" bunun için.
+- Yeni sürüm gelince (v3) aynı işlemi tekrarlayın: değişmeyene dokunulmaz, değişen "yeni sürüm" olarak gelir, hub'da elle düzelttiğiniz metin için uyarır.
+- Kesilen görseller hub'ın veritabanında durur: ayda marka başına yaklaşık 10 MB. Ücretsiz planın sınırı 500 MB'tır.
+
 ## 4. Font
 `griyer-os` içindeki `SuisseIntl-Regular.otf`, `SuisseIntl-Medium.otf`, `SuisseIntl-SemiBold.otf` dosyalarını `griyer-hub/yayin/fonts/` içine kopyalayıp `npm run kur` çalıştırın. Lisanslı olduğu için repoya girmez (`.gitignore` engeller). Konmazsa Inter kullanılır.
 
@@ -57,7 +73,7 @@ Kendi alan adınızı kullanın: Workers & Pages → `griyer-hub` → Settings �
 4. Yalnız Access isterseniz `EKIP_SIFRE`yi silin. Sonraki güncellemede "Yeni şifre üretilsin mi?" sorusuna **H** deyin.
 
 ## Yedek ve geri dönüş
-- **Yedek:** Ekip ana sayfası → **Yedek al**. Bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın). Instagram anahtarları ve rapor görselleri yedeğe girmez; geri yükledikten sonra hesapları yeniden bağlayın, eski raporlar görselsiz açılır.
+- **Yedek:** Ekip ana sayfası → **Yedek al**. Bütün veriyi JSON indirir (müşteri anahtarlarını içerir, paylaşmayın). Instagram anahtarları, rapor görselleri ve plandan kesilen görseller yedeğe girmez (planın aslı Drive'da kalır); geri yükledikten sonra hesapları yeniden bağlayın, eski raporlar görselsiz açılır.
 - **Kod geri dönüşü:** Cloudflare → Workers & Pages → `griyer-hub` → Deployments → önceki sürüm → Rollback. Veriye dokunmaz.
 - **Yedeği geri yükleme:** aynı kimlikli kayıtların üstüne yazar, sonradan eklenenleri silmez. Yükleme bitene dek hub kısa süre yanıt vermeyebilir.
 
@@ -70,7 +86,7 @@ Kendi alan adınızı kullanın: Workers & Pages → `griyer-hub` → Settings �
 - **Son günlere dönme:** D1 Time Travel (Cloudflare → D1 → `griyer-hub` → Time Travel).
 
 ## Yedek yol: Terminal'siz, sürükle-bırak (Pages)
-Komut çalışmazsa kullanın. Zamanlayıcı yoktur: raporu ekip düğmeyle başlatır. Terminal kurulumuyla birlikte değil, onun yerine kullanın.
+Komut çalışmazsa kullanın. Zamanlayıcı yoktur: raporu ekip düğmeyle başlatır. "Drive'dan planı al" da bu yolla çalışmaz; okuma araçları `npm run kur` sırasında eklenir. Terminal kurulumuyla birlikte değil, onun yerine kullanın.
 1. GitHub repo sayfası → dal seçiciden `claude/social-media-hub-page-873mq8` → **Code → Download ZIP** → açın.
 2. Cloudflare → Storage & databases → D1 → **Create**, ad `griyer-hub` (teklif sisteminin veritabanını kullanmayın) → **Console** → `sunucu/sema.sql` içeriğini yapıştırıp çalıştırın.
 3. Workers & Pages → Create → Pages → **Upload assets**, ad `griyer-hub` → `yayin/` klasörünün içini yükleyin. (Fontları önce `yayin/fonts/` içine koyun.)

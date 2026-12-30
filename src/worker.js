@@ -3,6 +3,7 @@ import { istek, Hata } from './cekirdek.js';
 import { guvenliUrl } from './baglanti.js';
 import { d1Depo } from './depo.js';
 import { uzantilar, zamanli } from './sunucu-ek.js';
+import { planApi, gorselVer } from './plan-sunucu.js';
 
 const json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...ek } });
 const enc = new TextEncoder();
@@ -77,7 +78,7 @@ export async function erisimDene(c) {
 
 const CERCEVE = 'https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com';
 const GUVENLIK = {
-  'content-security-policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  'content-security-policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   'referrer-policy': 'strict-origin-when-cross-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY'
 };
 
@@ -105,8 +106,10 @@ async function api(r, env, url, ctx) {
     if (linkli && kim && ekipKim) kim.onizleme = true;
   } catch (e) { console.error(e); return json({ hata: 'Veritabanı okunamadı. Kurulum belgesindeki tablo adımını kontrol edin.' }, 503); }
   if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
-  try { return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) })); }
-  catch (e) {
+  try {
+    const p = await planApi(env, kim, r.method, yol, govde, url, depo); if (p) return p instanceof Response ? p : json(p);
+    return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
+  } catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);
     console.error(e); return json({ hata: 'Beklenmeyen bir sorun oldu. Tekrar deneyin.' }, 500);
   }
@@ -116,6 +119,7 @@ export default {
   async fetch(r, env, ctx) {
     const url = new URL(r.url);
     if (url.pathname.startsWith('/api/')) return api(r, env, url, ctx);
+    const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/); if (g) return gorselVer(env, g[1]);
     let y = await env.ASSETS.fetch(r);
     // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.
     if (y.status === 404 && ['GET', 'HEAD'].includes(r.method) && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL('/', url), { method: r.method, headers: r.headers }));

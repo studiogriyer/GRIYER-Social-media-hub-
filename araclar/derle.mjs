@@ -1,11 +1,17 @@
 // src/ -> yayin/ (Cloudflare'a yüklenecek klasör) ve yayin-demo/index.html (tek dosyalık demo)
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 const ortak = { bundle: true, format: 'esm', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'warning' };
 await build({ ...ortak, entryPoints: ['src/worker.js'], outfile: 'yayin/_worker.js' });
 await build({ ...ortak, entryPoints: ['src/arayuz/canli.js'], outfile: 'yayin/uygulama.js' });
 for (const d of ['stil.css', 'index.html', 'simge.svg']) copyFileSync('src/' + d, 'yayin/' + d);
 writeFileSync('yayin/stil.css', readFileSync('src/stil.css', 'utf8') + '\n' + readFileSync('src/arayuz/rapor.css', 'utf8'));
+// Plan okuma araçları (PDF ve metin tanıma): npm'den kopyalanır, repoya girmez, yalnız “Drive’dan planı al” açılınca yüklenir.
+rmSync('yayin/arac', { recursive: true, force: true }); mkdirSync('yayin/arac/cekirdek', { recursive: true }); mkdirSync('yayin/arac/dil');
+const N = 'node_modules/', al = (a, b) => copyFileSync(N + a, 'yayin/arac/' + b);
+al('pdfjs-dist/legacy/build/pdf.min.mjs', 'pdf.js'); al('pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'pdf-isci.js'); al('tesseract.js/dist/tesseract.esm.min.js', 'metin.js'); al('tesseract.js/dist/worker.min.js', 'metin-isci.js');
+for (const c of ['', '-simd', '-relaxedsimd']) al(`tesseract.js-core/tesseract-core${c}-lstm.wasm.js`, `cekirdek/tesseract-core${c}-lstm.wasm.js`);
+for (const l of ['tur', 'eng', 'spa']) al(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`, `dil/${l}.traineddata.gz`);
 writeFileSync('yayin/.assetsignore', '_worker.js\n');
 const demo = (await build({ ...ortak, entryPoints: ['src/demo/demo.js'], write: false })).outputFiles[0].text;
 const f = a => 'data:font/woff2;base64,' + readFileSync(`yayin/fonts/${a}`).toString('base64');

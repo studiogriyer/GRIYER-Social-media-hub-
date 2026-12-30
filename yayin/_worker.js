@@ -33,8 +33,8 @@ function baglantiCoz(ham) {
   let m;
   if (ev === "drive.google.com" || ev === "drive.usercontent.google.com") {
     const rk = al2("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
-    const klasor = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al2("id");
-    if (klasor) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor}${r}#grid` };
+    const klasor2 = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al2("id");
+    if (klasor2) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor2, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor2}${r}#grid` };
     const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al2("id");
     if (id) return {
       tur: "drive",
@@ -130,8 +130,8 @@ var DURUMLAR = ["taslak", "onayda", "revizyon", "onayli", "yayinda"];
 var TIPLER = ["post", "carousel", "reel", "story"];
 var EKIP_TURLERI = {
   marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: "sayi", aylikHedef: "nesne", odak: "nesne", sutunlar: "nesne", ton: 2e3, kitle: 2e3, hesaplar: "nesne", arsiv: "mantik", raporAyar: "nesne" },
-  icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6e3, metin2: 6e3, platform: "nesne", sutun: 80, icNot: 4e3, kredi: 1e3, yayinUrl: "url", sorumlu: 80, sira: "sayi" },
-  teslim: { icerik: 40, surum: "sayi", sira: "sayi", url: "url", baslik: 200, bolum: 60, erisim: 20, aciklama: 1e3, kapak: "url" },
+  icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6e3, metin2: 6e3, platform: "nesne", sutun: 80, icNot: 4e3, kredi: 1e3, yayinUrl: "url", sorumlu: 80, sira: "sayi", no: "sayi", iz: 600 },
+  teslim: { icerik: 40, surum: "sayi", sira: "sayi", url: "url", baslik: 200, bolum: 60, erisim: 20, aciklama: 1e3, kapak: "url", video: "mantik" },
   etkinlik: { tarih: 10, bitis: 10, belirsiz: 60, ad: 200, yer: 200, not: 2e3 },
   baglanti: { ad: 120, rol: 10 }
 };
@@ -186,6 +186,7 @@ function temizle(tur, g) {
   if (c.rol) yok(["onay", "izle"].includes(c.rol), TAZELE);
   return c;
 }
+var linkCoz = (x, sira) => temizle("teslim", { ...x && typeof x === "object" ? { url: x.url, ...x.kapak ? { kapak: x.kapak } : {}, ...x.video ? { video: true } : {} } : { url: x }, ...sira === void 0 ? {} : { sira } });
 var guncelSurum = (teslimler, icerikId) => teslimler.reduce((m, t) => t.icerik === icerikId && (t.surum || 1) > m ? t.surum || 1 : m, 0);
 var acilmayanlar = (teslimler) => new Set(teslimler.filter((t) => t.icerik && (t.kirik || t.erisim === "kapali") && (t.surum || 1) === guncelSurum(teslimler, t.icerik)).map((t) => t.icerik));
 function yanitBekleyen(olaylar) {
@@ -255,7 +256,7 @@ function musteriPaketi(b) {
     baglantilar: []
   };
 }
-var musteriIcerigi = ({ icNot, sorumlu, ...i }) => i;
+var musteriIcerigi = ({ icNot, sorumlu, no: no2, iz, ...i }) => i;
 var musteriOlayi = ({ bag, ...o }) => o;
 var musteriMarkasi = ({ raporAyar, arsiv, rv, ...m }) => m;
 var ayni = (a, b) => {
@@ -431,7 +432,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const s = [], t = [];
     const satirlar = [].concat(govde.satirlar || []);
     yok(satirlar.length && satirlar.length <= 100, "Bir seferde 1 ile 100 arasında satır ekleyebilirsiniz");
-    const hazir = satirlar.map((x, n) => ({ v: temizle("icerik", { ...x, ...x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}, sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((url, k) => temizle("teslim", { url, sira: k })) }));
+    const hazir = satirlar.map((x, n) => ({ v: temizle("icerik", { ...x, ...x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}, sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((x2, k) => linkCoz(x2, k)) }));
     for (const { v, l } of hazir) {
       yok(v.ay, "Ayı seçin");
       const i = { id: kimlik(), marka: p[1], tip: "post", ...v, durum: "taslak", olusturma: simdi, guncel: simdi };
@@ -469,8 +470,8 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         yeni = { rol: "onay", ...yeni, anahtar: kimlik(24) };
       }
       if (tur === "teslim") {
-        const L = [].concat(govde.linkler || []).slice(0, 20).map((u) => temizle("teslim", { url: u }).url);
-        if (L.length) yeni.url = L[0];
+        const L = [].concat(govde.linkler || []).slice(0, 20).map((u) => linkCoz(u));
+        if (L.length) Object.assign(yeni, L[0]);
         yok(yeni.url, "Linki yapıştırın");
         if (v.icerik) {
           const i = await depo.al("icerik", v.icerik);
@@ -478,7 +479,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
           const T = await depo.liste("teslim", { marka: i.marka }), mevcut = guncelSurum(T, i.id);
           yeni.surum = govde.yeniSurum ? mevcut + 1 : Math.max(mevcut, 1);
           const bas2 = T.filter((x) => x.icerik === i.id && (x.surum || 1) === yeni.surum).length;
-          const hepsi = (L.length ? L : [yeni.url]).map((url, n) => ({ ...yeni, id: kimlik(), url, sira: bas2 + n, ...n ? { kapak: null, erisim: null } : {} }));
+          const hepsi = (L.length ? L : [{ url: yeni.url }]).map((x, n) => ({ ...yeni, id: kimlik(), ...n ? { kapak: null, erisim: null, video: null } : {}, ...x, sira: bas2 + n }));
           await depo.yazToplu(hepsi.map((x) => ["teslim", x]));
           await icerikDegisti(icerikYaz, olayYaz, i, simdi, govde.yeniSurum && mevcut ? `v${yeni.surum}` : null);
           return { teslimler: hepsi };
@@ -516,7 +517,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         yok(!("ay" in v) || v.ay, "Ayı seçin");
         const metinDegisti = ["metin", "metin2"].some((k) => k in v && (v[k] || "") !== (e[k] || ""));
         if (v.tarih && !("ay" in v) && (!e.tarih || e.tarih.slice(0, 7) === e.ay)) v.ay = v.tarih.slice(0, 7);
-        const gorunur = Object.keys(v).some((k) => !["icNot", "sorumlu", "sira"].includes(k) && JSON.stringify(v[k] ?? null) !== JSON.stringify(e[k] ?? null));
+        const gorunur = Object.keys(v).some((k) => !["icNot", "sorumlu", "sira", "no", "iz"].includes(k) && JSON.stringify(v[k] ?? null) !== JSON.stringify(e[k] ?? null));
         const y = { ...e, ...v, ...gorunur ? { guncel: simdi } : {} };
         const donus = metinDegisti && e.durum === "onayli";
         if (donus) {
@@ -562,16 +563,16 @@ async function icerikDegisti(icerikYaz, olayYaz, i, simdi, surum) {
 
 // src/depo.js
 function d1Depo(db) {
-  const coz = (r) => r ? JSON.parse(r.veri) : null;
+  const coz2 = (r) => r ? JSON.parse(r.veri) : null;
   const ekle = (tur, veri) => db.prepare(`INSERT INTO kayit(tur,id,marka,veri,guncel) VALUES(?,?,?,?,?)
         ON CONFLICT(tur,id) DO UPDATE SET marka=excluded.marka, veri=excluded.veri, guncel=excluded.guncel`).bind(tur, veri.id, veri.marka || null, JSON.stringify(veri), (/* @__PURE__ */ new Date()).toISOString());
   return {
     async al(tur, id) {
-      return coz(await db.prepare("SELECT veri FROM kayit WHERE tur=? AND id=?").bind(tur, id).first());
+      return coz2(await db.prepare("SELECT veri FROM kayit WHERE tur=? AND id=?").bind(tur, id).first());
     },
     async liste(tur, { marka } = {}) {
       const s = marka ? db.prepare("SELECT veri FROM kayit WHERE tur=? AND marka=?").bind(tur, marka) : db.prepare("SELECT veri FROM kayit WHERE tur=?").bind(tur);
-      return (await s.all()).results.map(coz);
+      return (await s.all()).results.map(coz2);
     },
     async yaz(tur, veri) {
       await ekle(tur, veri).run();
@@ -622,6 +623,8 @@ function d1Depo(db) {
     },
     async markaSil(marka) {
       await db.prepare("DELETE FROM kayit WHERE marka=?").bind(marka).run();
+      await db.prepare("DELETE FROM gorsel WHERE marka=?").bind(marka).run().catch(() => {
+      });
     }
   };
 }
@@ -901,8 +904,8 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
     }
     if (sn >= 2 && !C.some((x) => x.id === "egilim.uc" && (/arttı/.test(x.metin) ? yon > 0 : yon < 0))) C.push(c("egilim.seri", `${metrikAdi(egAd)} ${{ 2: "iki", 3: "üç", 4: "dört" }[sn] || sn} aydır art arda ${yon > 0 ? "artıyor" : "azalıyor"}.`, tam.slice(-Math.min(4, sn + 1)).map((x, n) => `${n ? AYLAR[no(x.ay)].toLocaleLowerCase("tr") : AYLAR[no(x.ay)]} ${sayi(x.d)}`).join(", ")));
     const soylendi = C.length && ust.ay === ay && /en yüksek değerine/.test(ozet[0]?.metin);
-    const duz = ust.d - Math.min(...kap.map((x) => x.d)) < ust.d * 0.03;
-    if (kap.length > 1 && !soylendi) C.push(duz ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
+    const duz2 = ust.d - Math.min(...kap.map((x) => x.d)) < ust.d * 0.03;
+    if (kap.length > 1 && !soylendi) C.push(duz2 ? c("egilim.ust", `${metrikAdi(egAd)} bu dönemde aynı seviyede.`, `${kap.length} ay karşılaştırıldı`) : ustC);
     const te = st.filter((x) => x.d != null), tf = te.length ? te.at(-1).d - te[0].d : 0, DAN = te.length ? DA[no(te[0].ay)].toLocaleLowerCase("tr") + "n" : "";
     if (te.length >= 3) C.push(c("egilim.takipci", te.at(-1).d === te[0].d ? `Takipçi sayısı ${DAN} bu yana değişmedi.` : Math.abs(tf) < te[0].d * 5e-3 ? `Takipçi sayısı ${DAN} bu yana aynı seviyede.` : `Takipçi sayısı ${DAN} bu yana ${sayi(Math.abs(tf))} kişi ${tf > 0 ? "arttı" : "azaldı"}.`, `${sayi(te[0].d)} → ${sayi(te.at(-1).d)}`));
     S.push({ id: "egilim", seriler: [{ ad: egAd, etiket: metrikAdi(egAd), noktalar: sa }, ...egAd !== "takipci" && dolu2(st) >= 3 ? [{ ad: "takipci", etiket: "Takipçi", cizgi: true, noktalar: st }] : []], cumleler: C });
@@ -1670,6 +1673,103 @@ async function zamanli(env, ek = {}) {
   return sonuc;
 }
 
+// src/plan.js
+var AYLAR2 = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
+var cozHtml = (s) => s.replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+var duz = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ıİ]/g, "i").toLowerCase();
+function klasorCoz(h) {
+  if (!/flip-entries|class="flip-/.test(h)) return null;
+  const l = [];
+  for (const b of h.split('<div class="flip-entry"').slice(1)) {
+    const id = (b.match(/id="entry-([\w-]+)"/) || [])[1], ad = (b.match(/flip-entry-title">([\s\S]*?)<\/div>/) || [])[1];
+    if (id && ad) l.push({ id, ad: cozHtml(ad).normalize("NFC"), klasor: /drive\/folders\//.test((b.match(/href="([^"]+)"/) || [])[1] || "") });
+  }
+  return { ad: cozHtml((h.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""), l };
+}
+var uzanti = (ad) => (ad.match(/\.(\w{2,5})\s*$/) || [])[1]?.toLowerCase() || "";
+var cinsi = (ad) => {
+  const u = uzanti(ad);
+  return /^(mp4|mov|m4v|webm|avi)$/.test(u) ? "video" : /^(jpe?g|png|webp|gif|heic|tiff?)$/.test(u) ? "gorsel" : u === "pdf" ? "pdf" : "diger";
+};
+function planSec(l) {
+  const puan = (f) => {
+    const a = duz(f.ad), v = +(a.match(/v\s*_?(\d+)/) || [])[1] || 0;
+    return (/plan|icerik/.test(a) ? 100 : 0) + (AYLAR2.some((x) => a.includes(duz(x))) ? 50 : 0) + v;
+  };
+  return l.filter((f) => !f.klasor && cinsi(f.ad) === "pdf").sort((a, b) => puan(b) - puan(a))[0] || null;
+}
+
+// src/plan-sunucu.js
+var ID = /^[\w-]{15,100}$/;
+var KAPALI = "Klasör açılamadı. Drive’da paylaşımı “Bağlantıya sahip olan herkes, görüntüleyebilir” yapıp tekrar deneyin.";
+async function klasor(id) {
+  let y;
+  try {
+    y = await fetch(`https://drive.google.com/embeddedfolderview?id=${id}`, { redirect: "manual", headers: { "accept-language": "tr" }, signal: AbortSignal.timeout(12e3) });
+  } catch {
+    throw new Hata(502, "Drive yanıt vermedi. Biraz sonra tekrar deneyin.");
+  }
+  const k = y.ok ? klasorCoz(await y.text()) : null;
+  if (!k) throw new Hata(y.status >= 500 || y.status === 429 ? 502 : 400, y.status >= 500 || y.status === 429 ? "Drive yanıt vermedi. Biraz sonra tekrar deneyin." : KAPALI);
+  return k;
+}
+async function klasorListele(id) {
+  const k = await klasor(id), alt = k.l.filter((x) => x.klasor).slice(0, 25), acilmayan = [];
+  const ic = await Promise.all(alt.map((a) => klasor(a.id).then((y) => y.l.filter((x) => !x.klasor).map((x) => ({ ...x, yer: a.ad })), () => {
+    acilmayan.push(a.ad);
+    return [];
+  })));
+  const dosyalar = [...k.l.filter((x) => !x.klasor), ...ic.flat()].map(({ id: id2, ad, yer }) => ({ id: id2, ad, yer: yer || "", cins: cinsi(ad) }));
+  return { ad: k.ad, dosyalar, plan: planSec(dosyalar)?.id || null, acilmayan };
+}
+async function pdf(id) {
+  let y;
+  try {
+    y = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { signal: AbortSignal.timeout(6e4) });
+  } catch {
+    throw new Hata(502, "Plan dosyası Drive’dan indirilemedi. Tekrar deneyin.");
+  }
+  const ad = y.headers.get("content-disposition") || "";
+  if (!y.ok || !ad) {
+    await y.body?.cancel();
+    throw new Hata(400, "Plan dosyası açılamadı. Paylaşımının “Bağlantıya sahip olan herkes” olduğunu kontrol edin.");
+  }
+  if (!/\.pdf"?\s*(;|$)/i.test(ad)) {
+    await y.body?.cancel();
+    throw new Hata(400, "Plan dosyası PDF olmalı.");
+  }
+  return new Response(y.body, { headers: { "content-type": "application/octet-stream", "content-disposition": "attachment", "cache-control": "no-store", "x-content-type-options": "nosniff", ...y.headers.get("content-length") ? { "x-boy": y.headers.get("content-length") } : {}, "x-ad": encodeURIComponent((ad.match(/filename="([^"]+)"/) || [])[1] || "") } });
+}
+async function planApi(env, kim, yontem, yol, govde, url, depo) {
+  if (!/^(plan\/(klasor|pdf)|gorsel)$/.test(yol)) return null;
+  if (kim.rol !== "ekip") throw new Hata(404, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.");
+  if (yol === "gorsel") {
+    if (yontem !== "POST") return null;
+    if (!await depo.al("marka", govde.marka)) throw new Hata(404, "Marka bulunamadı.");
+    const v = String(govde.veri || "");
+    if (!/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(v)) throw new Hata(400, "Yalnız JPEG görsel yüklenebilir.");
+    if (v.length > 18e5) throw new Hata(413, "Görsel çok büyük.");
+    const id2 = kimlik(24);
+    await env.DB.prepare("INSERT INTO gorsel(id,marka,veri,guncel) VALUES(?,?,?,?)").bind(id2, govde.marka, v, (/* @__PURE__ */ new Date()).toISOString()).run();
+    return { url: `${url.origin}/g/${id2}.jpg` };
+  }
+  const id = url.searchParams.get("id") || "";
+  if (yontem !== "GET" || !ID.test(id)) throw new Hata(400, "Drive linki okunamadı.");
+  return yol === "plan/klasor" ? klasorListele(id) : pdf(id);
+}
+var coz = (v) => {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(v);
+  const s = atob(v), b = new Uint8Array(s.length);
+  for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+};
+async function gorselVer(env, id) {
+  const s = await env.DB?.prepare("SELECT veri FROM gorsel WHERE id=?").bind(id).first().catch(() => null);
+  if (!s) return new Response("Görsel bulunamadı", { status: 404 });
+  const b = coz(s.veri);
+  return new Response(b, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "content-security-policy": "default-src 'none'" } });
+}
+
 // src/worker.js
 var json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...ek } });
 var enc2 = new TextEncoder();
@@ -1750,7 +1850,7 @@ async function erisimDene(c) {
 }
 var CERCEVE = "https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com";
 var GUVENLIK = {
-  "content-security-policy": `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  "content-security-policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-content-type-options": "nosniff",
   "x-robots-tag": "noindex, nofollow",
@@ -1792,6 +1892,8 @@ async function api(r, env, url, ctx) {
   }
   if (!kim) return json({ hata: linkli ? "Bu link artık geçerli değil. GRIYER’den yeni link isteyin." : "Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.", sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try {
+    const p = await planApi(env, kim, r.method, yol, govde, url, depo);
+    if (p) return p instanceof Response ? p : json(p);
     return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
   } catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);
@@ -1803,6 +1905,8 @@ var worker_default = {
   async fetch(r, env, ctx) {
     const url = new URL(r.url);
     if (url.pathname.startsWith("/api/")) return api(r, env, url, ctx);
+    const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/);
+    if (g) return gorselVer(env, g[1]);
     let y = await env.ASSETS.fetch(r);
     if (y.status === 404 && ["GET", "HEAD"].includes(r.method) && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL("/", url), { method: r.method, headers: r.headers }));
     y = new Response(y.body, y);

@@ -5,8 +5,8 @@ export const DURUMLAR = ['taslak', 'onayda', 'revizyon', 'onayli', 'yayinda'];
 export const TIPLER = ['post', 'carousel', 'reel', 'story'];
 const EKIP_TURLERI = {
   marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, revizyonHakki: 'sayi', aylikHedef: 'nesne', odak: 'nesne', sutunlar: 'nesne', ton: 2000, kitle: 2000, hesaplar: 'nesne', arsiv: 'mantik', raporAyar: 'nesne' },
-  icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6000, metin2: 6000, platform: 'nesne', sutun: 80, icNot: 4000, kredi: 1000, yayinUrl: 'url', sorumlu: 80, sira: 'sayi' },
-  teslim: { icerik: 40, surum: 'sayi', sira: 'sayi', url: 'url', baslik: 200, bolum: 60, erisim: 20, aciklama: 1000, kapak: 'url' },
+  icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6000, metin2: 6000, platform: 'nesne', sutun: 80, icNot: 4000, kredi: 1000, yayinUrl: 'url', sorumlu: 80, sira: 'sayi', no: 'sayi', iz: 600 },
+  teslim: { icerik: 40, surum: 'sayi', sira: 'sayi', url: 'url', baslik: 200, bolum: 60, erisim: 20, aciklama: 1000, kapak: 'url', video: 'mantik' },
   etkinlik: { tarih: 10, bitis: 10, belirsiz: 60, ad: 200, yer: 200, not: 2000 },
   baglanti: { ad: 120, rol: 10 }
 };
@@ -43,6 +43,9 @@ function temizle(tur, g) {
   if (c.rol) yok(['onay', 'izle'].includes(c.rol), TAZELE);
   return c;
 }
+
+/** Link düz yazı ya da kapağıyla birlikte {url, kapak, video} olabilir. */
+const linkCoz = (x, sira) => temizle('teslim', { ...(x && typeof x === 'object' ? { url: x.url, ...(x.kapak ? { kapak: x.kapak } : {}), ...(x.video ? { video: true } : {}) } : { url: x }), ...(sira === undefined ? {} : { sira }) });
 
 export const guncelSurum = (teslimler, icerikId) => teslimler.reduce((m, t) => (t.icerik === icerikId && (t.surum || 1) > m ? t.surum || 1 : m), 0);
 
@@ -130,7 +133,7 @@ function musteriPaketi(b) {
     baglantilar: []
   };
 }
-const musteriIcerigi = ({ icNot, sorumlu, ...i }) => i;
+const musteriIcerigi = ({ icNot, sorumlu, no, iz, ...i }) => i;
 const musteriOlayi = ({ bag, ...o }) => o;
 const musteriMarkasi = ({ raporAyar, arsiv, rv, ...m }) => m;
 const ayni = (a, b) => { const d = x => (x === '' || x == null || (Array.isArray(x) && !x.length) ? null : JSON.stringify(x)); return d(a) === d(b); };
@@ -280,7 +283,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   if (yontem === 'POST' && p[0] === 'marka' && p[2] === 'toplu') {
     await markaDenetle(p[1]); const s = [], t = [];
     const satirlar = [].concat(govde.satirlar || []); yok(satirlar.length && satirlar.length <= 100, 'Bir seferde 1 ile 100 arasında satır ekleyebilirsiniz');
-    const hazir = satirlar.map((x, n) => ({ v: temizle('icerik', { ...x, ...(x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}), sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((url, k) => temizle('teslim', { url, sira: k })) }));
+    const hazir = satirlar.map((x, n) => ({ v: temizle('icerik', { ...x, ...(x.tarih ? { ay: String(x.tarih).slice(0, 7) } : {}), sira: x.sira ?? n }), l: [].concat(x.linkler || []).slice(0, 20).map((x, k) => linkCoz(x, k)) }));
     for (const { v, l } of hazir) {
       yok(v.ay, 'Ayı seçin');
       const i = { id: kimlik(), marka: p[1], tip: 'post', ...v, durum: 'taslak', olusturma: simdi, guncel: simdi }; s.push(i);
@@ -309,7 +312,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       if (tur === 'etkinlik') yok(v.ad && (v.tarih || v.belirsiz), 'Adını ve tarihini yazın. Tarih belli değilse yaklaşık zamanı yazın.');
       if (tur === 'baglanti') { yok(v.ad, 'Kişinin adını yazın'); yeni = { rol: 'onay', ...yeni, anahtar: kimlik(24) }; }
       if (tur === 'teslim') {
-        const L = [].concat(govde.linkler || []).slice(0, 20).map(u => temizle('teslim', { url: u }).url); if (L.length) yeni.url = L[0];
+        const L = [].concat(govde.linkler || []).slice(0, 20).map(u => linkCoz(u)); if (L.length) Object.assign(yeni, L[0]);
         yok(yeni.url, 'Linki yapıştırın');
         if (v.icerik) {
           const i = await depo.al('icerik', v.icerik); yok(i && i.marka === govde.marka, ICERIK_YOK, 404);
@@ -317,7 +320,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
           yeni.surum = govde.yeniSurum ? mevcut + 1 : Math.max(mevcut, 1);
           const bas = T.filter(x => x.icerik === i.id && (x.surum || 1) === yeni.surum).length;
           // Bir seferde eklenen bütün dosyalar birlikte yazılır; müşteri yarım set görmez.
-          const hepsi = (L.length ? L : [yeni.url]).map((url, n) => ({ ...yeni, id: kimlik(), url, sira: bas + n, ...(n ? { kapak: null, erisim: null } : {}) }));
+          const hepsi = (L.length ? L : [{ url: yeni.url }]).map((x, n) => ({ ...yeni, id: kimlik(), ...(n ? { kapak: null, erisim: null, video: null } : {}), ...x, sira: bas + n }));
           await depo.yazToplu(hepsi.map(x => ['teslim', x]));
           await icerikDegisti(icerikYaz, olayYaz, i, simdi, govde.yeniSurum && mevcut ? `v${yeni.surum}` : null);
           return { teslimler: hepsi };
@@ -344,7 +347,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         // Tarih başka aya taşınırsa içerik de o ayın planına geçer.
         if (v.tarih && !('ay' in v) && (!e.tarih || e.tarih.slice(0, 7) === e.ay)) v.ay = v.tarih.slice(0, 7);
         // Müşterinin görmediği alanlar değişince onun ekranı eskimiş sayılmaz.
-        const gorunur = Object.keys(v).some(k => !['icNot', 'sorumlu', 'sira'].includes(k) && JSON.stringify(v[k] ?? null) !== JSON.stringify(e[k] ?? null));
+        const gorunur = Object.keys(v).some(k => !['icNot', 'sorumlu', 'sira', 'no', 'iz'].includes(k) && JSON.stringify(v[k] ?? null) !== JSON.stringify(e[k] ?? null));
         const y = { ...e, ...v, ...(gorunur ? { guncel: simdi } : {}) };
         const donus = metinDegisti && e.durum === 'onayli'; if (donus) { y.durum = 'onayda'; y.gonderim = simdi; }
         const son = await icerikYaz(e, y);

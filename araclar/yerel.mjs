@@ -10,7 +10,7 @@ export function d1(yol = ':memory:') {
   const hazirla = (sql, p = []) => ({ bind: (...x) => hazirla(sql, x), async first() { return db.prepare(sql).get(...p) ?? null; }, async all() { return { results: db.prepare(sql).all(...p) }; }, async run() { const y = db.prepare(sql).run(...p); return { success: true, meta: { changes: Number(y.changes) } }; } });
   return { prepare: hazirla, async batch(l) { db.exec('BEGIN'); try { const y = []; for (const s of l) y.push(await s.run()); db.exec('COMMIT'); return y; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
-const TIP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TIP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.gz': 'application/gzip', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 export const varliklar = { async fetch(r) {
   let p = new URL(r.url).pathname; if (p === '/') p = '/index.html';
   const d = resolve('yayin', '.' + p); return d.startsWith(resolve('yayin')) && extname(d) && existsSync(d) && !d.endsWith('_worker.js') ? new Response(readFileSync(d), { headers: { 'content-type': TIP[extname(d)] || 'application/octet-stream' } }) : new Response('yok', { status: 404 });

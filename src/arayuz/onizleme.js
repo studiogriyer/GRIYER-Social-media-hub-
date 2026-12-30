@@ -32,7 +32,7 @@ export function buyuk(t, tip, isaret = []) {
   // #t: iPhone kapağı olmayan videoda ilk kareyi ancak böyle gösterir.
   if (c.video) return html`<div class="kare" data-t="${t.id}"><video src="${c.video}${kapak || c.video.includes('#') ? '' : '#t=0.001'}" controls playsinline preload="metadata" ${kapak ? html`poster="${kapak}"` : ''}></video></div>`;
   // Durağan görsellerde Drive oynatıcısı yerine görselin kendisi gösterilir; açılmazsa çerçeveye düşülür.
-  const duragan = !dikey && (tip === 'post' || tip === 'carousel');
+  const duragan = !dikey && !t.video && (tip === 'post' || tip === 'carousel');
   const g = !gomulebilir && kapak ? kapak : c.tur === 'gorsel' ? (t.kapak || c.gorsel) : duragan && c.tur === 'drive' ? c.gorsel : (!gomulebilir || !c.cerceve) ? kapak : null;
   if (g) return html`<div class="kare" data-t="${t.id}"><span class="resim" data-t="${t.id}">${img(g, 'tam', t.baslik)}${isaret.filter(o => o.nokta.t === t.id).map(o => html`<button class="nokta" data-is="nokta" data-o="${o.id}" style="left:${o.nokta.x}%;top:${o.nokta.y}%" aria-label="${o.no}. işaret: ${o.metin}">${o.no}</button>`)}</span>${!gomulebilir && c.cerceve && !duragan ? html`<span class="rozet">${c.ad}: canlı sistemde burada ${c.kaydirir ? 'açılır' : 'oynar'}</span>` : c.neden ? html`<a class="rozet" href="${t.url}" target="_blank" rel="noopener">${c.ad} · ayrı sekmede aç</a>` : ''}</div>`;
   return c.cerceve && gomulebilir ? cerceve(t, c, dikey) : kart(t, c);

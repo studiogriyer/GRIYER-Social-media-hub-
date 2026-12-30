@@ -57,6 +57,6 @@ export function d1Depo(db) {
     async girisYaz(id, anahtar, zaman, gun) { await db.prepare("UPDATE kayit SET veri=json_set(veri,'$.sonGiris',?,'$.gun',?) WHERE tur='baglanti' AND id=? AND json_extract(veri,'$.anahtar')=?").bind(zaman, gun, id, anahtar).run(); },
     async icerikSil(id) { await db.batch([db.prepare("DELETE FROM kayit WHERE tur IN ('teslim','olay') AND json_extract(veri,'$.icerik')=?").bind(id), db.prepare("DELETE FROM kayit WHERE tur='icerik' AND id=?").bind(id)]); },
     async sil(tur, id) { await db.prepare('DELETE FROM kayit WHERE tur=? AND id=?').bind(tur, id).run(); },
-    async markaSil(marka) { await db.prepare('DELETE FROM kayit WHERE marka=?').bind(marka).run(); }
+    async markaSil(marka) { await db.prepare('DELETE FROM kayit WHERE marka=?').bind(marka).run(); await db.prepare('DELETE FROM gorsel WHERE marka=?').bind(marka).run().catch(() => {}); }
   };
 }

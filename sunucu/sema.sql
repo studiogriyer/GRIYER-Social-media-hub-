@@ -8,3 +8,10 @@ CREATE TABLE IF NOT EXISTS kayit (
   PRIMARY KEY (tur, id)
 );
 CREATE INDEX IF NOT EXISTS kayit_marka ON kayit (tur, marka);
+-- Plan PDF'inden kesilen görseller (base64 JPEG). Yedek dosyasına girmez; asılları Drive'daki plandadır.
+CREATE TABLE IF NOT EXISTS gorsel (
+  id TEXT PRIMARY KEY,
+  marka TEXT NOT NULL,
+  veri TEXT NOT NULL,
+  guncel TEXT NOT NULL
+);
