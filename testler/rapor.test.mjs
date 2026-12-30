@@ -275,3 +275,10 @@ test('kısa düzen: müşteri en çok altı slayt görür, çözümleme saklı d
   const y = await cagir(ekipK, 'PUT', 'rapor/' + r.id, { secim: [...K.slice(0, 4).map(i => ({ id: i.id, neden: 'n'.repeat(300) })), { id: 'yok' }] }); a.equal(y.duzen.secim.length, 3); a.equal(y.duzen.secim[0].neden.length, 160); await cagir(ekipK, 'POST', `rapor/${r.id}/yayimla`, {});
   const s = (await depo.al('rapor', r.id)).yayin.slaytlar.find(x => x.id === 'secim'); a.equal(s.icerikler.length, 3); a.ok(s.icerikler.every(i => !('m' in i) && !('kp' in i))); const o = (await depo.al('rapor', r.id)).yayin.slaytlar.find(x => x.id === 'ozet'); a.ok(o.uc.length <= 3 && o.cumleler[0].oz.length < 70);
 });
+
+test('ilk ay: geçmiş yokken özet, elde olan sayılardan üçe tamamlanır', () => {
+  const z = '2026-09-03T03:00:00.000Z', veri = { id: 'x:2026-08', marka: 'x', ay: '2026-08', icerikler: [], hesap: hesapTemizle({ goruntulenme: 40100, erisim: 7100, takipci: 11200, profil: 700 }, 'elle', z) };
+  const uc = ek => raporHazirla({ marka: { id: 'x', ad: 'Örnek', raporAyar: { hedef: 'goruntulenme' } }, ay: '2026-08', veri: { ...veri, ...ek }, simdi: z }).slaytlar.find(s => s.id === 'ozet');
+  const s = uc({}); a.deepEqual(s.uc.map(x => x.ad), ['goruntulenme', 'takipci', 'erisim']); a.equal(s.egri, undefined);
+  const { erisim: _, ...hesap } = veri.hesap; a.deepEqual(uc({ hesap }).uc.map(x => x.soz), ['kez görüntülendi', 'takipçi', 'profil ziyareti']);
+});

@@ -2211,6 +2211,19 @@ function izgaraOlcu(n, G = 55, Y = 44, a = 0.9) {
   }
   return en;
 }
+function mozaik(n, G = 92.8, Y = 38, a = 0.9) {
+  let en = [n, 0, 0, 1], puan = 0;
+  for (const s of [1, 2]) for (let b = 0; b <= (s === 2 ? Math.min(2, n - 1) : 0); b++) {
+    const c = Math.ceil((n + 3 * b) / s);
+    if (b && (n + 3 * b) % 2) continue;
+    const w = Math.min((G - (c - 1) * a) / c, (Y - (s - 1) * a) / s * 0.8), p = (n + 3 * b) * w * w * (c * w + (c - 1) * a) / G;
+    if (p > puan) {
+      puan = p;
+      en = [c, w, b, s];
+    }
+  }
+  return en;
+}
 var kunye = (i) => [TIP[i.tip], kisaTarih(i.tarih), i.kp != null && `kaydetme ve paylaşma ${yuzde(i.kp)}`].filter(Boolean).join(" · ");
 function grupTablosu(s) {
   const enb = Math.max(...s.satirlar.map((r) => r.medyan || 0), 1), kp = s.satirlar.some((r) => r.kp != null), alt = (r) => [r.n ? `${r.n} içerik` : "içerik yok", r.az && r.n && "örnek az", r.pay != null && r.hedef && `pay ${yuzde(r.pay)}, hedef ${yuzde(r.hedef)}`].filter(Boolean).join(" · ");
@@ -2263,8 +2276,8 @@ var YENI = {
   kapsam: (s, G) => {
     const L = (s.icerikler || []).filter((i) => adres2(i, G));
     if (!L.length) return GOVDE.kapsam(s, G);
-    const [c, w] = izgaraOlcu(L.length, 92.8, 38);
-    return html`<div class="rp-ay" style="--c:${c};--w:${w.toFixed(2)}">${L.map((i) => gorselKutu(i, G, w > 14))}</div>`;
+    const [c, w, b, n] = mozaik(L.length), B = new Set([...s.once || [], ...L.map((i) => i.id)].filter((id) => L.some((i) => i.id === id)).filter((x, k, l) => l.indexOf(x) === k).slice(0, b));
+    return html`<div class="rp-ay rp-mozaik" style="--c:${c};--w:${w.toFixed(2)};--n:${n}">${L.map((i) => html`<span class="${B.has(i.id) ? "iri" : ""}">${gorselKutu(i, G, w > 14 || B.has(i.id))}</span>`)}</div>`;
   },
   secim: (s, G) => html`<div class="rp-isler n${s.icerikler.length}">${s.icerikler.map((i) => isKarti(i, G, html`<b>${i.baslik}</b>${i.neden ? html`<span>${i.neden}</span>` : ""}`))}</div>`,
   iyiler: (s, G) => html`<div class="rp-isler n${s.uc.length}">${s.uc.map((x) => {
@@ -2273,7 +2286,7 @@ var YENI = {
   })}</div>`,
   gelecek: (s, G) => {
     const L = (s.icerikler || []).filter((i) => adres2(i, G));
-    return html`<div class="rp-sirada ${L.length ? "" : "yalin"}"><div>${s.odak ? html`<p class="rp-odak">${s.odak}</p>` : ""}${s.hepsi.length ? html`<ol>${s.hepsi.map((c, n) => html`<li><i>${n + 1}</i><b>${tut(soz(c))}</b></li>`)}</ol>` : ""}${s.takvim.length ? html`<ul>${s.takvim.slice(0, 3).map((t) => html`<li><span>${kisaTarih(t.tarih)}</span><b>${t.ad}</b></li>`)}</ul>` : ""}</div>${L.length ? html`<div class="rp-gelen n${L.length}">${L.map((i) => gorselKutu(i, G, true))}</div>` : ""}</div>`;
+    return html`<div class="rp-sirada ${!L.length ? "yalin" : s.odak || s.hepsi.length || s.takvim.length ? "" : "yalniz"}"><div>${s.odak ? html`<p class="rp-odak">${s.odak}</p>` : ""}${s.hepsi.length ? html`<ol>${s.hepsi.map((c, n) => html`<li><i>${n + 1}</i><b>${tut(soz(c))}</b></li>`)}</ol>` : ""}${s.takvim.length ? html`<ul>${s.takvim.slice(0, 3).map((t) => html`<li><span>${kisaTarih(t.tarih)}</span><b>${t.ad}</b></li>`)}</ul>` : ""}</div>${L.length ? html`<div class="rp-gelen n${L.length}">${L.map((i) => gorselKutu(i, G, true))}</div>` : ""}</div>`;
   }
 };
 var soz = (c) => c?.oz || c?.metin || "";
@@ -2285,7 +2298,8 @@ function slayt(s, r, G) {
   }
   if (s.y === 2 || s.id === "secim") {
     const C2 = s.cumleler || [], h = s.id === "gelecek" ? s.baslik || `${DE[+s.ay.slice(5) - 1]} sırada` : s.id === "secim" ? s.baslik || SLAYT.secim : soz(C2[0]) || SLAYT[s.id], tur = s.id === "kapsam" && (s.icerikler || []).some((i) => adres2(i, G)) ? s.satirlar.filter((x) => x.yayin).map((x) => `${x.yayin} ${TIP[x.tip].toLocaleLowerCase("tr")}`).join("  ·  ") : "";
-    return html`<section class="rp-s rp-y rp-t-${s.id}" data-s="${s.id}"><div class="rp-ic"><p class="rp-ust"><span>${s.id === "secim" || s.id === "gelecek" ? "" : SLAYT[s.id]}</span><span>${r.markaAd} · ${ayAdi(r.ay)}</span></p><div class="rp-bas"><h2 class="${h.length > 60 ? "uzun" : ""}">${tut(h)}</h2>${tur ? html`<p class="rp-kanit">${tur}</p>` : ""}${yorum(s)}</div><div class="rp-govde">${YENI[s.id]({ ...s, ay: s.ay || r.ay, hepsi: C2, alt: [] }, G)}</div></div></section>`;
+    const acik2 = (id) => r.slaytlar.find((x) => x.id === id && !x.gizli), iyi = acik2("iyiler"), is_ = s.id === "ozet" && !s.egri && iyi?.uc?.length ? iyi.icerikler.find((i) => i.id === iyi.uc[0].id && adres2(i, G)) : null, once = [...(acik2("secim")?.icerikler || []).map((i) => i.id), ...(iyi?.uc || []).map((x) => x.id)];
+    return html`<section class="rp-s rp-y rp-t-${s.id} ${is_ ? "resimli" : ""}" data-s="${s.id}">${is_ ? html`<div class="rp-resim n1" aria-hidden="true">${gorselKutu(is_, G, true)}</div>` : ""}<div class="rp-ic"><p class="rp-ust"><span>${s.id === "secim" || s.id === "gelecek" ? "" : SLAYT[s.id]}</span><span>${r.markaAd} · ${ayAdi(r.ay)}</span></p><div class="rp-bas"><h2 class="${h.length > 60 ? "uzun" : ""}">${tut(h)}</h2>${tur ? html`<p class="rp-kanit">${tur}</p>` : ""}${yorum(s)}</div><div class="rp-govde">${YENI[s.id]({ ...s, ay: s.ay || r.ay, hepsi: C2, alt: [], once }, G)}</div></div></section>`;
   }
   const C = s.cumleler || [], ilk = C[0], g = s.id === "gelecek", v = { ...s, ay: s.ay || r.ay, alt: C.slice(1), hepsi: C }, b = g ? s.baslik || `${ayAdi(s.ay)} için ${C.length > 1 ? "önerilerimiz" : C.length || !(s.takvim.length || s.odak) ? "önerimiz" : "takvim"}` : ilk?.metin || SLAYT[s.id];
   const bas_ = s.id === "iyiler" ? s.icerikler[0] : s.id === "ogrendik" && ilk?.ic ? s.icerikler?.find((i) => i.id === ilk.ic && adres2(i, G)) : null, ay = s.id === "kapsam" && (s.icerikler || []).some((i) => adres2(i, G));

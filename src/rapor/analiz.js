@@ -17,7 +17,7 @@ const YI = { erisim: 'erişimi', goruntulenme: 'görüntülenmeyi', etkilesim: '
 const SEHIR = Object.fromEntries('İstanbul İzmir Muğla Aydın Eskişehir Diyarbakır Balıkesir Tekirdağ Çanakkale Şanlıurfa Kütahya Elazığ Çorum Iğdır Nevşehir Niğde Kırklareli Muş Ağrı Uşak'.split(' ').map(x => [x.normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i'), x]));
 /** "Tipik içerik": içerikler sıralandığında tam ortada kalan (ortanca). Çok yayılan tek bir içerik onu oynatmaz. */
 const EN = { erisim: 'en çok kişiye ulaşan', goruntulenme: 'en çok görüntülenen', etkilesim: 'en çok etkileşim alan', begeni: 'en çok beğenilen' };
-const SOZ = { erisim: 'hesaba ulaştık', goruntulenme: 'kez görüntülendi', etkilesim: 'etkileşim', kayit: 'kez kaydedildi ya da paylaşıldı', takipci: 'takipçi', medErisim: 'hesap, tipik içerik', begeni: 'beğeni' };
+const SOZ = { erisim: 'hesaba ulaştık', goruntulenme: 'kez görüntülendi', etkilesim: 'etkileşim', kayit: 'kez kaydedildi ya da paylaşıldı', takipci: 'takipçi', medErisim: 'hesap, tipik içerik', begeni: 'beğeni', profil: 'profil ziyareti' };
 const bas = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 
 export const sayi = n => Math.round(n).toLocaleString('tr-TR');
@@ -145,7 +145,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
   if (dis && er?.d && dis.d <= er.d) ozet.push(c('ozet.dis', `Erişilen hesapların ${yuzdesi(dis.d / er.d)} sizi takip etmiyor.`, `${sayi(dis.d)} / ${sayi(er.d)} hesap`));
   /* Slaytta görünen kısa hâl: üç sayı ve yalnız onlardan yazılan tek başlık. Uzun cümleler kısa özet mesajında ve ekipte kalır. */
   const topKayit = v => { const k = hesapDegeri(v, 'kaydetme'), p = hesapDegeri(v, 'paylasim'); return k && p ? { d: k.d + p.d, k: k.k === p.k ? k.k : 'karisik', z: k.z } : null; };
-  const degerli = [ana?.ad !== 'takipci' && ana?.ad, 'kayit', 'takipci', 'goruntulenme', 'etkilesim'].filter((x, n, l) => x && l.indexOf(x) === n).map(ad => {
+  const degerli = [ana?.ad !== 'takipci' && ana?.ad, 'kayit', 'takipci', 'erisim', 'goruntulenme', 'etkilesim', 'profil'].filter((x, n, l) => x && l.indexOf(x) === n).map(ad => {
     const v = ad === 'kayit' ? topKayit(veri) : hesapDegeri(veri, ad), e = ad === 'kayit' ? topKayit(onceki) : hesapDegeri(onceki, ad); if (!v || (ad === 'kayit' && !v.d)) return null;
     return { ad, soz: SOZ[ad], d: v.d, ...(kismi || !e ? {} : ad === 'takipci' ? { fark: v.d - e.d } : { o: v.k === 'karisik' || v.k !== e.k ? null : kiyas(v, e, ad).o, once: e.d }), ...(v.not ? { not: v.not } : {}) };
   }).filter(Boolean).slice(0, 3);
