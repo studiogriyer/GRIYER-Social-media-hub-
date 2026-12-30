@@ -129,6 +129,11 @@ T('rapor: yayımlanmamış önceki ayların eğilimde göründüğü yalnız eki
   const AD = ay => new Date(ay + '-01').toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' }); for (const r of R.filter(r => r.durum === 'yayinda')) a.ok(!s.includes(AD(r.ay)));
   await p.evaluate(x => { location.hash = '#nova.raporlar.' + x; }, yayinda.id); await p.waitForTimeout(200); a.equal(await p.locator('.rp-acikta').count(), 0);
   // Slayt gizlenince bilgi de kalkar.
-  await api('PUT', 'rapor/' + taslak.id, { gizli: { egilim: true } }); await p.goto(KOK + '/ekip'); await p.goto(KOK + '/ekip#nova.raporlar.' + taslak.id); await p.waitForSelector('[data-is=rpYayimla]'); a.equal(await p.locator('.rp-acikta').count(), 0); await api('PUT', 'rapor/' + taslak.id, { gizli: { egilim: false } }); await p.context().close();
+  await api('PUT', 'rapor/' + taslak.id, { gizli: { ozet: true } }); await p.goto(KOK + '/ekip'); await p.goto(KOK + '/ekip#nova.raporlar.' + taslak.id); await p.waitForSelector('[data-is=rpYayimla]'); a.equal(await p.locator('.rp-acikta').count(), 0); await api('PUT', 'rapor/' + taslak.id, { gizli: { ozet: false } }); await p.context().close();
   const q = await sayfa('/m/' + m.baglantilar.find(k => k.rol === 'onay').anahtar + '#raporlar', false); await q.waitForSelector('.rp-liste'); a.ok(!(await q.textContent('body')).includes('raporu yayımlanmamış')); await q.context().close();
+});
+T('rapor: stüdyonun seçimi en çok üç iş, sayısız slayt; saklı slayt eklenir', async () => {
+  const r = (await marka()).raporlar.find(r => r.durum !== 'yayinda'), p = await sayfa('/ekip#nova.raporlar.' + r.id); await p.click('[data-is=rpSec]'); const B = p.locator('.rp-secici button'); for (const n of [0, 1, 2, 3]) await B.nth(n).click(); await p.getByText('En çok üç iş seçebilirsiniz.').waitFor(); a.equal(await p.locator('.rp-secici [aria-pressed=true]').count(), 3);
+  await p.fill('#rp-n0', 'Işığı <b>çok</b> iyi'); await p.click('dialog .ana'); const S = p.locator('[data-s=secim].rp-s'); await S.waitFor(); a.equal(await S.locator('figure').count(), 3); const t = await S.innerText(); a.match(t, /Işığı <b>çok<\/b> iyi/); a.doesNotMatch(t.replace(/\d{4}/, ''), /\d{2,}|erişim|beğeni/);
+  a.equal(await p.locator('.rp-s').count(), 6); await p.click('details[data-b="Eklenebilir slaytlar"] summary'); await p.click('[data-is=rpGizle][data-s=format][data-v=""]'); await p.locator('.rp-s[data-s=format]').waitFor(); await api('PUT', 'rapor/' + r.id, { secim: [], gizli: { format: true } }); await p.context().close();
 });

@@ -30,5 +30,8 @@ export const demoUzantilar = [async o => {
   if (o.p[0] === 'rapor' && o.govde?.marka) hesap = (await o.depo.al('marka', o.govde.marka))?.hesap || hesap;
   // Demoda herhangi bir metin anahtar yerine geçer.
   if (o.p[1] === 'bagla') o.govde.anahtar = String(o.govde.anahtar || 'x').replace(/[^\w-]/g, '').padEnd(32, 'x');
-  return asil(o);
+  // Demoda Instagram'ın izin ekranı yoktur; bağlan tuşu hesabı hemen bağlar.
+  if (o.p[1] === 'uygulama') return { uygulama: true };
+  if (o.p[1] === 'davet') { if (o.govde.musteri) return { yol: '/ig/bagla?d=ornek' }; const b = await asil({ ...o, p: ['rapor', 'bagla'], govde: { marka: o.govde.marka, anahtar: 'x'.repeat(32) } }); return { bagli: b.hesap }; }
+  const y = await asil(o); return o.p[1] === 'kaynak' && y ? { ...y, uygulama: true } : y;
 }];

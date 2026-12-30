@@ -40,8 +40,8 @@ export function ornekRapor(K, bugun) {
   });
   const rapor = (m, n, yayin, ek = {}) => {
     const ay = ayEkle(buAy, -n), V = hepsi('raporveri', m), simdi = z(ay), sonuc = raporHazirla({ marka: hepsi('marka', m)[0], ay, veri: V.find(v => v.ay === ay), gecmis: V.filter(v => v.ay < ay), icerikler: hepsi('icerik', m), teslimler: hepsi('teslim', m), etkinlikler: hepsi('etkinlik', m), donemler: hepsi('donem', m), oncekiRapor: hepsi('rapor', m).find(r => r.ay === ayEkle(ay, -1)), simdi }); delete sonuc.gorselGerek;
-    const r = { id: m + ':' + ay, marka: m, ay, durum: 'taslak', duzen: {}, sonuc, olusturma: simdi, guncel: simdi, rv: 1, ...ek }; if (yayin) { r.yayin = yayinKopyasi(r, ayEkle(ay, 1) + '-04T08:30:00.000Z', hepsi('rapor', m).filter(x => x.durum === 'yayinda').map(x => x.ay)); r.durum = 'yayinda'; r.yayimlayan = 'Eslem'; } koy('rapor', r);
+    const r = { id: m + ':' + ay, marka: m, ay, durum: 'taslak', duzen: {}, sonuc, olusturma: simdi, guncel: simdi, rv: 1, ...ek }; if (ek.sec) { delete r.sec; const K = sonuc.slaytlar.find(x => x.id === 'kapsam').icerikler; r.duzen = { ...r.duzen, secim: ek.sec.map(([n, neden]) => ({ id: K[n].id, neden })) }; } if (yayin) { r.yayin = yayinKopyasi(r, ayEkle(ay, 1) + '-04T08:30:00.000Z', hepsi('rapor', m).filter(x => x.durum === 'yayinda').map(x => x.ay)); r.durum = 'yayinda'; r.yayimlayan = 'Eslem'; } koy('rapor', r);
   };
-  rapor('nova', 3, true); rapor('nova', 2, true, { duzen: { yorum: { ozet: 'Malzeme içeriklerini ayın ilk yarısına topladık; soruların çoğu derz ve renk üzerineydi.' } } });
+  rapor('nova', 3, true); rapor('nova', 2, true, { sec: [[3, 'Işık tek pencereden geliyor; malzeme kendini anlatıyor.'], [6, 'Süreci göstermenin en sade hâli.'], [1, 'Bu seriyi sürdürmek istiyoruz.']], duzen: { yorum: { ozet: 'Malzeme içeriklerini ayın ilk yarısına topladık; soruların çoğu derz ve renk üzerineydi.' } } });
   rapor('nova', 1, false, { icNot: 'Yayımlamadan önce lansman tarihini müşteriyle teyit et.' }); rapor('kiyi', 1, false);
 }

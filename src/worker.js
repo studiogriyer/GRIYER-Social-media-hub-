@@ -2,7 +2,7 @@
 import { istek, Hata } from './cekirdek.js';
 import { guvenliUrl } from './baglanti.js';
 import { d1Depo } from './depo.js';
-import { uzantilar, zamanli } from './sunucu-ek.js';
+import { igYolu, uzantilar, zamanli } from './sunucu-ek.js';
 import { planApi, gorselVer } from './plan-sunucu.js';
 
 const json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...ek } });
@@ -115,10 +115,19 @@ async function api(r, env, url, ctx) {
   }
 }
 
+/** Instagram izin akışının sayfası. Uygulama yüklenmez; müşteri de linkle açabilir. */
+const kacis = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function instagram(r, env, url) {
+  const guvenli = { ...GUVENLIK, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }, y = env.DB ? await igYolu({ env, depo: d1Depo(env.DB), url, cerez: cerez(r, 'hub_ig') }).catch(e => { console.error(e.name); return { mesaj: 'Bağlantı şu anda açılamadı. Biraz sonra tekrar deneyin.' }; }) : { mesaj: 'Veritabanı bağlı değil.' }, son = `Path=/ig; HttpOnly; ${url.protocol === 'https:' ? 'Secure; ' : ''}SameSite=Lax`;
+  if (y.git) return new Response(null, { status: 302, headers: { ...guvenli, location: y.git, 'set-cookie': `hub_ig=${y.cerez}; ${son}; Max-Age=3600` } });
+  return new Response(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instagram · GRIYER</title><link rel="stylesheet" href="/stil.css"></head><body><main><div class="karsila sakin"><div><p class="buyuk">${y.tamam ? 'Instagram bağlandı' : 'Instagram bağlanmadı'}</p><p>${kacis(y.mesaj)}</p>${y.ekip && y.marka ? `<a class="dugme ana iri" href="/ekip#${kacis(encodeURIComponent(y.marka))}.raporlar">Raporlara dön</a>` : y.tamam ? '<p>Bu sayfayı kapatabilirsiniz.</p>' : ''}</div></div></main></body></html>`, { status: y.tamam ? 200 : 400, headers: { ...guvenli, 'content-type': 'text/html; charset=utf-8', 'set-cookie': `hub_ig=; ${son}; Max-Age=0` } });
+}
+
 export default {
   async fetch(r, env, ctx) {
     const url = new URL(r.url);
     if (url.pathname.startsWith('/api/')) return api(r, env, url, ctx);
+    if (r.method === 'GET' && (url.pathname === '/ig/bagla' || url.pathname === '/ig/donus')) return instagram(r, env, url);
     const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/); if (g) return gorselVer(env, g[1]);
     let y = await env.ASSETS.fetch(r);
     // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.

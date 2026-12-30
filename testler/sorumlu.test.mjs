@@ -28,7 +28,7 @@ test('ad eşleşmesi Türkçe harfe, boşluğa ve çoklu ada dayanıklı', () =>
 test('pano: “Benim işlerim” süzer, sorumlusuzların sayısı kalır, yazılan ad kaçışlanır', async () => {
   const depo = bellekDepo(ornekVeri(GUN)), ben = { rol: 'ekip', ad: 'ESLEM' }, ek = { simdi: () => new Date(gz(GUN)) };
   await istek(depo, ben, 'PUT', 'icerik/k3', { sorumlu: '<b>Mert' });
-  const s = { ben, ekip: true, ...await istek(depo, ben, 'GET', 'markalar', {}, ek) }, hepsi = pano(s).s; a.match(hepsi, /&lt;b&gt;Mert/); a.ok(!hepsi.includes('<b>Mert')); a.match(hepsi, /\d+ içerik · \d+ sorumlusuz/); a.match(hepsi, /Ofisten bir köşe/);
+  const s = { ben, ekip: true, ...await istek(depo, ben, 'GET', 'markalar', {}, ek) }, hepsi = pano(s).s; a.match(hepsi, /&lt;b&gt;Mert/); a.ok(!hepsi.includes('<b>Mert')); a.match(hepsi, /\d+ sorumlusuz/); a.match(hepsi, /Ofisten bir köşe/);
   bellek.setItem('hub.isler', 'benim'); const b = pano(s).s; bellek.removeItem('hub.isler');
   a.ok(!b.includes('Yayımlandıysa işaretleyin')); a.match(b, /Yeni yıl mesajı/); a.match(b, /Görseli ve metni ekleyin/); a.match(b, /Sorumlusu olmayan \d+ içerik/);
 });

@@ -3,18 +3,17 @@
 Akış: **veri → hesap → taslak → ekip kontrolü → yayımlama → sunum / PDF.** Müşteri yalnız yayımlanan sabit kopyayı görür.
 
 ## Ekip her ay ne yapar?
-1. Ayın 3'ünden sonra pano "Rapor taslağı kontrol bekliyor" der. Marka → **Raporlar**.
-2. Veri bölümündeki “Kontrol edin” notlarına bakın, sonra slaytları okuyun. "Düzenle" ile cümleyi değiştirin, boş bırakırsanız gizlenir; "Yorumunuz" kendi değerlendirmenizdir. Slaytları gizleyebilir, sırasını değiştirebilirsiniz.
-3. **Müşteriye yayımla.** Sonraki düzenlemeler, siz yeniden yayımlayana kadar müşteriye yansımaz. Slaytların yanındaki ayrıntı tabloları istenmiyorsa Slaytlar → Ayrıntı tabloları → **Gizle**.
-4. Yayımlayınca **Kısa özet** penceresi açılır: toplantı yoksa WhatsApp'a gidecek 4–5 satır ve link. Sonradan rapor başlığındaki düğmeyle de açılır; yayımlanan kopyadan yazılır.
-5. Toplantıdan önce **Konuşma notları**: her slayt için ne söyleyeceğiniz ve gelebilecek soru. Kopyalayıp telefonunuzda açın. Notlar slaytların altında da yazar; sunumda, PDF'te ve müşteride yoktur.
-6. Toplantıda **Sunum**: ok tuşları, dokunma, `f` tam ekran, Esc kapatır. **PDF**: yazdırma penceresinde "PDF olarak kaydet"; her slayt bir sayfadır.
-7. Kabul edilen öneri için **Önerileri plana ekle → Plana ekle**: sonraki ayın planına taslak içerik olur, müşteri görmez. Geçmiş ay için düğme çıkmaz; önerilen gün geçtiyse taslak tarihsiz girer.
+Taslak ayın ilk günlerinde kendiliğinden hazırdır. Kalan iş birkaç dakika:
+1. Pano "Rapor taslağı kontrol bekliyor" der. Marka → **Raporlar**. "Kontrol edin" notu varsa okuyun.
+2. **Stüdyonun seçimi → İşleri seç:** etkileşimine bakmadan en çok üç iş ve tek cümle neden. Bu slaytta sayı görünmez; seçim yoksa slayt da yoktur.
+3. **Yayımla.** Açılan pencerede WhatsApp'a gidecek kısa mesaj hazırdır. Sonraki düzenlemeler yeniden yayımlayana kadar müşteriye yansımaz.
+
+İsteğe bağlı: slaydın başındaki ↑ ↓ / Düzenle / Gizle; **Eklenebilir slaytlar** (eğilim, içerik türleri, sütunlar, yayın günü, takipçiler, geçen ayın önerileri, ne öğrendik); **Önerileri plana ekle**; **Diğer** (konuşma notları, iç not, CSV, elle giriş, rapor ayarı, yeniden hesaplama). **Sunum**: ok tuşları, `f` tam ekran, Esc. **PDF**: her slayt bir sayfa.
 
 ## Sunumun akışı
-Kapak → Ayın özeti → Eğilim → Bu ay yayımlananlar (plan ve ızgara) → Öne çıkanlar → Türler → Sütunlar → Geçen ayın önerileri → Ne öğrendik → Gelecek ay. Verisi olmayan slayt çıkmaz.
+Kapak → Ayın özeti (en çok üç sayı, tek grafik) → Bu ay yayımlananlar → Stüdyonun seçimi → Öne çıkanlar (en çok kişiye ulaşan, en çok kaydedilip paylaşılan, en çok konuşulan) → Gelecek ay. Verisi olmayan slayt çıkmaz. Daha önce yayımlanmış raporlar eski hâliyle açılır; eski taslak "Yeniden hesapla" ile yeni düzene geçer.
 - **Başlık:** ana ölçü %10'dan az oynadıysa ve başka bir ölçü en az iki katı oynadıysa o öne geçer; ters yöndeki değişim aynı cümlede söylenir. Önceki değeri 30'un altındaki ölçü başlığa çıkmaz.
-- **Kendiliğinden gizlenen slaytlar:** yayın günü (fark varsa tek cümleyle “Ne öğrendik”te yazar), fark bulunmayan ya da kıyaslanamayan içerik türleri ve sütunları, en kalabalık yaş grubu ve şehri geçen ayla aynı olan takipçiler. Slaytlar bölümünden “Göster” ile açılır. Öneri çıkmayan ayda “Gelecek ay” da gizlidir; yorum yazınca açılır.
+- **Saklı slaytlar:** çözümleme slaytları hesaplanır ama ekip ekleyene kadar müşteriye gitmez.
 - **Geçen ayın önerileri:** yalnız yayımlanmış raporun önerilerine bakar. Önce plana eklenen içeriğin yayımlanıp yayımlanmadığı, yoksa sayılabilen hedef (tür, sütun, konu adı) okunur. Metnini değiştirdiğiniz öneri yalnız plana eklendiyse izlenir.
 - **Tipik içerik:** ortanca (medyan). Müşteriye bu adla ve kısa açıklamasıyla yazılır.
 - **Zayıf ay:** iki ay ya da daha uzun süren düşüş “Eğilim”in başlığı olur. Özette tipik içeriğin değişimi ve içerik sayısı yan yana durur; aralarında neden kurulmaz.
@@ -26,7 +25,7 @@ Kapak → Ayın özeti → Eğilim → Bu ay yayımlananlar (plan ve ızgara) �
 ## Veri kaynakları
 | Yol | Ne gelir | Ne zaman |
 |---|---|---|
-| Instagram bağlantısı | Hesap, gönderi, hikâye, kitle | Kendiliğinden; "Bu ayı al" ile de |
+| Instagram bağlantısı | Hesap, gönderi, hikâye, kitle | Kendiliğinden; "Yenile" ile de |
 | Meta Business Suite CSV | Gönderi satırları ve genel bakış toplamları | Geçmiş ayları doldurmak, bağlantı yoksa |
 | Elle giriş | Hesap toplamları | Eksik değer varsa. Elle girilenin üzerine diğerleri yazmaz |
 
@@ -37,16 +36,19 @@ Değeri olmayan alan "veri yok" kalır, sıfır sayılmaz. Tekil sayılar (eriş
 `npm run kur` bunu kendisi ekler; elle yalnız sürükle-bırak kurulumda gerekir. Worker secret'ı: `IG_SIFRE`, en az 24 karakter, rastgele. Örnek üretim: `openssl rand -base64 32`, sonra `npx wrangler secret put IG_SIFRE`.
 Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda, API yanıtında ve yedekte yer almaz. `IG_SIFRE` değişirse bütün hesaplar yeniden bağlanır.
 
-### 2. Meta uygulaması (bir kez)
-1. developers.facebook.com → **My Apps → Create App**; kullanım amacı olarak Instagram'ı seçin. *(Düğme adları doğrulanmadı.)*
-2. Uygulamada **Instagram → API setup with Instagram business login**.
-3. İzinler: `instagram_business_basic` ve `instagram_business_manage_insights`.
+### 2. Meta uygulaması (bir kez, bütün markalar için)
+1. developers.facebook.com → **My Apps → Create App**; kullanım amacı olarak Instagram. *(Düğme adları doğrulanmadı.)*
+2. **Instagram → API setup with Instagram login → Business login settings**: hub'ın gösterdiği dönüş adresini (`https://<hub adresi>/ig/donus`) OAuth redirect URI olarak ekleyin. Birebir aynı olmalı.
+3. Aynı sayfadaki **Instagram app ID** ve **Instagram app secret** değerlerini hub'a girin: herhangi bir marka → Raporlar → **Instagram’ı kur**. Şifreli saklanır, geri gösterilmez. (İstenirse Worker secret'ı olarak `IG_APP_ID` ve `IG_APP_SECRET`; bunlar varsa öncelik onlarındır.)
+4. İzinler: `instagram_business_basic` ve `instagram_business_manage_insights`. Hub paylaşım yapamaz, mesaj okuyamaz.
 
 ### 3. Her marka için
-1. Instagram hesabı **profesyonel** (işletme ya da içerik üretici) olmalı.
-2. Aynı sayfada hesabı ekleyin, hesabın sahibi oturum açıp izin versin, **Generate token** ile anahtar üretin.
-3. Hub'da marka → Raporlar → Veri → Instagram → **Bağla** → anahtarı yapıştırın.
-4. Anahtar 60 gün geçerlidir; bitmesine 25 gün kala günlük iş kendisi yeniler. Yenileme başarısız olursa Veri bölümünde uyarı çıkar.
+1. Instagram hesabı **profesyonel** olmalı ve Meta uygulamasına eklenmeli.
+2. Raporlar → **Instagram ile bağlan** (tarayıcıda o hesap açıksa) ya da **Müşteriye link gönder** (7 gün geçerli; müşteri kendi telefonunda izin verir, şifre paylaşılmaz).
+3. Açık hesap markadaki hesap adıyla aynı değilse bağlanmaz.
+4. Bağlanınca son üç ay alınır, geçen ayın taslağı hazırlanır. Anahtar 60 gün geçerlidir; bitmesine 25 gün kala kendiliğinden yenilenir. Yenilenemezse Raporlar'da **Yeniden bağla** çıkar.
+
+Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate token) ya da CSV.
 
 **Erişim düzeyi:** Belge, Standard Access'in sahip olduğunuz ya da yönettiğiniz ve uygulamaya eklediğiniz profesyonel hesaplar için olduğunu söylüyor. Müşteri hesabının ajans uygulamasında "yönetilen hesap" sayılıp sayılmadığı, yani App Review gerekip gerekmediği **doğrulanmadı**. İlk markada görülecek; gerekirse CSV yolu inceleme beklemeden çalışır.
 
@@ -55,7 +57,7 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 - Hikâye metrikleri 24 saat açık kalır. Günde bir okuma, hikâyenin son saatlerini kaçırır; günde iki ya da daha çok çalışma daha doğru sonuç verir. İş 5 saatten sık tekrarlanmaz.
 - Ücretsiz Workers planında çalışma başına 50 dış istek ve 50 D1 sorgusu vardır. İş kendini 45 / 46 ile sınırlar; sığmayan marka sonraki çalışmaya kalır. Sahte yanıtlarla görseller dahil 1–6 markada her çalışmada bir marka bitti (en çok 45 sorgu); görselsiz 9 marka 6 çalışma sürdü. `wrangler.toml` bu yüzden günde beş çalışma kurar.
 - Hata veren marka sıranın sonuna geçer, ötekileri bekletmez. Ayın 6'sından sonra raporu bitmemiş marka varsa günlük okuma rapora yer bırakır; o günlerde çok hikâyeli hesaplarda bazı hikâyeler okunmadan kapanabilir. Sahte yanıtlarla 15 marka ayın 5–8'inde, 30 marka 11'inde bitti; aralarında hep hata veren markalar varken de sağlam olanların hepsi bitti.
-- Pages'te zamanlayıcı yoktur: ekip "Bu ayı al" düğmesini kullanır, hikâyeler toplanmaz.
+- Pages'te zamanlayıcı yoktur: ekip "Veriyi al" düğmesini kullanır, hikâyeler toplanmaz.
 
 ## Raporun kuralları
 - Her cümle dayandığı sayıyı altında gösterir. "Şu yüzden arttı" denmez.
@@ -82,7 +84,7 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 | `total_interactions` sayımı 14.12.2026'da değişti; öncesiyle kıyaslanmaz | Üçüncü taraf iki takip sitesi. Kod bu tarihin iki yanını kıyaslamaz |
 
 **Doğrulanmadı, ilk gerçek hesapta bakılacak:**
-- Bütün bağlantı akışı; hiçbir gerçek hesapla denenmedi.
+- Bütün bağlantı akışı (Instagram ile bağlan dahil); hiçbir gerçek hesapla denenmedi.
 - Gönderi metriklerinin listeyle tek istekte gelmesi. Gelmezse kod gönderi başına sorar, birkaç turda biter.
 - `graph.instagram.com` için kullanılan sürüm (`v26.0`). `IG_SURUM` değişkeniyle değişir.
 - `since` / `until` değerinin İstanbul gece yarısına göre mi, Meta'nın kendi gün sınırına göre mi kesildiği.

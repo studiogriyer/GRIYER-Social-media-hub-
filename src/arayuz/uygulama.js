@@ -183,7 +183,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   // Son karardan sonra görsele bırakılan işaretler revizyon isteğine hazır yazılır.
   const isaretNotu = (i, v) => { const n = E.acikIsaret(s, i, v); return n.length ? (n.length > 1 ? 'Görselde işaretlediğim yerler:\n' : 'Görselde işaretlediğim yer: ') + n.map(o => (n.length > 1 ? '• ' : '') + o.metin).join('\n') : ''; };
   function dosyaPenceresi(L, t) {
-    let n = L.findIndex(x => x.id === t.id); const goster = d => { d.innerHTML = html`<div class="dosya-pencere">${E.dosyaGorunumu(L, L[n], true)}</div>`.s; izle(d); };
+    let n = L.findIndex(x => x.id === t.id); const goster = d => { d.innerHTML = html`<div class="dosya-pencere">${E.dosyaGorunumu(L, L[n], true, s.ekip)}</div>`.s; izle(d); };
     pencere('', { sinif: 'genis', acildi(d) { goster(d); d.addEventListener('click', e => { const b = e.target.closest('[data-is=dosyaGit]'); if (!b) return; e.stopPropagation(); n = (n + +b.dataset.yon + L.length) % L.length; goster(d); d.querySelector(`[data-is=dosyaGit][data-yon="${b.dataset.yon}"]`).focus(); }); } });
   }
   const IS = {

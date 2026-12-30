@@ -42,6 +42,8 @@ async function metrikler(al, yol, adlar, p, uyari) {
 /** Hesap toplamları. Tek istek en çok 30 gün kapsar; 31 günlük ayda toplanabilenler eklenir, tekil olanlar ilk 30 günden okunur. */
 export async function hesapCek(al, ay, simdi) {
   const [bas, son] = aySiniri(ay), bit = Math.min(son, Math.floor(Date.parse(simdi) / 1000)), uyari = [], h = {}, p = { period: 'day', metric_type: 'total_value' };
+  // Hesap toplamları 90 gün saklanır. Daha eskisi yarım ay gibi görüneceği için hiç sorulmaz; gönderiler yine gelir.
+  if (bas * 1000 < Date.parse(simdi) - 90 * 864e5) return { hesap: {}, uyari: ['Bu ayın hesap toplamları Instagram’da artık durmuyor; yalnız gönderiler alındı.'] };
   const ilk = { ...p, since: bas, until: Math.min(bit, bas + GUN30) }, ek = bit > bas + GUN30;
   const not = ek && gunSayisi(ay) > 30 ? 'Ayın ilk 30 günü' : null, koy = (ad, d, n) => { if (d != null) h[ad] = { d, ...(n ? { not: n } : {}) }; };
   for (const d of await metrikler(al, 'me/insights', Object.keys(HESAP_M), ilk, uyari)) if (HESAP_M[d.name]) koy(HESAP_M[d.name], toplam(d), TEKIL.includes(d.name) && not);

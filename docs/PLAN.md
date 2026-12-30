@@ -47,3 +47,5 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 **Son hata avı:** iç not işaretinin düşmesi, ay tablosunda sessiz üstüne yazma, marka değişince kayıp hücre, tazelemede odak kaybı ve saat dilimi düzeltildi. Toplu yazma birkaç sorguya indi.
 
 **Birlikte çalışma:** öncelik, strateji, marka ayarı ve takvimde aynı alanı iki kişi değiştirirse yazılan kaybolmaz, uyarı çıkar. Ay tablosunda boş olanlara tek seferde sorumlu yazılır. Eğilim grafiği yayımlanmamış ayların toplamlarını da gösteriyorsa ekip yayımlamadan önce görür.
+
+**Rapor ve arayüz sadeleşti:** müşteri raporu en çok altı slayt; ekip sayıdan bağımsız üç iş seçer. Instagram tek tuşla ya da müşteriye giden linkle bağlanır. İçerik ekranı yalnız galeri; Şimdi'de işler görselleriyle, türüne göre. Aynı bilgiyi yineleyen listeler, sayaçlar ve ipuçları kalktı.
