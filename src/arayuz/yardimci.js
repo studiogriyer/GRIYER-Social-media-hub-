@@ -104,6 +104,8 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
         }
         f.addEventListener('input', () => bellek.setItem(yer, JSON.stringify(fark()))); d.addEventListener('birakildi', () => bellek.removeItem(yer));
       }
+      // Kapalı bölümdeki hatalı alan, tarayıcı uyarısı görünsün diye açılır.
+      f.addEventListener('invalid', e => e.target.closest('details')?.setAttribute('open', ''), true);
       f.addEventListener('submit', async e => {
         e.preventDefault(); if (ana.disabled) return; ana.disabled = true; h.textContent = '';
         try { const v = al(); await kaydet(v, d, Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (ilk[k] ?? '')))); if (sakla) bellek.removeItem(yer); kapat(); } catch (x) { h.textContent = x.message; ana.disabled = false; }

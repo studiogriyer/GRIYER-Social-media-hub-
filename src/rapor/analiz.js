@@ -447,7 +447,7 @@ export function degistiMi(r) {
 }
 /** Toplantı olmadığında gönderilecek dört beş satır. Yalnız verilen slaytlardan yazılır; gizlenen cümle girmez. */
 export function kisaOzet(slaytlar) {
-  const b = (id, n = 0) => slaytlar.find(s => s.id === id)?.cumleler?.[n]?.metin, S = [b('ozet'), slaytlar.find(s => s.id === 'ozet')?.cumleler?.find(x => /^ozet\.(hedef|ort)$/.test(x.id))?.metin, b('iyiler') || b('kapsam'), b('ogrendik')].filter(Boolean);
+  const b = (id, n = 0) => slaytlar.find(s => s.id === id)?.cumleler?.[n]?.metin, S = [(c => c?.oz || c?.metin)(slaytlar.find(s => s.id === 'ozet')?.cumleler?.[0]), slaytlar.find(s => s.id === 'ozet')?.cumleler?.find(x => /^ozet\.(hedef|ort)$/.test(x.id))?.metin, b('iyiler') || b('kapsam'), b('ogrendik')].filter(Boolean);
   const O = slaytlar.find(s => s.id === 'gelecek')?.cumleler?.[0]?.metin; if (O) S.push('Önerimiz: ' + O);
   return [...new Set(S)].slice(0, 5);
 }

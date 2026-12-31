@@ -18,7 +18,7 @@ export function ornekVeri(bugun) {
     teslimGunu: +gun(12).slice(8), teslimAy: 'onceki', donusGun: 3, yayinGun: [1, 3], yayinSaat: '16:30', muhatap: 'Ece, merhaba@example.com',
     sutunlar: [{ ad: 'Malzeme', hedef: 35, not: 'Doku, renk, üretim' }, { ad: 'Proje', hedef: 35, not: 'Tamamlanan mekânlar' }, { ad: 'Süreç', hedef: 20, not: 'Atölye ve ekip' }, { ad: 'Duyuru', hedef: 10, not: 'Fuar, lansman, özel gün' }] });
   marka('kiyi', 'Kıyı Mimarlık', { teslimGunu: +gun(6).slice(8), hesap: 'kiyimimarlik', kisi: 'Baran', aylikSayi: 8 });
-  marka('lumen', 'Lumen Aydınlatma', { teslimGunu: +gun(-3).slice(8), teslimAy: 'ayni', hesap: 'lumenaydinlatma', kisi: 'Ece', aylikSayi: 6 });
+  marka('lumen', 'Lumen Aydınlatma', { teslimBas: gun(0), teslimGunu: +gun(-3).slice(8), teslimAy: 'ayni', hesap: 'lumenaydinlatma', kisi: 'Ece', aylikSayi: 6 });
   for (const [m, ad, rol, g, n] of [['nova', 'Defne', 'onay', -1, 14], ['nova', 'Yönetim', 'izle', -9, 3], ['kiyi', 'Baran', 'onay', -4, 6], ['lumen', 'Ece', 'onay', null, 0]]) koy('baglanti', { id: m + '-' + rol, marka: m, ad, rol, anahtar: 'demo-' + m + '-' + rol, sonGiris: g == null ? null : an(g), gun: n });
   let no = 0;
   const isaret = (tur, metin) => ({ tur, surum: 1, guncel: an(-3), zaman: an(-1), kim: 'Defne', rol: 'musteri', notlar: metin ? [{ id: 'not1', kim: 'Can', sahip: 'nova-can', metin, zaman: an(-1, '09:40') }] : [] });

@@ -135,7 +135,7 @@ T('ana sayfa: Notion düzeni; kartlar ve düğmeler doğru yere gider, müşteri
   await p.getByRole('link', { name: 'Çekim Arşivi' }).first().click(); await p.locator('h1', { hasText: 'Çekim Arşivi' }).waitFor(); a.deepEqual(await p.$$eval('.panel .bolum h2', l => l.map(x => x.textContent)), ['Çekim']);
   await p.click('[data-is=dosyaEkle]'); a.equal(await p.inputValue('dialog [name=bolum]'), 'Çekim'); await p.click('dialog [data-kapat]');
   await api('PUT', 'marka/nova', { kapak: 'https://ornek.test/kapak.jpg' }); a.equal((await api('PUT', 'marka/nova', { logo: 'javascript:alert(1)' })).v.logo, undefined); await p.context().close();
-  const y = (await api('POST', 'marka', { ad: 'Boş Marka' })).v, k = (await api('GET', 'marka/' + y.id)).v.baglantilar[0].anahtar, q = await sayfa('/m/' + k, false); await q.waitForSelector('.ev'); a.equal(await q.locator('.ev-kart').count(), 1); a.equal(await q.locator('.ev :is(textarea, input)').count(), 0); a.deepEqual(await q.$$eval('.ev-dugme b', l => l.map(x => x.textContent)), ['Takvim']); await q.context().close();
+  const y = (await api('POST', 'marka', { ad: 'Boş Marka' })).v, k = (await api('GET', 'marka/' + y.id)).v.baglantilar[0].anahtar, q = await sayfa('/m/' + k, false); await q.waitForSelector('.ev'); a.equal(await q.locator('.ev-kart').count(), 1); a.equal(await q.locator('.ev :is(textarea, input)').count(), 0); a.deepEqual(await q.$$eval('.ev-dugme b', l => l.map(x => x.textContent)), []); await q.context().close();
   const e = await sayfa('/ekip#' + y.id + '.simdi'); await e.waitForSelector('.ev'); a.equal(await e.locator('.ev-kart').count(), 3); await e.context().close();
 });
 T('paket: müşteri hepsine karar verir, bir kez gönderir; ana sayfa yalnız ayı söyler, ekip revizyonu tek paket yollar', async () => {
@@ -168,7 +168,7 @@ T('onay kilitlenir: değiştirme yolu yok; hiç not yoksa ay “Yayın için ona
   await p.fill('#yorum', 'x'); await p.waitForSelector('[data-is=revizyon].ana'); a.equal(await p.getAttribute('[data-is=onayla]', 'aria-disabled'), 'true'); await p.fill('#yorum', ''); await p.click('[data-is=onayla].ana'); await p.locator('h1', { hasText: 'İki iş' }).waitFor(); await p.waitForTimeout(950); await p.click('[data-is=onayla]');
   await p.locator('.onayli-dizi').waitFor(); a.equal(await p.locator('.onayli-dizi .levha').count(), 2); a.ok(!(await p.textContent('.paket')).includes('Değiştir'));
   await p.locator('.onayli-dizi .levha').first().click(); await p.getByText('Onaylandı, yayına girecek').waitFor(); a.equal(await p.locator('#yorum, [data-is=onayla], [data-is=revizyon], [data-is=isaretle]').count(), 0); await p.getByText('Pakete dön').click();
-  await p.locator('.paket button', { hasText: 'Yayın için onayla' }).click(); await p.getByText('Mayıs 2031 yayın için onaylandı').waitFor(); a.ok((await api('GET', 'marka/' + m.id)).v.icerikler.every(i => i.durum === 'onayli')); await p.context().close();
+  await p.locator('.paket button', { hasText: 'Ayı yayın için onayla' }).click(); await p.getByText('Mayıs 2031 yayın için onaylandı').waitFor(); a.ok((await api('GET', 'marka/' + m.id)).v.icerikler.every(i => i.durum === 'onayli')); await p.context().close();
 });
 
 T('ana sayfadan marka eklenir: boş hub’daki ilk düğme ve “+ Marka” formu açar, kaydedince markaya gider', async () => {

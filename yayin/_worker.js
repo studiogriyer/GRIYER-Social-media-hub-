@@ -174,13 +174,14 @@ function acilanAylar(marka, donemler, bugun) {
   const b = bugun.slice(0, 7), D = (ay) => donemler?.find((d) => d.ay === ay);
   return [0, 1, 2].map((n) => ayEkle(b, n)).filter((ay) => {
     const t = tarihler(marka, ay, D(ay));
-    return t && t.iste <= gunEkle(bugun, 3) && (t.teslim >= bugun || ay > b || +bugun.slice(8) <= 15);
+    return t && t.iste <= gunEkle(bugun, 3) && (t.teslim >= bugun || ay > b || bugun <= [b + "-15", gunEkle(t.teslim, 14)].sort()[1]);
   });
 }
 function dongu(p, { marka, donem, bugun }) {
   const t = tarihler(marka, p.ay, donem), d = donem || {}, y = (adim, kimde, son) => {
     const S = ["not", "hazirlik", "onay", "yayin"], simdi = { not: 0, kilit: 0, hazirlik: 1, onay: 2, revizyon: 2, yayin: 3, tamam: 4 }[adim];
     const ilk = p.siradaki || p.yayinIlk || p.ay + "-01", bitis = simdi < 3 && (["onay", "revizyon"].includes(adim) ? son : t && donusSonu(marka, t.teslim)), yayin = bitis && ilk <= bitis ? isGunuEkle(bitis, 1) : ilk;
+    const gitti = p.hal === "onay" && p.bas ? gunu(p.bas) : null;
     return {
       adim,
       kimde,
@@ -190,7 +191,7 @@ function dongu(p, { marka, donem, bugun }) {
       kalan: son ? fark(bugun, son) : null,
       gecikti: !!son && son < bugun,
       t,
-      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? "bitti" : n === simdi ? "simdi" : "sonra", tarih: k === "not" ? t?.kilit : k === "hazirlik" ? t?.teslim : k === "onay" ? p.hal === "onay" && p.bas ? donusSonu(marka, p.bas) : p.hal === "revizyon" && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim) : yayin }))
+      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? "bitti" : n === simdi ? "simdi" : "sonra", tarih: k === "not" ? gitti && t?.kilit > gitti ? null : t?.kilit : k === "hazirlik" ? gitti || t?.teslim : k === "onay" ? p.hal === "onay" && p.bas ? donusSonu(marka, p.bas) : p.hal === "revizyon" && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim) : yayin }))
     };
   };
   if (p.hal === "onay") return y("onay", "musteri", p.bas && donusSonu(marka, p.bas));
@@ -308,7 +309,7 @@ var kilitli = (i) => {
 var notlari = (i) => i.durum === "onayda" && i.isaret?.notlar || [];
 var notMetni = (N, karar) => N.length > 1 || N[0] && N[0].kim !== karar ? N.map((n) => `${n.kim}: ${n.metin}`).join("\n") : N[0]?.metin || "";
 var revizyonHazir = (i) => i.durum === "revizyon" && !!i.karar && (("hazir" in i ? i.hazir : i.guncel) || "") > i.karar;
-var gunuKacti = (i, bugun) => i.durum === "onayli" && !!i.tarih && i.tarih < bugun && !!i.karar && i.tarih < gunu(i.karar);
+var gunuKacti = (i, bugun) => i.durum === "onayli" && !!i.tarih && i.tarih < bugun && !!i.karar && i.sonIsaret?.rol !== "ekip" && i.tarih < gunu(i.karar);
 var enAz = (l) => l.filter(Boolean).sort()[0] || null;
 var enCok = (l) => l.filter(Boolean).sort().pop() || null;
 function paketler({ icerikler, donemler = [], hazirlanan = [] }, bugun) {
@@ -591,7 +592,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const [I, T, d, L] = await Promise.all([depo.liste("icerik", { marka }), depo.liste("teslim", { marka }), depo.al("donem", marka + ":" + ay), depo.liste("olay", { marka })]), O = I.filter((i) => i.ay === ay && i.durum === "onayda");
     yok(O.length, PAKET_BIZDE, 409);
     const adina = ekip ? { adina: String(govde.adina || "").slice(0, 120) || "Müşteri" } : {}, kalanOnay = ekip && govde.kalan === "onay";
-    const K = O.map((i) => [i, isareti(i) || (kalanOnay ? { tur: "onay", surum: guncelSurum(T, i.id), zaman: simdi, kim: kim.ad, rol: "ekip", notlar: notlari(i), ...adina } : null)]), eksik = K.filter(([, k]) => !k).length;
+    const K = O.map((i) => [i, isareti(i) || (kalanOnay ? { tur: "onay", surum: guncelSurum(T, i.id), zaman: simdi, kim: kim.ad, rol: "ekip", varsayilan: true, notlar: notlari(i), ...adina } : null)]), eksik = K.filter(([, k]) => !k).length;
     yok(!eksik, `${eksik} içeriğe henüz karar verilmedi. Paket, hepsine bakılınca gönderilir.`, 409);
     const rev = K.some(([, k]) => k.tur === "revizyon"), yeni = K.map(([i, k]) => ({ ...i, durum: k.tur === "onay" ? "onayli" : "revizyon", karar: simdi, hazir: null, kararSurum: guncelSurum(T, i.id), guncel: simdi, isaret: null, sonIsaret: k, rv: (i.rv || 0) + 1 }));
     const son = d?.turlar?.at(-1), turlar = !son ? null : son.karar ? [...d.turlar, { gonderim: enAz(O.map((i) => i.gonderim)) || simdi, karar: simdi, rev }] : [...d.turlar.slice(0, -1), { ...son, karar: simdi, rev }];
@@ -706,7 +707,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const d = await depo.al("donem", marka + ":" + ay), z = d?.sonKarar?.zaman;
     const l = (await depo.liste("icerik", { marka })).filter((i) => i.ay === ay && z && i.karar === z && ["onayli", "revizyon"].includes(i.durum));
     yok(l.length, "Geri açılacak paket yok.", 409);
-    await depo.yazToplu([...l.map((i) => ["icerik", { ...i, durum: "onayda", isaret: i.guncel === z ? { ...i.sonIsaret, guncel: simdi, ...i.sonIsaret?.tur === "onay" ? { acik: true } : {} } : { notlar: i.sonIsaret?.notlar || [] }, karar: null, guncel: simdi, rv: (i.rv || 0) + 1 }]), ...l.map((i) => ["olay", olay({ marka, icerik: i.id, tur: "durum", metin: "onayda" })])]);
+    await depo.yazToplu([...l.map((i) => ["icerik", { ...i, durum: "onayda", isaret: i.guncel === z && !i.sonIsaret?.varsayilan ? { ...i.sonIsaret, guncel: simdi, ...i.sonIsaret?.tur === "onay" ? { acik: true } : {} } : { notlar: i.sonIsaret?.notlar || [] }, karar: null, guncel: simdi, rv: (i.rv || 0) + 1 }]), ...l.map((i) => ["olay", olay({ marka, icerik: i.id, tur: "durum", metin: "onayda" })])]);
     await donemYaz(marka, ay, { revizyon: Math.max(0, (d.revizyon || 0) - (d.sonKarar.rev ? 1 : 0)), sonKarar: null, ...d.turlar?.length ? { turlar: [...d.turlar.slice(0, -1), (({ karar, rev, ...x }) => x)(d.turlar.at(-1))] } : {} });
     return { sayi: l.length };
   }
@@ -720,6 +721,10 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     await depo.yazToplu([...l.flatMap((i) => [["icerik", i], ["olay", olay({ marka: p[1], icerik: i.id, tur: "gonderim", metin: "" })]])]);
     for (const ay of aylar) {
       const d = await depo.al("donem", p[1] + ":" + ay), son = d?.turlar?.at(-1), t = !son && teslimTarihi(m, ay, d);
+      if (son && !son.karar && !I.some((i) => i.ay === ay && i.durum === "onayda")) {
+        await donemYaz(p[1], ay, { turlar: [...d.turlar.slice(0, -1), { ...son, gonderim: simdi }], hatirlatma: null });
+        continue;
+      }
       if (son ? !son.karar : sec.some((i) => i.ay === ay && i.durum === "revizyon")) continue;
       await donemYaz(p[1], ay, { turlar: [...d?.turlar || [], { gonderim: simdi, ...t ? { teslim: t } : {} }], hatirlatma: null });
     }
@@ -772,7 +777,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const i = await depo.al("icerik", p[1]);
     yok(i, ICERIK_YOK, 404);
     yok(DURUMLAR.includes(govde.durum), TAZELE);
-    yok(govde.durum !== "onayli", "Müşterinin onayını “Dışarıdan gelen kararı kaydet” ile, kimin verdiğini yazarak kaydedin");
+    yok(govde.durum !== "onayli", "Müşterinin onayını “Kararı kaydet” ile, kimin verdiğini yazarak kaydedin");
     if (govde.durum === i.durum) return i;
     yok(!(i.durum === "revizyon" && govde.durum === "onayda"), "Revizyondaki içerik, ayın paketiyle birlikte gönderilir.", 409);
     yok(govde.rv === void 0 || (govde.rv || 0) === (i.rv || 0), "Bu içerik az önce değişti. Son hâlini görüp tekrar deneyin.", 409);
@@ -861,6 +866,7 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
         const i = await depo.al("icerik", e.icerik);
         if (i) await icerikDegisti(depo, icerikYaz, olayYaz, i, simdi, null);
       }
+      if (tur === "bulusma") return alanYaz(tur, e.id, null, v);
       return depo.yaz(tur, { ...e, ...v });
     }
     if (yontem === "POST" && tur === "baglanti" && p[2] === "yenile") return depo.yaz(tur, { ...e, anahtar: kimlik(24), takvim: null, rv: (e.rv || 0) + 1 });

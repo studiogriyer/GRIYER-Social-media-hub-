@@ -38,7 +38,7 @@ export function toplantiGunu(bugun) {
 export function acilanAylar(marka, donemler, bugun) {
   const b = bugun.slice(0, 7), D = ay => donemler?.find(d => d.ay === ay);
   return [0, 1, 2].map(n => ayEkle(b, n)).filter(ay => { const t = tarihler(marka, ay, D(ay)); // İçeriği girilmemiş ay, ayın ortasına dek gecikmiş olarak durur; sonra o ay atlanmış demektir.
-    return t && t.iste <= gunEkle(bugun, 3) && (t.teslim >= bugun || ay > b || +bugun.slice(8) <= 15); });
+    return t && t.iste <= gunEkle(bugun, 3) && (t.teslim >= bugun || ay > b || bugun <= [b + '-15', gunEkle(t.teslim, 14)].sort()[1]); });
 }
 
 /**
@@ -51,8 +51,9 @@ export function dongu(p, { marka, donem, bugun }) {
     const S = ['not', 'hazirlik', 'onay', 'yayin'], simdi = { not: 0, kilit: 0, hazirlik: 1, onay: 2, revizyon: 2, yayin: 3, tamam: 4 }[adim];
     // Yayın, sırası gelmemiş adımdan önce görünemez.
     const ilk = p.siradaki || p.yayinIlk || p.ay + '-01', bitis = simdi < 3 && (['onay', 'revizyon'].includes(adim) ? son : t && donusSonu(marka, t.teslim)), yayin = bitis && ilk <= bitis ? isGunuEkle(bitis, 1) : ilk;
+    const gitti = p.hal === 'onay' && p.bas ? gunu(p.bas) : null;
     return { adim, kimde, notVar: !!d.odak, notsuz: !!t && !d.odak && !d.istendi && bugun > t.kilit && !(marka.teslimBas > t.iste), son: son || null, kalan: son ? fark(bugun, son) : null, gecikti: !!son && son < bugun, t,
-      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? 'bitti' : n === simdi ? 'simdi' : 'sonra', tarih: k === 'not' ? t?.kilit : k === 'hazirlik' ? t?.teslim : k === 'onay' ? (p.hal === 'onay' && p.bas ? donusSonu(marka, p.bas) : p.hal === 'revizyon' && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim)) : yayin })) };
+      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? 'bitti' : n === simdi ? 'simdi' : 'sonra', tarih: k === 'not' ? (gitti && t?.kilit > gitti ? null : t?.kilit) : k === 'hazirlik' ? gitti || t?.teslim : k === 'onay' ? (p.hal === 'onay' && p.bas ? donusSonu(marka, p.bas) : p.hal === 'revizyon' && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim)) : yayin })) };
   };
   if (p.hal === 'onay') return y('onay', 'musteri', p.bas && donusSonu(marka, p.bas));
   if (p.hal === 'revizyon') return y('revizyon', 'ekip', p.bas && revizyonSonu(p.bas));

@@ -91,6 +91,7 @@ test('yapıldı: dosyası Drive’da değişen revizyon hazır sayılır; müşt
 test('dizmek ve gün değiştirmek revizyonu hazır saymaz; onay geri açılınca yerinde durur', async () => {
   const ay = '2027-06', l = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ baslik: 'R1', ay, tarih: '2027-06-01', metin: 'x' }, { baslik: 'R2', ay, tarih: '2027-06-03', metin: 'y' }] })).v.icerikler, idler = l.map(i => i.id);
   await ekip('POST', `marka/${A.id}/gonder`, { idler }); await ekip('POST', `icerik/${idler[0]}/olay`, { tur: 'revizyon', metin: 'Adres eski', surum: 0, adina: 'Burak' });
+  await ekip('POST', `icerik/${idler[1]}/olay`, { tur: 'onay', surum: 0, adina: 'Burak' });
   a.equal((await ekip('POST', `donem/${A.id}/${ay}/karar`, { adina: 'Burak', kalan: 'onay' })).kod, 200); a.equal(revizyonHazir(await ic(idler[0])), false);
   const diz = (eski, tarih) => ekip('POST', `marka/${A.id}/diz`, { satirlar: idler.map((id, n) => ({ id, eski: eski[n], tarih: tarih[n], saat: '16:30' })) });
   a.deepEqual((await diz(['2027-06-01', '2027-06-03'], ['2027-06-08', '2027-06-10'])).v, { sayi: 2, atlanan: 0 }); a.equal(revizyonHazir(await ic(idler[0])), false);
@@ -102,4 +103,13 @@ test('paket gönderilirken yazılan yön silinmez; uzun gündem sessizce kesilme
   const ay = '2027-07', id = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ baslik: 'Y', ay, tarih: '2027-07-01', metin: 'x' }] })).v.icerikler[0].id;
   await Promise.all([ekip('POST', `marka/${A.id}/gonder`, { idler: [id] }), ekip('PUT', `donem/${A.id}/${ay}`, { yon: 'YENİ YÖN' })]);
   const d = (await paket()).donemler.find(x => x.ay === ay); a.equal(d.yon, 'YENİ YÖN'); a.equal(d.turlar.length, 1); a.equal((await ekip('PUT', `donem/${A.id}/${ay}`, { odak: 'a'.repeat(6001) })).kod, 400);
+});
+test('müşterinin bakmadığı içerik, ekip kararı kaydedip geri açınca onaylı görünmez; geri çekilen paketin süresi yeniden başlar', async () => {
+  const ay = '2027-08', id = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ baslik: 'V', ay, tarih: '2027-08-03', metin: 'x' }] })).v.icerikler[0].id, tur = async () => (await paket()).donemler.find(x => x.ay === ay).turlar;
+  await ekip('POST', `marka/${A.id}/gonder`, { idler: [id] }); const ilk = (await tur())[0].gonderim; await ekip('POST', `icerik/${id}/durum`, { durum: 'taslak' }); await new Promise(r => setTimeout(r, 5)); await ekip('POST', `marka/${A.id}/gonder`, { idler: [id] });
+  a.equal((await tur()).length, 1); a.ok((await tur())[0].gonderim > ilk); await ekip('POST', `donem/${A.id}/${ay}/karar`, { adina: 'Burak', kalan: 'onay' }); await ekip('POST', `donem/${A.id}/${ay}/geriAc`, {}); a.equal((await ic(id)).isaret?.tur, undefined);
+});
+test('buluşmanın aynı alanını iki kişi yazınca ikincisi uyarılır', async () => {
+  const b = (await ekip('POST', 'bulusma', { marka: A.id, ad: 'S', tarih: '2027-08-01', karar: 'Bir' })).v, g = (karar, once) => ekip('PUT', 'bulusma/' + b.id, { karar, rv: 0, gorulen: { karar: once } });
+  a.equal((await g('Bir\nİki', 'Bir')).kod, 200); a.equal((await g('Üç', 'Bir')).kod, 409); a.equal((await ekip('PUT', 'bulusma/' + b.id, { url: 'https://a.com', rv: 0, gorulen: { url: null } })).kod, 200);
 });
