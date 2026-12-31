@@ -321,12 +321,12 @@ function isSatirlari(l, b, yol, adli) {
   for (const x of l) { x.gec = !!x.tarih && x.sira === 0 && x.tarih < b; const k = PAKETTE.has(x.ne) ? [x.m.id, x.ay, x.ne].join() : x.gec && !x.metin ? [x.m.id, x.sira, YAP[x.ne](x)].join() : x.id; G.has(k) ? G.get(k).push(x) : G.set(k, [x]); }
   return kirp([...G.values()].map(g => {
     const x = g[0], n = g.length - 1, kim = adli && g.every(y => y.sorumlu) ? [...new Set(g.map(y => y.sorumlu))].join(', ') : '', bek = Math.max(...g.map(y => y.bekler)), paketli = PAKETTE.has(x.ne);
-    const ic = html`<span class="yazi-kol"><b>${YAP[x.ne](x)}</b><small>${paketli ? `${n + 1} içerik` : html`${x.baslik}${n ? ` ve ${n} içerik daha` : ''}`} · ${x.m.ad}${kim ? ' · ' + kim : ''}${x.ne === 'onay' && bek ? ` · ${bek} gündür müşteride` : ''}</small>${x.metin && !paketli ? html`<span class="alinti">${x.kim}: ${x.metin}</span>` : ''}</span>`;
+    const ic = html`<span class="yazi-kol"><b>${YAP[x.ne](x)}</b><small>${paketli ? `${n + 1} içerik` : html`${x.baslik}${n ? ` ve ${n} içerik daha` : ''}`} · ${x.m.ad}${kim ? ' · ' + kim : ''}${x.ne === 'onay' && bek ? ` · ${bek} gündür müşteride` : ''}${x.ne === 'yayin' && !n ? x.gec ? ` · ${gunFarki(x.tarih, b)} gün gecikti` : x.saat ? ` · ${x.saat}` : '' : ''}</small>${x.metin && !paketli ? html`<span class="alinti">${x.kim}: ${x.metin}</span>` : ''}</span>`;
     const git = paketli ? yol(x.m, 'icerik', x.ay) : n ? yol(x.m, 'simdi') : yol(x.m, 'icerik', x.id), gun = x.tarih && gunFarki(x.tarih, b);
     if (x.ne === 'onay') return html`<div class="satir"><a class="ic" href="${git}">${ic}</a><span class="deger"><button class="dugme" data-is="hatirlat" data-id="${x.m.id}" data-ay="${x.ay}">Hatırlat</button></span></div>`;
     const son = x.ne === 'revizyon' && x.m.ozet.paketler.find(p => p.ay === x.ay)?.d; if (son?.son) return satir({ git, ic, deger: son.gecikti ? html`<b>${-son.kalan} gün gecikti</b>` : html`<b>${yakin(son.son, b)}</b><small>son gün</small>` });
     // Yayın günü tek pencerede biter: metni kopyala, dosyayı aç, yayımlandı.
-    if (x.ne === 'yayin' && !n) return html`<div class="satir"><a class="ic" href="${git}">${ic}</a><span class="deger"><button class="dugme" data-is="yayimAc" data-m="${x.m.id}" data-id="${x.id}">${x.gec ? `${gun} gün gecikti` : `Yayımla${x.saat ? ' · ' + x.saat : ''}`}</button></span></div>`;
+    if (x.ne === 'yayin' && !n) return html`<div class="satir"><a class="ic" href="${git}">${ic}</a><span class="deger"><button class="dugme" data-is="yayimAc" data-m="${x.m.id}" data-id="${x.id}">${x.gec ? 'İşaretle' : 'Yayımla'}</button></span></div>`;
     return satir({ git, ic, deger: !x.tarih ? 'tarih yok' : x.gec ? html`<b>${gun} gün gecikti</b>` : html`<b>${yakin(x.tarih, b)}</b><small>${gun ? kisaTarih(x.tarih) + ' yayını' : x.saat || ''}</small>` });
   }), 8);
 }

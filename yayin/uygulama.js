@@ -2077,12 +2077,12 @@ function isSatirlari(l, b, yol, adli) {
   }
   return kirp([...G.values()].map((g) => {
     const x = g[0], n = g.length - 1, kim = adli && g.every((y) => y.sorumlu) ? [...new Set(g.map((y) => y.sorumlu))].join(", ") : "", bek = Math.max(...g.map((y) => y.bekler)), paketli = PAKETTE.has(x.ne);
-    const ic = html`<span class="yazi-kol"><b>${YAP[x.ne](x)}</b><small>${paketli ? `${n + 1} içerik` : html`${x.baslik}${n ? ` ve ${n} içerik daha` : ""}`} · ${x.m.ad}${kim ? " · " + kim : ""}${x.ne === "onay" && bek ? ` · ${bek} gündür müşteride` : ""}</small>${x.metin && !paketli ? html`<span class="alinti">${x.kim}: ${x.metin}</span>` : ""}</span>`;
+    const ic = html`<span class="yazi-kol"><b>${YAP[x.ne](x)}</b><small>${paketli ? `${n + 1} içerik` : html`${x.baslik}${n ? ` ve ${n} içerik daha` : ""}`} · ${x.m.ad}${kim ? " · " + kim : ""}${x.ne === "onay" && bek ? ` · ${bek} gündür müşteride` : ""}${x.ne === "yayin" && !n ? x.gec ? ` · ${gunFarki(x.tarih, b)} gün gecikti` : x.saat ? ` · ${x.saat}` : "" : ""}</small>${x.metin && !paketli ? html`<span class="alinti">${x.kim}: ${x.metin}</span>` : ""}</span>`;
     const git3 = paketli ? yol(x.m, "icerik", x.ay) : n ? yol(x.m, "simdi") : yol(x.m, "icerik", x.id), gun2 = x.tarih && gunFarki(x.tarih, b);
     if (x.ne === "onay") return html`<div class="satir"><a class="ic" href="${git3}">${ic}</a><span class="deger"><button class="dugme" data-is="hatirlat" data-id="${x.m.id}" data-ay="${x.ay}">Hatırlat</button></span></div>`;
     const son = x.ne === "revizyon" && x.m.ozet.paketler.find((p) => p.ay === x.ay)?.d;
     if (son?.son) return satir({ git: git3, ic, deger: son.gecikti ? html`<b>${-son.kalan} gün gecikti</b>` : html`<b>${yakin(son.son, b)}</b><small>son gün</small>` });
-    if (x.ne === "yayin" && !n) return html`<div class="satir"><a class="ic" href="${git3}">${ic}</a><span class="deger"><button class="dugme" data-is="yayimAc" data-m="${x.m.id}" data-id="${x.id}">${x.gec ? `${gun2} gün gecikti` : `Yayımla${x.saat ? " · " + x.saat : ""}`}</button></span></div>`;
+    if (x.ne === "yayin" && !n) return html`<div class="satir"><a class="ic" href="${git3}">${ic}</a><span class="deger"><button class="dugme" data-is="yayimAc" data-m="${x.m.id}" data-id="${x.id}">${x.gec ? "İşaretle" : "Yayımla"}</button></span></div>`;
     return satir({ git: git3, ic, deger: !x.tarih ? "tarih yok" : x.gec ? html`<b>${gun2} gün gecikti</b>` : html`<b>${yakin(x.tarih, b)}</b><small>${gun2 ? kisaTarih(x.tarih) + " yayını" : x.saat || ""}</small>` });
   }), 8);
 }
