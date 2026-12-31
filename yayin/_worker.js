@@ -162,6 +162,14 @@ function tarihler(marka, ay, donem) {
 }
 var donusSonu = (marka, gonderim) => isGunuEkle(gunu(gonderim), +marka?.donusGun || DUZEN.donus);
 var revizyonSonu = (karar) => isGunuEkle(gunu(karar), DUZEN.revizyon);
+function toplantiGunu(bugun) {
+  for (let n = 0; ; n++) {
+    let t = ayEkle(bugun.slice(0, 7), n) + "-01";
+    while ((/* @__PURE__ */ new Date(t + "T00:00:00Z")).getUTCDay() !== 1) t = gunEkle(t, 1);
+    t = isGunune(t);
+    if (t >= bugun) return t;
+  }
+}
 function acilanAylar(marka, donemler, bugun) {
   const b = bugun.slice(0, 7), D = (ay) => donemler?.find((d) => d.ay === ay);
   return [0, 1, 2].map((n) => ayEkle(b, n)).filter((ay) => {
@@ -209,7 +217,7 @@ function olculer(marka, donemler, son = 6) {
 // src/cekirdek.js
 var DURUMLAR = ["taslak", "onayda", "revizyon", "onayli", "yayinda"];
 var TIPLER = ["post", "carousel", "reel", "story"];
-var BULUSMA = ["workshop", "sunum", "toplanti"];
+var BULUSMA = ["workshop", "sunum", "toplanti", "cekim"];
 var EKIP_TURLERI = {
   marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, muhatap: 120, revizyonHakki: "sayi", aylikHedef: "nesne", odak: "nesne", sutunlar: "nesne", ton: 2e3, kitle: 2e3, hesaplar: "nesne", arsiv: "mantik", raporAyar: "nesne", aylikSayi: "sayi", teslimGunu: "sayi", teslimAy: 6, donusGun: "sayi", yayinGun: "nesne", yayinSaat: 5, planlar: "nesne", logo: "url", kapak: "url" },
   icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6e3, metin2: 6e3, platform: "nesne", sutun: 80, icNot: 4e3, kredi: 1e3, yayinUrl: "url", sorumlu: 80, sira: "sayi", no: "sayi", iz: 600 },
@@ -370,7 +378,7 @@ function toplantiOzeti(b, bugun, kapak) {
     gecen: g && { ay: g.ay, hal: g.hal, toplam: g.toplam, olcu: olculer(b.marka, D).find((x) => x.ay === g.ay) || null, tur: g.kullanilan, yon: D.find((x) => x.ay === g.ay)?.yon || "", sonuc: D.find((x) => x.ay === g.ay)?.sonuc || null, kapaklar: b.icerikler.filter((i) => i.ay === g.ay && i.durum !== "taslak").sort((a, c) => (a.tarih || "9").localeCompare(c.tarih || "9")).slice(0, 6).map((i) => ({ id: i.id, baslik: i.baslik, kapak: kapak(i) })) },
     gelecek: { ay: ileri, odak: d.odak || "", yon: d.yon || "", rv: d.rv || 0, teslim: teslimTarihi(b.marka, ileri, d), toplam: b.icerikler.filter((i) => i.ay === ileri).length },
     olculer: olculer(b.marka, D),
-    kararlar: (b.bulusmalar || []).filter((x) => x.tarih && x.tarih <= bugun).sort((a, c) => c.tarih.localeCompare(a.tarih)).flatMap((x) => kararlari(x)).slice(0, 7)
+    kararlar: (b.bulusmalar || []).filter((x) => x.tur !== "cekim" && x.tarih && x.tarih <= bugun).sort((a, c) => c.tarih.localeCompare(a.tarih)).flatMap((x) => kararlari(x)).slice(0, 7)
   };
 }
 var ayArti = (ay, n) => new Date(Date.UTC(+ay.slice(0, 4), +ay.slice(5) - 1 + n, 1)).toISOString().slice(0, 7);
@@ -397,6 +405,8 @@ function markaOzeti(b, bugun) {
     siradaki: acik[0]?.tarih || null,
     siradakiler: acik.slice(0, 6).map((i) => ({ ...kisa(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
     // İçeriğe bağlı olanlar iş listesindedir.
+    // Hizalama unutulmasın: son buluşma ne zamandı, sıradaki var mı?
+    bulusma: ((L) => ({ son: L.filter((t) => t <= bugun).pop() || null, ileri: L.find((t) => t > bugun) || null }))((b.bulusmalar || []).filter((x) => x.tur !== "cekim" && x.tarih).map((x) => x.tarih).sort()),
     kirik: b.teslimler.filter((t) => !t.icerik && (t.kirik || t.erisim === "kapali")).length
   };
 }
@@ -2389,7 +2399,7 @@ async function zamanli(env, ek = {}) {
 // src/ics.js
 var AY2 = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 var ayAdi = (ay) => AY2[ay.slice(5) - 1];
-var TUR3 = { workshop: "Workshop", sunum: "Sunum", toplanti: "Toplantı" };
+var TUR3 = { workshop: "Workshop", sunum: "Sunum", toplanti: "Toplantı", cekim: "Çekim" };
 var kac = (t) => String(t || "").replace(/\\/g, "\\\\").replace(/[;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
 var katla = (s) => {
   const B = new TextEncoder(), L = [""];
@@ -2423,7 +2433,7 @@ function sonTarihler(b, bugun, ekip) {
     }
   }
   for (const i of b.icerikler) if (i.tarih && i.tarih >= gunEkle(bugun, -30) && ["onayli", "yayinda"].includes(i.durum)) ekle("y-" + i.id, i.tarih, (ekip ? "" : "Yayın, ") + i.baslik, i.saat ? { saat: i.saat } : {});
-  for (const x of b.bulusmalar || []) ekle("b-" + x.id, x.tarih, `${TUR3[x.tur] || "Toplantı"}, ${x.ad}`, x.saat ? { saat: x.saat, dakika: 60 } : {});
+  for (const x of b.bulusmalar || []) ekle("b-" + x.id, x.tarih, `${TUR3[x.tur] || "Toplantı"}, ${x.ad}`, x.saat ? { saat: x.saat, dakika: x.tur === "cekim" ? 240 : 60 } : {});
   for (const x of b.etkinlikler || []) if (x.tarih) ekle("e-" + x.id, x.tarih, x.ad, { bitis: x.bitis, not: x.yer });
   return L;
 }
@@ -2657,7 +2667,7 @@ async function api(r, env, url, ctx) {
     return json({ hata: "Beklenmeyen bir sorun oldu. Tekrar deneyin." }, 500);
   }
 }
-async function takvimVer(env, anahtar3) {
+async function takvimVer(env, anahtar3, url) {
   const yok3 = () => new Response("Takvim bulunamadı", { status: 404, headers: { "cache-control": "no-store" } });
   if (!env.DB) return yok3();
   const depo = d1Depo(env.DB), T = ["icerik", "donem", "bulusma", "etkinlik"], simdi = /* @__PURE__ */ new Date(), bugun = gunu(simdi);
@@ -2667,6 +2677,11 @@ async function takvimVer(env, anahtar3) {
   if (!M.length && !ekip) return yok3();
   const V = await Promise.all(T.map((t) => depo.liste(t, ekip ? {} : { marka: k.marka }))), al2 = (n, m) => V[n].filter((x) => x.marka === m.id);
   const L = M.flatMap((m) => sonTarihler({ marka: m, icerikler: al2(0, m), donemler: al2(1, m), bulusmalar: al2(2, m), etkinlikler: al2(3, m) }, bugun, ekip));
+  if (ekip) for (let n = 0, t = bugun; n < 3; n++) {
+    const tarih = toplantiGunu(t);
+    L.push({ id: "aylik-" + tarih, tarih, ad: "Aylık toplantı: bütün markalar", not: url + "/ekip#toplanti" });
+    t = gunEkle(tarih, 7);
+  }
   return new Response(icsYaz(ekip ? "GRIYER sosyal medya" : `GRIYER, ${M[0].ad}`, L, simdi), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "private, max-age=900", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" } });
 }
 var kacis = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -2684,7 +2699,7 @@ var worker_default = {
     if (url.pathname.startsWith("/api/")) return api(r, env, url, ctx);
     if (r.method === "GET" && (url.pathname === "/ig/bagla" || url.pathname === "/ig/donus")) return instagram(r, env, url);
     const tk = r.method === "GET" && url.pathname.match(/^\/takvim\/([\w-]{32})\.ics$/);
-    if (tk) return takvimVer(env, tk[1]);
+    if (tk) return takvimVer(env, tk[1], url.origin);
     const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/);
     if (g) return gorselVer(env, g[1]);
     let y = await env.ASSETS.fetch(r);

@@ -1,6 +1,6 @@
 // Ay döngüsü: teslim gününden çıkan tarihler, sıra kimde, takip izi, toplantı, dizme ve takvim linki.
 import test from 'node:test'; import a from 'node:assert/strict';
-import { tarihler, donusSonu, isGunuEkle, acilanAylar, dongu, olculer } from '../src/dongu.js';
+import { tarihler, toplantiGunu, donusSonu, isGunuEkle, acilanAylar, dongu, olculer } from '../src/dongu.js';
 import { revizyonHazir } from '../src/cekirdek.js'; import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
 import { sonTarihler, icsYaz } from '../src/ics.js';
 
@@ -22,6 +22,9 @@ test('sıra kimde: not iste, not bekle, hazırlık, onay', () => {
   a.deepEqual(d('2027-01-08'), ['hazirlik', 'ekip', '2027-01-12']); a.deepEqual(d('2027-01-14'), ['hazirlik', 'ekip', '2027-01-15']);
   a.deepEqual(d('2027-01-16', null, { ...p, hal: 'onay', bas: '2027-01-15T10:00:00.000Z' }), ['onay', 'musteri', '2027-01-20']);
   a.deepEqual(acilanAylar(M, [], '2026-12-31'), ['2027-01', '2027-02']); a.deepEqual(acilanAylar(M, [], '2027-01-04'), ['2027-02']); a.deepEqual(acilanAylar({}, [], '2026-12-31'), []);
+});
+test('aylık toplantı ayın ilk Pazartesi’sidir; geçtiyse sonraki ay', () => {
+  a.equal(toplantiGunu('2026-12-31'), '2027-01-04'); a.equal(toplantiGunu('2027-01-04'), '2027-01-04'); a.equal(toplantiGunu('2027-01-05'), '2027-02-01'); a.equal(toplantiGunu('2028-04-30'), '2028-05-02');
 });
 test('ölçüler yalnız kaydı olan aydan çıkar', () => {
   const D = [{ ay: '2027-02', turlar: [{ gonderim: '2027-01-18T09:00:00.000Z', karar: '2027-01-20T09:00:00.000Z', rev: true }, { gonderim: '2027-01-21T09:00:00.000Z', karar: '2027-01-22T09:00:00.000Z' }] }, { ay: '2027-01' }];
@@ -68,6 +71,6 @@ test('takvim linki: onay anahtarından ayrıdır, yanlış anahtar 404, müşter
   const m = await al(k), t = await m.text(); a.equal(m.status, 200); a.match(m.headers.get('content-type'), /text\/calendar/); a.doesNotMatch(t, /iç bitiş|notlarını isteyin/); a.equal((await al(e)).status, 200); a.equal((await al('x'.repeat(32))).status, 404);
 });
 test('yapıldı: dosyası Drive’da değişen revizyon hazır sayılır; müşteri bu olayı görmez', async () => {
-  const [y] = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ ay: '2031-05', baslik: 'R', metin: 'm', linkler: ['https://a.com/1.jpg'] }] })).v.icerikler; await ekip('POST', `marka/${A.id}/gonder`, { idler: [y.id] }); await ma('POST', `icerik/${y.id}/olay`, { tur: 'revizyon', metin: 'logo küçülsün', surum: 1, guncel: (await ic(y.id)).guncel }); await ma('POST', `donem/${A.id}/2031-05/karar`);
+  await ekip('POST', 'bulusma', { marka: A.id, tur: 'cekim', ad: 'Showroom', tarih: '2020-02-01', karar: 'KARAR-DEĞİL' }); a.ok(!(await ekip('GET', 'markalar')).v.markalar[0].ozet.toplanti.kararlar.includes('KARAR-DEĞİL')); const [y] = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ ay: '2031-05', baslik: 'R', metin: 'm', linkler: ['https://a.com/1.jpg'] }] })).v.icerikler; await ekip('POST', `marka/${A.id}/gonder`, { idler: [y.id] }); await ma('POST', `icerik/${y.id}/olay`, { tur: 'revizyon', metin: 'logo küçülsün', surum: 1, guncel: (await ic(y.id)).guncel }); await ma('POST', `donem/${A.id}/2031-05/karar`);
   a.equal((await ic(y.id)).durum, 'revizyon'); a.equal(revizyonHazir(await ic(y.id)), false); await new Promise(r => setTimeout(r, 5)); await ekip('POST', `icerik/${y.id}/olay`, { tur: 'yapildi' }); a.equal(revizyonHazir(await ic(y.id)), true); a.ok(!(await ma('GET', 'marka/' + A.id)).v.olaylar.some(o => o.tur === 'yapildi'));
 });

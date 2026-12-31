@@ -5,7 +5,7 @@ import { acilanAylar, dongu, olculer, teslimTarihi } from './dongu.js';
 export const DURUMLAR = ['taslak', 'onayda', 'revizyon', 'onayli', 'yayinda'];
 export const TIPLER = ['post', 'carousel', 'reel', 'story'];
 /** Strateji sözcüklerle değil buluşmalarla kurulur: atölye, sunum, toplantı. */
-export const BULUSMA = ['workshop', 'sunum', 'toplanti'];
+export const BULUSMA = ['workshop', 'sunum', 'toplanti', 'cekim'];
 const EKIP_TURLERI = {
   marka: { ad: 120, hesap: 60, kisi: 120, dil: 5, muhatap: 120, revizyonHakki: 'sayi', aylikHedef: 'nesne', odak: 'nesne', sutunlar: 'nesne', ton: 2000, kitle: 2000, hesaplar: 'nesne', arsiv: 'mantik', raporAyar: 'nesne', aylikSayi: 'sayi', teslimGunu: 'sayi', teslimAy: 6, donusGun: 'sayi', yayinGun: 'nesne', yayinSaat: 5, planlar: 'nesne', logo: 'url', kapak: 'url' },
   icerik: { ay: 7, tarih: 10, saat: 5, tip: 12, baslik: 200, metin: 6000, metin2: 6000, platform: 'nesne', sutun: 80, icNot: 4000, kredi: 1000, yayinUrl: 'url', sorumlu: 80, sira: 'sayi', no: 'sayi', iz: 600 },
@@ -150,7 +150,7 @@ function toplantiOzeti(b, bugun, kapak) {
     gecen: g && { ay: g.ay, hal: g.hal, toplam: g.toplam, olcu: olculer(b.marka, D).find(x => x.ay === g.ay) || null, tur: g.kullanilan, yon: D.find(x => x.ay === g.ay)?.yon || '', sonuc: D.find(x => x.ay === g.ay)?.sonuc || null, kapaklar: b.icerikler.filter(i => i.ay === g.ay && i.durum !== 'taslak').sort((a, c) => (a.tarih || '9').localeCompare(c.tarih || '9')).slice(0, 6).map(i => ({ id: i.id, baslik: i.baslik, kapak: kapak(i) })) },
     gelecek: { ay: ileri, odak: d.odak || '', yon: d.yon || '', rv: d.rv || 0, teslim: teslimTarihi(b.marka, ileri, d), toplam: b.icerikler.filter(i => i.ay === ileri).length },
     olculer: olculer(b.marka, D),
-    kararlar: (b.bulusmalar || []).filter(x => x.tarih && x.tarih <= bugun).sort((a, c) => c.tarih.localeCompare(a.tarih)).flatMap(x => kararlari(x)).slice(0, 7)
+    kararlar: (b.bulusmalar || []).filter(x => x.tur !== 'cekim' && x.tarih && x.tarih <= bugun).sort((a, c) => c.tarih.localeCompare(a.tarih)).flatMap(x => kararlari(x)).slice(0, 7)
   };
 }
 const ayArti = (ay, n) => new Date(Date.UTC(+ay.slice(0, 4), +ay.slice(5) - 1 + n, 1)).toISOString().slice(0, 7);
@@ -171,6 +171,8 @@ export function markaOzeti(b, bugun) {
     siradaki: acik[0]?.tarih || null,
     siradakiler: acik.slice(0, 6).map(i => ({ ...kisa(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
     // İçeriğe bağlı olanlar iş listesindedir.
+    // Hizalama unutulmasın: son buluşma ne zamandı, sıradaki var mı?
+    bulusma: (L => ({ son: L.filter(t => t <= bugun).pop() || null, ileri: L.find(t => t > bugun) || null }))((b.bulusmalar || []).filter(x => x.tur !== 'cekim' && x.tarih).map(x => x.tarih).sort()),
     kirik: b.teslimler.filter(t => !t.icerik && (t.kirik || t.erisim === 'kapali')).length
   };
 }

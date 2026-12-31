@@ -3,7 +3,7 @@ import { dongu, tarihler, donusSonu, gunEkle, acilanAylar } from './dongu.js';
 import { paketler } from './cekirdek.js';
 
 const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const ayAdi = ay => AY[ay.slice(5) - 1], TUR = { workshop: 'Workshop', sunum: 'Sunum', toplanti: 'Toplantı' };
+const ayAdi = ay => AY[ay.slice(5) - 1], TUR = { workshop: 'Workshop', sunum: 'Sunum', toplanti: 'Toplantı', cekim: 'Çekim' };
 const kac = t => String(t || '').replace(/\\/g, '\\\\').replace(/[;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
 /** Satır en çok 75 bayttır; uzunu boşlukla sürer. */
 const katla = s => { const B = new TextEncoder(), L = ['']; let n = 0; for (const c of s) { const b = B.encode(c).length; if (n + b > 73) { L.push(' '); n = 1; } L[L.length - 1] += c; n += b; } return L.join('\r\n'); };
@@ -23,7 +23,7 @@ export function sonTarihler(b, bugun, ekip) {
     }
   }
   for (const i of b.icerikler) if (i.tarih && i.tarih >= gunEkle(bugun, -30) && ['onayli', 'yayinda'].includes(i.durum)) ekle('y-' + i.id, i.tarih, (ekip ? '' : 'Yayın, ') + i.baslik, i.saat ? { saat: i.saat } : {});
-  for (const x of b.bulusmalar || []) ekle('b-' + x.id, x.tarih, `${TUR[x.tur] || 'Toplantı'}, ${x.ad}`, x.saat ? { saat: x.saat, dakika: 60 } : {});
+  for (const x of b.bulusmalar || []) ekle('b-' + x.id, x.tarih, `${TUR[x.tur] || 'Toplantı'}, ${x.ad}`, x.saat ? { saat: x.saat, dakika: x.tur === 'cekim' ? 240 : 60 } : {});
   for (const x of b.etkinlikler || []) if (x.tarih) ekle('e-' + x.id, x.tarih, x.ad, { bitis: x.bitis, not: x.yer });
   return L;
 }

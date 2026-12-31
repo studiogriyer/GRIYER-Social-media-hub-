@@ -30,6 +30,10 @@ export function tarihler(marka, ay, donem) {
 export const donusSonu = (marka, gonderim) => isGunuEkle(gunu(gonderim), +marka?.donusGun || DUZEN.donus);
 export const revizyonSonu = karar => isGunuEkle(gunu(karar), DUZEN.revizyon);
 
+/** Stüdyonun aylık toplantısı: ayın ilk Pazartesi'si; tatilse ilk iş günü. Bugün ya da sonrası. */
+export function toplantiGunu(bugun) {
+  for (let n = 0; ; n++) { let t = ayEkle(bugun.slice(0, 7), n) + '-01'; while (new Date(t + 'T00:00:00Z').getUTCDay() !== 1) t = gunEkle(t, 1); t = isGunune(t); if (t >= bugun) return t; }
+}
 /** Not isteme zamanı gelmiş, henüz içeriği olmayan aylar da gündemde yerini alır. */
 export function acilanAylar(marka, donemler, bugun) {
   const b = bugun.slice(0, 7), D = ay => donemler?.find(d => d.ay === ay);
