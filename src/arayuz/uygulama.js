@@ -1,6 +1,6 @@
 // Uygulama: durum, yönlendirme ve eylemler.
 import { topluCoz, baglantiCoz } from '../baglanti.js';
-import { eksikler } from '../cekirdek.js';
+import { eksikler, revizyonHazir } from '../cekirdek.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, satirTopla, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
 import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
@@ -22,13 +22,6 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   // Açılışta bulunduğumuz ay; müşteri bekleyen işin olduğu aya gelir. Boş markada ayın son on gününde ekip gelecek ayı planlar.
   function varsayilanAy() { const b = s.bugun.slice(0, 7), a = E.bekleyenler(s)[0]?.ay; return a || (s.icerikler.some(i => i.ay === b) ? b : s.icerikler.map(i => i.ay).filter(x => x >= b).sort()[0] || (s.ekip && +s.bugun.slice(8) > 20 ? ayKay(b, 1) : b)); }
 
-  // Önceki ziyaret bu cihazda tutulur; bir saatten kısa ara aynı ziyarettir.
-  function girisNotu() {
-    if (ben.onizleme) return; let g; try { g = JSON.parse(bellek.getItem('hub.giris.' + s.marka.id)); } catch { /* bozuk kayıt */ }
-    const an = new Date(), ayni = g && an - new Date(g.son) < 36e5; s.onceki = demo ? new Date(an - 2 * 864e5).toISOString() : ayni ? g.onceki : g?.son;
-    bellek.setItem('hub.giris.' + s.marka.id, JSON.stringify({ son: an.toISOString(), onceki: s.onceki }));
-  }
-
   async function yonlendir() {
     let p; try { p = decodeURIComponent(location.hash.slice(1)).split('.').filter(Boolean); } catch { p = []; }
     kok.classList.add('bekliyor');
@@ -38,7 +31,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         s.hedef = p[0];
         if (s.marka?.id !== p[0]) { s.ay = null; s.surum = null; await yukle(p[0]); if (!s.markalar) s.markalar = (await cagir('GET', 'markalar')).markalar; }
         s.yol = p.slice(1);
-      } else { if (!s.marka) { await yukle(ben.marka); girisNotu(); } s.yol = p; }
+      } else { if (!s.marka) { await yukle(ben.marka); } s.yol = p; }
       s.surum = null; s.gorunum = 'dosya';
       const ic = (s.yol[0] === 'icerik') && s.yol[1] && bul('icerikler', s.yol[1]); if (ic) s.ay = ic.ay; else if (/^\d{4}-\d\d$/.test(s.yol[1] || '') && ['icerik', 'takvim'].includes(s.yol[0])) s.ay = s.yol[1];
       ciz(true);
@@ -49,7 +42,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   // Kilitlenen düğme odağı bırakır; son işlem klavyeyle yapıldıysa odak yine de yeni başlığa taşınır.
   let tusla = false; document.addEventListener('keydown', () => { tusla = true; }, true); document.addEventListener('pointerdown', () => { tusla = false; }, true);
   function ciz(yeni) {
-    const e = s.yol[0] || 'simdi', id = s.yol[1], pano = s.ekip && !s.marka, bek = pano ? 0 : s.ekip ? E.sirasiEkipte(s) : ben.rol === 'izle' ? 0 : E.bekleyenler(s).length;
+    const e = s.yol[0] || 'simdi', id = s.yol[1], pano = s.ekip && !s.marka, bek = pano || ben.rol === 'izle' ? 0 : E.siradaPaket(s);
     const ekran = pano ? E.pano(s) : e === 'karar' ? E.karar(s, id) : e === 'icerik' ? (id ? (bul('icerikler', id) ? E.detay(s, bul('icerikler', id)) : E.icerik(s)) : E.icerik(s))
       : e === 'takvim' ? E.takvim(s) : e === 'strateji' ? E.strateji(s) : e === 'dosyalar' ? E.dosyalar(s) : e === 'raporlar' ? raporEkrani(s, id) : s.ekip ? E.ekipSimdi(s) : E.simdi(s);
     const aktif = e === 'karar' ? 'simdi' : e, bas = s.ekip && s.marka ? s.marka.id + '.' : '';
@@ -84,7 +77,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const yenile = async () => { await yukle(s.marka.id); ciz(); };
   // Onay kutulu liste: seçilenlerle iş yapar; hata pencerede kalır.
   function secPencere({ baslik, not, liste, dugme, yap }) {
-    pencere(html`<form class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">${not}</p><div class="secimler">${liste.map(x => html`<label class="kutu"><input type="checkbox" value="${x.id}" ${x.secili ? ham('checked') : ''}> <span>${x.ad}${x.alt ? html`<small class="${x.uyari ? 'uyari' : ''}">${x.alt}</small>` : ''}</span></label>`)}</div><p class="form-hata" role="alert"></p><footer><span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">${dugme}</button></footer></form>`, { acildi(d, kapat) {
+    pencere(html`<form class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">${not}</p><div class="secimler">${liste.map(x => html`<label class="kutu"><input type="checkbox" value="${x.id}" ${x.secili ? ham('checked') : ''} ${x.sabit ? ham('disabled') : ''}> <span>${x.ad}${x.alt ? html`<small class="${x.uyari ? 'uyari' : ''}">${x.alt}</small>` : ''}</span></label>`)}</div><p class="form-hata" role="alert"></p><footer><span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">${dugme}</button></footer></form>`, { acildi(d, kapat) {
       const h = d.querySelector('.form-hata'), g = d.querySelector('.ana');
       d.querySelector('form').onsubmit = async e => { e.preventDefault(); const idler = [...d.querySelectorAll('input:checked')].map(x => x.value); if (!idler.length) { h.textContent = 'En az bir içerik seçin.'; return; } if (g.disabled) return; g.disabled = true; try { await yap(idler, kapat); } catch (x) { h.textContent = x.message; g.disabled = false; } };
     } });
@@ -93,13 +86,13 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   /* ---- müşteri adı: her kişinin linki kendi adını taşır; ortak linkte bir kez sorulur ---- */
   async function kararVer(id, tur, metin, ek = {}) {
     const i = bul('icerikler', id), v = E.surumler(s, i).son;
-    try { const y = await cagir('POST', `icerik/${id}/olay`, { tur, metin, surum: v, guncel: i.guncel, ...ek }); koy('icerikler', y.icerik); koy('olaylar', y.olay); return y; }
+    try { const y = await cagir('POST', `icerik/${id}/olay`, { tur, metin, surum: v, guncel: i.guncel, ...ek }); koy('icerikler', y.icerik); return y; }
     catch (e) { if (e.kod === 409) await yenile(); throw e; }
   }
   // Karardan sonra düğmeler kısa süre kilitlenir: çift dokunma, henüz görülmemiş sıradaki içeriği onaylamasın.
   let kilit = 0; const kilitle = () => { kilit = Date.now() + 900; setTimeout(() => document.querySelectorAll('.karar-bar button').forEach(b => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 850); }), 0); };
-  const geriAl = async id => { try { const y = await cagir('POST', `icerik/${id}/olay`, { tur: 'geriAl' }); koy('icerikler', y.icerik); koy('olaylar', y.olay); bildir('Karar geri alındı'); git('karar', id); } catch (x) { bildir(x.message, true); } };
-  const sonraki = id => { kilitle(); if (s.yol[0] !== 'karar') return ciz(); const l = E.bekleyenler(s).filter(x => x.id !== id); l.length ? git('karar', l[0].id) : git('karar'); };
+  // Sıradaki, henüz bakılmamış içerik; kalmadıysa paketin özeti.
+  const sonraki = id => { kilitle(); const i = bul('icerikler', id), L = E.paketIci(s, i.ay), n = L.findIndex(x => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find(x => E.bakilmayan(s, i.ay).includes(x)); git('karar', y ? y.id : i.ay); };
   const icerikAlanlari = (i = {}) => [
     { ad: 'baslik', etiket: 'Başlık', deger: i.baslik, zorunlu: 1 },
     { ad: 'tip', etiket: 'Tür', tip: 'secim', secenek: Object.entries(TIP), deger: i.tip || 'post', yarim: 1 },
@@ -149,7 +142,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   async function denetle(l) { let n = 0; for (const t of l) { const y = await cagir('POST', `teslim/${t.id}/denetle`, {}).catch(() => null); if (y) { koy('teslimler', y); if (y.erisim === 'kapali') n++; } } if (n) bildir(`${n} dosyayı müşteri açamıyor. Paylaşım ayarını kontrol edin.`, true); if (!document.querySelector('dialog[open]') && !hucrede()) ciz(); }
   function teslimFormu({ t, icerik, yeniSurum }) {
     const coklu = icerik && !t;
-    form({ baslik: t ? 'Dosyayı düzenle' : yeniSurum ? 'Yeni sürüm ekle' : 'Dosya linki ekle', not: yeniSurum ? 'Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır.' : null, degisti: linkDegisti,
+    form({ baslik: t ? 'Dosyayı düzenle' : yeniSurum ? 'Yeni sürüm ekle' : 'Dosya linki ekle', not: yeniSurum ? (icerik.durum === 'revizyon' ? 'Müşteri yeni sürümü, revizyon paketini gönderdiğinizde görür. Eski sürüm ve notları saklanır.' : icerik.durum === 'taslak' ? 'Eski sürüm saklanır.' : 'Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır.') : null, degisti: linkDegisti,
       alanlar: [{ ad: 'url', etiket: 'Drive, Figma, Vimeo, YouTube veya dosya linki', tip: coklu ? 'metin' : 'url', satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? 'Kaydırmalı gönderi için her satıra bir link.' : null },
         ...(icerik || t?.icerik ? [] : [{ ad: 'baslik', etiket: 'Başlık', deger: t?.baslik, zorunlu: 1 }, { ad: 'bolum', etiket: 'Bölüm', tip: 'secim', secenek: E.BOLUMLER.map(x => [x, x]), deger: t?.bolum || E.ARSIV[s.yol[0] === 'dosyalar' && s.yol[1]]?.[0] || 'Sunum', yarim: 1 }, { ad: 'aciklama', etiket: 'Kısa açıklama', deger: t?.aciklama, yarim: 1 }]),
         { ad: 'kapak', etiket: 'Kapak görseli linki', tip: 'url', deger: t?.kapak, ipucu: 'İsteğe bağlı. Listede ve dosya açılamadığında görünür.' }],
@@ -161,14 +154,15 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
           yeni = (await cagir('POST', 'teslim', { ...v, url: l[0], linkler: l, marka: s.marka.id, icerik: icerik?.id, yeniSurum: !!yeniSurum, ...(erisim ? { erisim } : {}) })).teslimler;
         }
         s.surum = null; await yenile(); bildir('Kaydedildi'); denetle(t ? [t] : yeni);
-        if (yeniSurum && bul('icerikler', icerik.id)?.durum === 'onayda') setTimeout(() => mesaj('surum', 1, s.marka, s.baglantilar, icerik), 0);
       },
       sil: t && { yap: async () => { await cagir('DELETE', 'teslim/' + t.id); await yenile(); } } });
   }
-  function mesaj(tur, n, marka, baglantilar, tek) {
+  function mesaj(tur, n, marka, baglantilar) {
     const K = baglantilar.filter(k => k.rol === 'onay'), k = K[0] || baglantilar[0]; if (!k) return bildir('Önce müşteri linki oluşturun', true);
-    const nere = x => link(x) + (tek ? '#karar.' + tek.id : ''), ne = tek ? `“${tek.baslik}”${tek.tarih ? ` (yayın ${tarih(tek.tarih)})` : ''}` : '';
-    const m = x => { const ad = x.ad && x.ad !== 'Onaylayan' ? ' ' + x.ad : ''; return tur === 'surum' ? `Merhaba${ad}, ${ne} için istediğiniz değişiklik yapıldı. Yeni hâline buradan bakabilirsiniz:\n${nere(x)}` : tur === 'hafta' ? `Merhaba${ad},\n\n${n}\n\nAyrıntılar ve görseller:\n${link(x)}` : tur === 'hatirlat' ? `Merhaba${ad}, ${n} içerik kararınızı bekliyor. Tek tek bakıp onaylayabilir ya da not bırakabilirsiniz:\n${link(x)}` : tur === 'link' ? `Merhaba${ad}, ${marka.ad} sosyal medya sayfanız burada. İçerikler, takvim, dosyalar ve raporlar tek linkte:\n${link(x)}` : `Merhaba${ad}, ${tek ? ne + ' hazır. Görseli ve metni' : n + ' yeni içerik hazır. Görselleri ve metinleri'} burada görüp onaylayabilirsiniz:\n${nere(x)}`; };
+    const ay = n?.ay && ayAdi(n.ay), nere = x => link(x) + '#karar.' + n.ay;
+    const m = x => { const ad = x.ad && x.ad !== 'Onaylayan' ? ' ' + x.ad : ''; return tur === 'hafta' ? `Merhaba${ad},\n\n${n}\n\nAyrıntılar ve görseller:\n${link(x)}` : tur === 'link' ? `Merhaba${ad}, ${marka.ad} sosyal medya sayfanız burada. İçerikler, takvim, dosyalar ve raporlar tek linkte:\n${link(x)}`
+      : tur === 'hatirlat' ? `Merhaba${ad}, ${ay} paketi onayınızı bekliyor${n.bakilan ? `; ${n.sayi} içeriğin ${n.bakilan} tanesine baktınız` : ` (${n.sayi} içerik)`}. Hepsine baktıktan sonra paketi tek seferde gönderebilirsiniz:\n${nere(x)}`
+      : `Merhaba${ad}, ${ay} ${n.rev ? 'revizyonu tamamlandı' : 'içerikleri hazır'} (${n.sayi} içerik). Her birini onaylayıp ya da notunuzu bırakıp, hepsi bitince paketi tek seferde gönderebilirsiniz:\n${nere(x)}`; };
     pencere(html`<div class="form"><header><h2>${tur === 'hafta' ? 'Bu haftanın özeti' : tur === 'hatirlat' ? 'Hatırlatma mesajı' : 'Müşteriye haber verin'}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header>
       ${K.length > 1 ? html`<div class="alan"><label for="kisi">Kime</label><select id="kisi">${K.map((x, i) => html`<option value="${i}">${x.ad}</option>`)}</select></div>` : ''}
       <div class="alan"><label for="mesaj">Mesaj</label><textarea id="mesaj" rows="${tur === 'hafta' ? 12 : 5}">${m(k)}</textarea></div>
@@ -203,15 +197,15 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? 'Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin.' : c.tur === 'figma' ? 'Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin.' : 'Orada da açılmıyorsa bize bildirin.'}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ''}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith('klasor') ? '' : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) { d.querySelector('[data-bildir]')?.addEventListener('click', async () => { try { await cagir('POST', `teslim/${id}/kirik`, {}); kapat(); bildir('İletildi, bakıyoruz'); } catch (x) { bildir(x.message, true); } }); } });
     },
     kopyalaMetin(b) { const i = bul('icerikler', s.yol[1]) || E.bekleyenler(s)[0]; kopyala(i[b.dataset.k]); },
-    async onayla(b) { if (Date.now() < kilit) return; const id = b.dataset.id, not = document.getElementById('yorum')?.value.trim() || ''; b.disabled = true; try { const y = await kararVer(id, 'onay', not); bellek.removeItem('hub.not.' + id); bildir(`“${y.icerik.baslik}” onaylandı${not ? ', notunuz iletildi' : ''}`, false, () => geriAl(id)); sonraki(id); } finally { b.disabled = false; } },
+    async onayla(b) { if (Date.now() < kilit) return; const id = b.dataset.id, not = document.getElementById('yorum')?.value.trim() || ''; b.disabled = true; try { await kararVer(id, 'onay', not); bellek.removeItem('hub.not.' + id); sonraki(id); } finally { b.disabled = false; } },
     revizyon(b) {
       if (Date.now() < kilit) return;
-      const i = bul('icerikler', b.dataset.id), hak = s.marka.revizyonHakki, n = i.revizyonSayisi || 0, gorulen = { surum: E.surumler(s, i).son, guncel: i.guncel };
-      form({ baslik: 'Revizyon iste', dugme: 'Gönder', sakla: 'rev.' + i.id, not: hak && n >= hak ? `Bu içerik için ${hak} revizyon hakkınız kullanıldı. İsteğiniz yine iletilir; GRIYER sizinle görüşür.` : null, alanlar: [{ ad: 'metin', etiket: 'Ne değişsin?', tip: 'metin', satir: 5, zorunlu: 1, deger: document.getElementById('yorum')?.value || isaretNotu(i, gorulen.surum), ornek: 'Örneğin: 2. görselde ürün daha yakından görünsün.' }],
+      const i = bul('icerikler', b.dataset.id), gorulen = { surum: E.surumler(s, i).son, guncel: i.guncel };
+      form({ baslik: 'Değişiklik iste', dugme: 'Kaydet', sakla: 'rev.' + i.id, not: 'Notunuz kaydedilir ve paketin bütün notlarıyla birlikte bize ulaşır.', alanlar: [{ ad: 'metin', etiket: 'Ne değişsin?', tip: 'metin', satir: 5, zorunlu: 1, deger: document.getElementById('yorum')?.value || isaretNotu(i, gorulen.surum), ornek: 'Örneğin: 2. görselde ürün daha yakından görünsün.' }],
         // Not, pencere açılırken görülen sürüme aittir; arada yenisi geldiyse yazı saklanır ve önce yenisi gösterilir.
-        async kaydet(v) { try { await kararVer(i.id, 'revizyon', v.metin, gorulen); } catch (e) { if (e.kod !== 409) throw e; setTimeout(() => bellek.setItem('hub.form.rev.' + i.id, JSON.stringify({ metin: [v.metin] })), 0); return bildir('Siz yazarken içerik güncellendi. Notunuz saklandı; yeni hâline bakıp tekrar gönderin.', true); } bellek.removeItem('hub.not.' + i.id); bildir('Notunuz iletildi', false, () => geriAl(i.id)); sonraki(i.id); } });
+        async kaydet(v) { try { await kararVer(i.id, 'revizyon', v.metin, gorulen); } catch (e) { if (e.kod !== 409) throw e; setTimeout(() => bellek.setItem('hub.form.rev.' + i.id, JSON.stringify({ metin: [v.metin] })), 0); return bildir('Siz yazarken içerik güncellendi. Notunuz saklandı; yeni hâline bakıp tekrar gönderin.', true); } bellek.removeItem('hub.not.' + i.id); sonraki(i.id); } });
     },
-    onayKaydet(b) { form({ baslik: 'Dışarıdan gelen kararı kaydet', not: 'WhatsApp ya da telefonla gelen karar burada kayda geçsin.', alanlar: [{ ad: 'adina', etiket: 'Kararı veren', zorunlu: 1, deger: s.marka.kisi, yarim: 1 }, { ad: 'tur', etiket: 'Karar', tip: 'secim', secenek: [['onay', 'Onayladı'], ['revizyon', 'Revizyon istedi']], yarim: 1 }, { ad: 'metin', etiket: 'Not', tip: 'metin', satir: 3 }], async kaydet(v) { await kararVer(b.dataset.id, v.tur, v.metin, { adina: v.adina }); ciz(); } }); },
+    onayKaydet(b) { form({ baslik: 'Dışarıdan gelen kararı kaydet', not: 'WhatsApp ya da telefonla gelen karar burada kayda geçsin. Ay ekranından paketi kapatınca kesinleşir.', alanlar: [{ ad: 'adina', etiket: 'Kararı veren', zorunlu: 1, deger: s.marka.kisi, yarim: 1 }, { ad: 'tur', etiket: 'Karar', tip: 'secim', secenek: [['onay', 'Onayladı'], ['revizyon', 'Revizyon istedi']], yarim: 1 }, { ad: 'metin', etiket: 'Not', tip: 'metin', satir: 3 }], async kaydet(v) { await kararVer(b.dataset.id, v.tur, v.metin, { adina: v.adina }); ciz(); } }); },
     async durum(b) { try { koy('icerikler', await cagir('POST', `icerik/${b.dataset.id}/durum`, { durum: b.dataset.v, rv: bul('icerikler', b.dataset.id).rv || 0 })); } catch (e) { if (e.kod === 409) await yenile(); throw e; } await yenile(); },
     yayinla(b) { form({ baslik: 'Yayımlandı olarak işaretle', alanlar: [{ ad: 'yayinUrl', etiket: 'Gönderi linki', tip: 'url', ipucu: 'İsteğe bağlı. Rapor, gönderiyi bu linkle eşleştirir.' }], dugme: 'Yayımlandı', async kaydet(v) { if (v.yayinUrl) koy('icerikler', await cagir('PUT', 'icerik/' + b.dataset.id, { ...v, rv: bul('icerikler', b.dataset.id).rv || 0 })); await IS.durum({ dataset: { id: b.dataset.id, v: 'yayinda' } }); } }); },
     async denetleHepsi(b) { b.disabled = true; await denetle(E.surumler(s, bul('icerikler', b.dataset.id)).hepsi); bildir('Paylaşımlar yeniden denetlendi'); },
@@ -223,14 +217,22 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         await yenile(); kapat(); bildir([idler.length > kalan && `${idler.length - kalan} içerik yayında`, kalan && `${kalan} içerik az önce değiştiği için işaretlenmedi`].filter(Boolean).join('; '), !!kalan); } });
     },
     async cozuldu(b) { koy('olaylar', (await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'cozuldu' })).olay); ciz(); },
-    async gonder(b) { const e = eksik(bul('icerikler', b.dataset.id)); if (e.length) return form({ baslik: 'Eksiklerle gönderilsin mi?', not: `Bu içerikte ${e.join(', ')}. Müşteri şu hâliyle görecek.`, alanlar: [], dugme: 'Yine de gönder', kaydet: () => IS.gonderKesin(b) }); await IS.gonderKesin(b); },
-    async gonderKesin(b) { await cagir('POST', `marka/${s.marka.id}/gonder`, { idler: [b.dataset.id] }); await yenile(); setTimeout(() => mesaj('yeni', 1, s.marka, s.baglantilar, bul('icerikler', b.dataset.id)), 0); },
-    gonderToplu() {
-      const l = E.sirala(s.icerikler.filter(i => i.ay === s.ay && i.durum === 'taslak'));
-      secPencere({ baslik: 'Onaya gönder', not: 'İşaretli içerikler müşteriye açılır. Görseli olmayan ya da paylaşıma kapalı olanlar işaretsiz gelir.', dugme: 'Gönder', liste: l.map(i => { const e = eksik(i); return { id: i.id, ad: i.baslik, alt: e.join(', '), uyari: 1, secili: !engel(e) }; }), async yap(idler, kapat) { await cagir('POST', `marka/${s.marka.id}/gonder`, { idler }); kapat(); await yenile(); mesaj('yeni', idler.length, s.marka, s.baglantilar); } });
+    /** Müşteri paketi gönderir: bütün kararlar o an kesinleşir. */
+    async paketGonder(b) { b.disabled = true; try { await cagir('POST', `donem/${s.marka.id}/${b.dataset.ay}/karar`, {}); s.gonderildi = b.dataset.ay; await yenile(); scrollTo(0, 0); } catch (e) { if (e.kod === 409) await yenile(); throw e; } finally { b.disabled = false; } },
+    paketKarar(b) {
+      const ay = b.dataset.ay, L = E.paketIci(s, ay), k = E.bakilmayan(s, ay).length;
+      form({ baslik: `${ayAdi(ay)} kararını kaydet`, not: k ? `Değişiklik istenen içerikleri önce tek tek açıp “Kararı ben gireyim” ile yazın. Karar girilmemiş ${k === L.length ? k : 'kalan ' + k} içerik onaylı sayılır.` : 'Bütün içeriklere karar verilmiş. Kaydedince paket kapanır.', alanlar: [{ ad: 'adina', etiket: 'Kararı veren', zorunlu: 1, deger: s.marka.kisi }], dugme: 'Paketi kapat',
+        async kaydet(v) { const y = await cagir('POST', `donem/${s.marka.id}/${ay}/karar`, { adina: v.adina, kalan: 'onay' }); await yenile(); bildir(y.revizyon ? `${y.revizyon} içerik revizyonda, ${y.onay} içerik onaylı` : `${ayAdi(ay)} onaylandı`); } });
+    },
+    paketGeri(b) { const ay = b.dataset.ay; form({ baslik: `${ayAdi(ay)} paketi geri açılsın mı?`, not: 'Müşteri kararlarını yeniden düzenleyip paketi tekrar gönderebilir. Bu gönderim revizyon hakkından düşmez.', alanlar: [], dugme: 'Müşteriye geri aç', async kaydet() { await cagir('POST', `donem/${s.marka.id}/${ay}/geriAc`, {}); await yenile(); } }); },
+    gonderToplu(b) {
+      const ay = b?.dataset.ay || s.ay, l = E.sirala(s.icerikler.filter(i => i.ay === ay && ['taslak', 'revizyon'].includes(i.durum))).sort((a, c) => (c.durum === 'revizyon') - (a.durum === 'revizyon')), rev = l.some(i => i.durum === 'revizyon');
+      secPencere({ baslik: rev ? `${ayAdi(ay)} revizyonunu gönder` : `${ayAdi(ay)} paketini gönder`, not: rev ? 'Revizyondaki içeriklerin hepsi tek paket olarak gider. Taslakları isterseniz ekleyin.' : 'İşaretli içerikler tek paket olarak müşteriye açılır. Görseli olmayan ya da paylaşıma kapalı olanlar işaretsiz gelir.', dugme: 'Gönder',
+        liste: l.map(i => { const e = eksik(i), r = i.durum === 'revizyon'; if (r && !revizyonHazir(i)) e.unshift('henüz değişiklik yapılmadı'); return { id: i.id, ad: i.baslik, alt: e.join(', '), uyari: 1, secili: r || (!rev && !engel(e)), sabit: r }; }),
+        async yap(idler, kapat) { await cagir('POST', `marka/${s.marka.id}/gonder`, { idler }); kapat(); await yenile(); mesaj('yeni', { ay, sayi: idler.length, rev }, s.marka, s.baglantilar); } });
     },
     hafta() { mesaj('hafta', E.haftaMetni(s), s.marka, s.baglantilar); },
-    async hatirlat(b) { const p = s.marka?.id === b.dataset.id ? s : await cagir('GET', 'marka/' + b.dataset.id); mesaj('hatirlat', p.icerikler.filter(i => i.durum === 'onayda').length, p.marka, p.baglantilar); },
+    async hatirlat(b) { const p = s.marka?.id === b.dataset.id ? s : await cagir('GET', 'marka/' + b.dataset.id); const L = E.paketIci(p, b.dataset.ay); mesaj('hatirlat', { ay: b.dataset.ay, sayi: L.length, bakilan: L.length - E.bakilmayan(p, b.dataset.ay).length }, p.marka, p.baglantilar); },
     icerikEkle(b) { form({ baslik: 'Yeni içerik', sakla: 'yeni.' + s.marka.id, degisti: linkDegisti, alanlar: [{ ad: 'url', etiket: 'Dosya linkleri', tip: 'metin', satir: 2, ipucu: 'Her satıra bir link. Sonra da eklenebilir.' }, ...icerikAlanlari(b?.dataset.tarih ? { tarih: b.dataset.tarih, ay: b.dataset.tarih.slice(0, 7) } : {})], async kaydet({ url, ...v }) { const r = await cagir('POST', `marka/${s.marka.id}/toplu`, { satirlar: [{ ...icerikVeri(v), linkler: url.split(/\s+/).filter(Boolean) }] }); await yenile(); git('icerik', r.icerikler[0].id); denetle(r.teslimler); } }); },
     icerikDuzenle(b) { const i = bul('icerikler', b.dataset.id); form({ baslik: 'İçeriği düzenle', sakla: 'icerik.' + i.id, not: i.durum === 'onayli' ? 'Bu içerik onaylı. Metni değiştirirseniz yeniden onaya döner.' : i.durum === 'onayda' || i.durum === 'revizyon' ? 'Bu içerik müşteriye açık; değişiklik hemen görünür.' : null, alanlar: icerikAlanlari(i), async kaydet(_, d, fark) { if (!Object.keys(fark).length) return; await cagir('PUT', 'icerik/' + i.id, { ...('platform' in fark ? icerikVeri(fark) : fark), rv: i.rv || 0 }); await yenile(); }, sil: { yap: async () => { await cagir('DELETE', 'icerik/' + i.id); await yukle(s.marka.id); git('icerik'); } } }); },
     async planAl() { const { planAl } = await import('./plan.js'); planAl({ s, cagir, async bitti(r) { s.ay = r.ay; await yenile(); git('icerik', r.ay); bildir([r.icerikler.length && `${r.icerikler.length} içerik eklendi`, r.surum && `${r.surum} içerik güncellendi`].filter(Boolean).join(', ')); denetle(r.teslimler); } }); },
@@ -270,9 +272,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         const hepsi = { kitle: v.kitle, ton: v.ton, odak: satirTopla(v, 'odak').filter(o => o.ad), sutunlar: satirTopla(v, 'sutunlar').filter(o => o.ad).map(o => ({ ...o, hedef: parseInt(String(o.hedef || '').replace(/\D/g, '')) || null })), hesaplar: satirTopla(v, 'hesaplar').filter(o => o.ad) };
         s.marka = await yaz(d, Object.fromEntries(Object.entries(hepsi).filter(([k]) => degisen.has(k)))); ciz(); } }); },
     async arsivdenCikar(b) { await cagir('PUT', 'marka/' + b.dataset.id, { arsiv: false }); await yonlendir(); bildir('Marka panoya döndü'); },
-    iseGit() { kok.querySelector('.ev-isler')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-    markaEkle() { IS.markaDuzenle({ dataset: { yeni: 1 } }); },
-    markaDuzenle(b) { const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {}, alanlar = [{ ad: 'ad', etiket: 'Marka adı', deger: m.ad, zorunlu: 1 }, { ad: 'hesap', etiket: 'Instagram hesabı', deger: m.hesap, ornek: 'markaadi', yarim: 1 }, { ad: 'kisi', etiket: 'Müşteride onay veren', deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: 'h_' + k, etiket: `Ayda ${k === 'post' ? 'tekli gönderi' : k === 'carousel' ? 'kaydırmalı gönderi' : t.toLocaleLowerCase('tr')}`, tip: 'number', deger: h[k], yarim: 1 })), { ad: 'revizyonHakki', etiket: 'İçerik başına revizyon hakkı', tip: 'number', deger: m.revizyonHakki ?? 2, yarim: 1 }, ...(m.id ? [{ ad: 'logo', etiket: 'Logo linki', tip: 'url', deger: m.logo, yarim: 1 }, { ad: 'kapak', etiket: 'Ana sayfa kapağı', tip: 'url', deger: m.kapak, ipucu: 'Drive’daki yatay bir görselin linki. Boşsa son içerikler görünür.' }] : [])];
+    markaDuzenle(b) { const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {}, alanlar = [{ ad: 'ad', etiket: 'Marka adı', deger: m.ad, zorunlu: 1 }, { ad: 'hesap', etiket: 'Instagram hesabı', deger: m.hesap, ornek: 'markaadi', yarim: 1 }, { ad: 'kisi', etiket: 'Müşteride onay veren', deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: 'h_' + k, etiket: `Ayda ${k === 'post' ? 'tekli gönderi' : k === 'carousel' ? 'kaydırmalı gönderi' : t.toLocaleLowerCase('tr')}`, tip: 'number', deger: h[k], yarim: 1 })), { ad: 'revizyonHakki', etiket: 'Ayda revizyon paketi hakkı', tip: 'number', deger: m.revizyonHakki ?? 2, yarim: 1 }, ...(m.id ? [{ ad: 'logo', etiket: 'Logo linki', tip: 'url', deger: m.logo, yarim: 1 }, { ad: 'kapak', etiket: 'Ana sayfa kapağı', tip: 'url', deger: m.kapak, ipucu: 'Drive’daki yatay bir görselin linki. Boşsa son içerikler görünür.' }] : [])];
       const etiket = k => alanlar.find(a => a.ad === k).etiket, yaz = alanKaydet('marka/' + m.id, m, () => s.marka, (k, x, eski) => k === 'aylikHedef' ? Object.keys(TIP).filter(t => (+x?.[t] || 0) !== (+eski?.[t] || 0)).map(t => ['h_' + t, etiket('h_' + t), String(+x?.[t] || 0)]) : [[k, etiket(k), String(x ?? '')]]);
       form({ baslik: m.id ? 'Marka ayarları' : 'Yeni marka', alanlar, async kaydet(v, d, fark) {
         const aylik = o => Object.fromEntries(Object.keys(TIP).map(k => [k, +o['h_' + k] || 0])), hedefli = Object.keys(fark).some(k => k.startsWith('h_')), veri = o => { const y = Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('h_'))); if ('hesap' in y) y.hesap = y.hesap.replace(/^@/, ''); return y; };
@@ -302,7 +302,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const g = e.target.closest?.('.isaret-kip .resim'); if (!g || e.target.closest('.nokta')) return;
     const k = g.getBoundingClientRect(), yuz = (a, b) => Math.round(Math.min(100, Math.max(0, 100 * a / b)) * 10) / 10, id = document.querySelector('[data-form=yorum]').dataset.id;
     const nokta = { t: g.dataset.t, x: yuz(e.clientX - k.left, k.width), y: yuz(e.clientY - k.top, k.height) }, surum = E.surumler(s, bul('icerikler', id)).son;
-    form({ baslik: 'Bu noktaya not', dugme: 'Notu bırak', not: s.ekip ? 'Müşteri bu notu görür.' : null, alanlar: [{ ad: 'metin', etiket: 'Burada ne değişsin?', tip: 'metin', satir: 3, zorunlu: 1 }], async kaydet(v) { const y = await cagir('POST', `icerik/${id}/olay`, { tur: 'yorum', metin: v.metin, nokta, surum }); koy('olaylar', y.olay); ciz(); bildir(s.ekip ? 'Not eklendi' : 'İşaret eklendi. Hepsi bitince “Revizyon iste”ye basın.'); } });
+    form({ baslik: 'Bu noktaya not', dugme: 'Notu bırak', not: s.ekip ? 'Müşteri bu notu görür.' : null, alanlar: [{ ad: 'metin', etiket: 'Burada ne değişsin?', tip: 'metin', satir: 3, zorunlu: 1 }], async kaydet(v) { const y = await cagir('POST', `icerik/${id}/olay`, { tur: 'yorum', metin: v.metin, nokta, surum }); koy('olaylar', y.olay); ciz(); bildir(s.ekip ? 'Not eklendi' : 'İşaret eklendi. Hepsi bitince “Değişiklik iste”ye basın.'); } });
   });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-is]'); if (!b) return; const f = IS[b.dataset.is] || raporEylem[b.dataset.is]; if (!f) return;
@@ -348,7 +348,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
   addEventListener('hashchange', e => { if (geriKarsila()) return history.pushState(null, '', e.oldURL); yonlendir(); });
   // Sekmeye dönünce veri tazelenir; yazı yazılıyorsa dokunulmaz. Yanıt beklenirken yazılmaya başlandıysa gelen veri de alınmaz: ekranda görülmeyen hâl onaylanmasın.
-  const mesgul = () => !!(document.querySelector('dialog[open], .ay-tablo, .isaret-kip') || document.getElementById('yorum')?.value || document.fullscreenElement);
+  const mesgul = () => !!(document.querySelector('dialog[open], .ay-tablo, .isaret-kip') || (x => x && x.value !== x.dataset.ilk && x.value)(document.getElementById('yorum')) || document.fullscreenElement);
   document.addEventListener('visibilitychange', async () => {
     // Gece açık kalan ana ekran sabah dünün işlerini göstermesin.
     if (!document.hidden && !s.marka && s.hedef === null && !document.querySelector('dialog[open]')) try { const y = await cagir('GET', 'markalar'); if (s.hedef === null && !document.querySelector('dialog[open]')) { Object.assign(s, y); ciz(); } } catch { /* bağlantı yoksa eldeki veri kalır */ }

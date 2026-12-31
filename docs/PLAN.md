@@ -12,6 +12,8 @@
 - **Tek mantık:** kurallar `cekirdek.js` içinde; demo ve Worker aynı kodu çalıştırır.
 - **Tek tablo:** D1'de `kayit(tur,id,marka,veri)`. Alan eklemek göç gerektirmez.
 - **Kişiye özel link:** şifre yok, ama her karar bir ada bağlı. Anahtar 192 bit; D1'de açık durur, çünkü ekip linki her ay yeniden gönderiyor. Yenileme eskisini anında kapatır.
+- **Karar birimi ayın paketidir, tek içerik değil.** Müşteri her içeriğe onay ya da değişiklik notu bırakır; bunlar taslaktır (`isaret`) ve istediği kadar değişir. Hepsine bakınca paketi bir kez gönderir (`POST donem/:marka/:ay/karar`); o an kesinleşir, iş ekibe geçer. Revizyon da tek paket olarak döner; ara sürümler gönderilene dek müşteriye görünmez. Revizyon hakkı ay başınadır (varsayılan 2). Ekip dışarıdan gelen kararı girebilir, yanlış gönderilen paketi geri açabilir.
+- **Ana sayfadaki Gündem ay konuşur:** her ay tek satır (hazırlanıyor, onayda, revizyonda, onaylandı, yayında), ne kadar süredir beklediğiyle (`paketler`, `gundem`). Tekil içerik işi ay ekranındaki listelerdedir.
 - **Onay sürüme bağlı:** görsel ya da metin onaydan sonra değişirse içerik yeniden onaya döner.
 - **Bildirim:** sunucu e-postası yerine hazır WhatsApp mesajı; ekibin bugünkü alışkanlığına oturur, kurulum istemez.
 - **Boş bölüm müşteriye gösterilmez.**
@@ -30,7 +32,7 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 ## İnceleme sonuçları
 **Ekip iş akışı ve kod/güvenlik incelemesi yapıldı; giderilenler:** yanıt bekleyen not ve yeni brief panoda; onaylı içerikte dosya/kapak değişince onay düşer; eşzamanlı düzenleme 409 (sayaç `rv`), form yalnız değişen alanı gönderir; bayat onay revizyonu ezmez; iç not POST yanıtlarından da süzülür; kapatılan link girişle geri açılamaz; toplu yazım tek işlem (D1 ücretsiz sınırı); ekip müşteri linkini açınca giriş sayılmaz; gün Türkiye saatiyle döner; toplu ekleme serbest yazımları okur; aynı link uyarısı; paylaşım denetimi her linkte; arşivden dönüş; Esc koruması; ay adreste; ay tablosu; yedekten SQL.
 
-**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondaki ara çalışma müşteriye hemen görünür (formda uyarılıyor); ekibe e-posta/kanal özeti.
+**Açık:** gerçek Drive/Figma linkleriyle deneme; canlı Access denemesi; revizyondayken değişen metin müşteriye hemen görünür (yeni görsel sürümü paketle açılır); ekibe e-posta/kanal özeti.
 
 **Müşteri gözüyle inceleme yapıldı; giderilenler:** çift dokunma ikinci içeriği onaylamaz; karar 15 dakika içinde geri alınır; onayla birlikte yazılan not iletilir; tam ekrandan çıkış; telefonda metin görünür; müşteriye "eksik" sayısı gösterilmez. **Eklenenler:** görselde işaret, son girişten beri, haftalık mesaj, takvimde sürükleme, Notion'dan taşıma ([TASIMA.md](TASIMA.md)).
 

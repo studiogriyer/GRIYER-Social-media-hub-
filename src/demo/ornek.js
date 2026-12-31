@@ -23,6 +23,7 @@ export function ornekVeri(bugun) {
   marka('lumen', 'Lumen Aydınlatma', { hesap: 'lumenaydinlatma', kisi: 'Ece', aylikHedef: { post: 4, carousel: 2, reel: 4, story: 4 } });
   for (const [m, ad, rol, g, n] of [['nova', 'Defne', 'onay', -1, 14], ['nova', 'Yönetim', 'izle', -9, 3], ['kiyi', 'Baran', 'onay', -4, 6], ['lumen', 'Ece', 'onay', null, 0]]) koy('baglanti', { id: m + '-' + rol, marka: m, ad, rol, anahtar: 'demo-' + m + '-' + rol, sonGiris: g == null ? null : an(g), gun: n });
   let no = 0;
+  const isaret = (tur, metin) => ({ tur, metin, surum: 1, guncel: an(-3), zaman: an(-1), kim: 'Defne', rol: 'musteri' });
   const ic = (marka, id, g, tip, baslik, durum, sutun, metin, gorsel, ek = {}) => {
     const t = gun(g); koy('icerik', { id, marka, ay: t.slice(0, 7), tarih: t, saat: '16:30', tip, baslik, metin, durum, sutun, platform: sutun === 'Proje' ? ['Instagram', 'LinkedIn'] : ['Instagram'], olusturma: an(-20), guncel: an(-3), gonderim: durum === 'taslak' ? null : an(-3), ...ek });
     gorsel.forEach((n, k) => koy('teslim', { id: `${id}-d${k}`, marka, icerik: id, surum: ek.surumler?.[k] || 1, sira: k, url: tip === 'reel' ? 'https://vimeo.com/76979871' : `https://drive.google.com/file/d/ornek${++no}/view`, kapak: cizim(n), olusturma: an(-4) }));
@@ -32,17 +33,17 @@ export function ornekVeri(bugun) {
   ic('nova', 'n2', 4, 'reel', 'Atölyede bir gün', 'onayda', 'Süreç', 'Sabah 07.40, fırın açılıyor.\nBir plakanın çamurdan showroom’a uzanan yolu, 32 saniyede.', [3]);
   ic('nova', 'n3', 6, 'post', 'Avlulu ev, Urla', 'onayda', 'Proje', 'Avlu, bu evde en çok kullanılan oda.\n\nZeminde tek malzeme, içeride ve dışarıda aynı derzle devam ediyor.', [0], { kredi: 'Fotoğraf ve mimari kredi bilgisi buraya yazılır.' });
   ic('nova', 'n4', 9, 'carousel', 'Derz nasıl kaybolur?', 'onayda', 'Malzeme', 'Üç adımda, derzi görünmez kılan uygulama detayı. Kaydedin, şantiyede lazım olacak.', [1, 7, 13]);
-  ic('nova', 'n5', 11, 'post', 'Yeni yıl mesajı', 'revizyon', 'Duyuru', 'Yeni yılda da toprağın izinde.', [5], { revizyonSayisi: 1, sorumlu: 'Eslem' });
-  koy('olay', { id: 'n5-r', marka: 'nova', icerik: 'n5', tur: 'revizyon', surum: 1, metin: 'Görsel güzel ama yeni koleksiyondan bir ürün görünsün. Metni de biraz kısaltabilir miyiz?', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:05') });
-  ic('nova', 'n6', 1, 'post', 'Showroom’da sabah ışığı', 'onayli', 'Malzeme', 'Işık saat dokuzda bu duvara değiyor.', [9]);
-  koy('olay', { id: 'n6-r', marka: 'nova', icerik: 'n6', tur: 'onay', surum: 1, metin: '', kim: 'Defne', rol: 'musteri', zaman: an(-1, '14:01') });
-  koy('olay', { id: 'n6-y', marka: 'nova', icerik: 'n6', tur: 'yorum', surum: 1, metin: 'Yayın saatini 16.30’a aldık.', kim: 'Eslem', rol: 'ekip', zaman: an(-1, '15:20') });
-  ic('nova', 'n7', 14, 'reel', 'Mimarla birlikte: 1. bölüm', 'taslak', 'Proje', 'Bir mimarla malzeme seçimi üzerine.', [4], { icNot: 'Altyazı bekleniyor.' });
-  ic('nova', 'n8', 16, 'story', 'Fuar geri sayımı', 'taslak', 'Duyuru', '', []);
+  ic('nova', 'n5', 11, 'post', 'Yeni yıl mesajı', 'onayda', 'Duyuru', 'Yeni yılda da toprağın izinde.', [5], { sorumlu: 'Eslem', isaret: isaret('revizyon', 'Görsel güzel ama yeni koleksiyondan bir ürün görünsün. Metni de biraz kısaltabilir miyiz?') });
+  ic('nova', 'n6', 1, 'post', 'Showroom’da sabah ışığı', 'onayda', 'Malzeme', 'Işık saat dokuzda bu duvara değiyor.', [9], { isaret: isaret('onay', '') });
+  ic('nova', 'n7', 36, 'reel', 'Mimarla birlikte: 1. bölüm', 'taslak', 'Proje', 'Bir mimarla malzeme seçimi üzerine.', [4], { icNot: 'Altyazı bekleniyor.' });
+  ic('nova', 'n8', 38, 'story', 'Fuar geri sayımı', 'taslak', 'Duyuru', '', []);
   const gecmis = [['Mat yüzeyin sırrı', 'Malzeme', 'post'], ['Otel lobisi, Bodrum', 'Proje', 'carousel'], ['Fırından çıkan ilk seri', 'Süreç', 'reel'], ['Köşe detayı', 'Malzeme', 'carousel'], ['Kütüphane, Eskişehir', 'Proje', 'post'], ['Renk numuneleri', 'Malzeme', 'post'], ['Restoran, Karaköy', 'Proje', 'reel'], ['El işçiliği', 'Süreç', 'post'], ['Merdiven, taş ve ışık', 'Proje', 'carousel']];
   gecmis.forEach(([b, s, t], k) => ic('nova', 'g' + k, -3 - k * 4, t, b, 'yayinda', s, b + '. Ayrıntılar kaydırınca.', [k + 6]));
-  ic('kiyi', 'k1', 1, 'post', 'Taş evin yeni cephesi', 'onayda', null, 'Eski duvar yerinde kaldı; yeni olan yalnız gölgesi.', [10], { gonderim: an(-5), sorumlu: 'Mert' });
-  ic('kiyi', 'k2', 5, 'reel', 'Maketten yapıya', 'onayda', null, 'İki yıl, tek plan.', [16], { gonderim: an(-5) });
+  ic('kiyi', 'k1', 1, 'post', 'Taş evin yeni cephesi', 'revizyon', null, 'Eski duvar yerinde kaldı; yeni olan yalnız gölgesi.', [10], { gonderim: an(-5), karar: an(-2), kararSurum: 1, guncel: an(-1), sorumlu: 'Mert' });
+  koy('olay', { id: 'k1-r', marka: 'kiyi', icerik: 'k1', tur: 'revizyon', surum: 1, metin: 'Cepheyi gün batımında gösterelim.', kim: 'Baran', rol: 'musteri', zaman: an(-2) });
+  ic('kiyi', 'k2', 5, 'reel', 'Maketten yapıya', 'revizyon', null, 'İki yıl, tek plan.', [16], { gonderim: an(-5), karar: an(-2), kararSurum: 1, sorumlu: 'Mert' });
+  koy('olay', { id: 'k2-r', marka: 'kiyi', icerik: 'k2', tur: 'revizyon', surum: 1, metin: 'İlk üç saniyede bina görünsün.', kim: 'Baran', rol: 'musteri', zaman: an(-2) });
+  koy('donem', { id: 'kiyi:' + gun(1).slice(0, 7), marka: 'kiyi', ay: gun(1).slice(0, 7), revizyon: 1 });
   ic('kiyi', 'k3', -2, 'post', 'Ofisten bir köşe', 'onayli', null, 'Çalışma masasından.', [11], { sorumlu: 'Mert' });
   ic('lumen', 'l1', 8, 'reel', 'Işığın sıcaklığı', 'taslak', null, '2700K ile 4000K arasında bir oda.', [15]);
   ic('lumen', 'l2', 3, 'post', 'Yeni yıl vitrini', 'taslak', null, '', [], { sorumlu: 'Eslem' });
