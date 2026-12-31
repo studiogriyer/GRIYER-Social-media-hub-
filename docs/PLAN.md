@@ -32,6 +32,11 @@
 - **Strateji form değildir:** workshop, sunum ve toplantıların yolu; her birinden çıkan kararlar en üstte. Strateji sütunları, haftalık mesaj ve HUB haritası kalktı; eski veri silinmedi.
 - **Gönderimden önce tek imza:** ortak kontrol listesi stüdyonundur, düzenlenir. Yapılmamış revizyon ikinci kez sorulmadan gitmez.
 - **Müşteriye izinli alanlar gider:** ayın kaydından yalnız adı yazılan alanlar çıkar; yeni eklenen iç bilgi kendiliğinden sızmaz.
+- **Yalnız gerçek değişiklik “hazır” sayılır:** dosya, metin ya da “Yapıldı”. Yayın günü oynamak revizyonu hazır, onayı geçersiz yapmaz.
+- **Dönüş gelmezse onay uydurulmaz:** hatırlatılır, yayın günleri kaydırılır. Günü onaydan önce geçen yayın “yayımlandı” sayılmaz, yeni gün ister.
+- **Biten ay düşer, bitmeyen kalır:** içeriği olan ay tamamlanmadan panodan çıkmaz. Hub dışında yayımlanan ay “Zaten yayımlandı” ile kapanır.
+- **Toplantılar:** aylık iç toplantı ayın ilk Pazartesi’si (panoda üç gün önceden); son buluşmanın üstünden 60 gün geçerse hizalama hatırlatılır. Çekim de bir buluşma türüdür, müşterinin takvimine düşer.
+- **Yayın günü:** panodaki satırdan metin kopyalanır, dosya açılır, “Yayımlandı” denir.
 
 ## Sıradaki fikirler
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)

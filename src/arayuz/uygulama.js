@@ -3,7 +3,7 @@ import { topluCoz, baglantiCoz } from '../baglanti.js';
 import { eksikler, gunuKacti, revizyonHazir, notlari } from '../cekirdek.js';
 import { gunEkle, isGunuMu, tarihler } from '../dongu.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, GUNLER, haftaGunu, kisaTarih, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
-import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
+import { kucuk, gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
 import { raporEkrani, raporEylem } from './rapor.js';
 
@@ -86,6 +86,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const id = alt?.dataset?.idler?.split(' ')[n], t = id && bul('teslimler', id); if (t) { alt.querySelector('a').href = t.url; alt.querySelector('[data-is=kirik]').dataset.id = t.id; }
   }
   const hucrede = () => !!document.activeElement?.closest?.('.ay-tablo'); // yazılan hücre yeniden çizilmez
+  const panoYenile = async () => { Object.assign(s, await cagir('GET', 'markalar')); ciz(); };
   const yenile = async () => { await yukle(s.marka.id); ciz(); };
   // Onay kutulu liste: seçilenlerle iş yapar; hata pencerede kalır.
   function secPencere({ baslik, not, liste, dugme, yap, ek = '', acildi }) {
@@ -248,6 +249,16 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     async durum(b) { try { koy('icerikler', await cagir('POST', `icerik/${b.dataset.id}/durum`, { durum: b.dataset.v, rv: bul('icerikler', b.dataset.id).rv || 0 })); } catch (e) { if (e.kod === 409) await yenile(); throw e; } await yenile(); },
     yayinla(b) { form({ baslik: 'Yayımlandı olarak işaretle', alanlar: [{ ad: 'yayinUrl', etiket: 'Gönderi linki', tip: 'url', ipucu: 'İsteğe bağlı. Rapor, gönderiyi bu linkle eşleştirir.' }], dugme: 'Yayımlandı', async kaydet(v) { if (v.yayinUrl) koy('icerikler', await cagir('PUT', 'icerik/' + b.dataset.id, { ...v, rv: bul('icerikler', b.dataset.id).rv || 0 })); await IS.durum({ dataset: { id: b.dataset.id, v: 'yayinda' } }); } }); },
     async denetleHepsi(b) { b.disabled = true; await denetle(E.surumler(s, bul('icerikler', b.dataset.id)).hepsi); bildir('Paylaşımlar yeniden denetlendi'); },
+    async yayimAc(b) {
+      const p = await cagir('GET', 'marka/' + b.dataset.m), i = p.icerikler.find(x => x.id === b.dataset.id); if (i?.durum !== 'onayli') { await panoYenile(); return bildir('Bu içerik az önce değişti', true); }
+      const v = E.surumler(p, i), D = v.al(v.son), kop = (k, ad) => i[k] ? html`<div class="yayim-metin"><p class="oku" ${k === 'metin2' ? ham('lang="en"') : ''}>${i[k]}</p><button type="button" class="dugme" data-kop="${k}">${ad}</button></div>` : '';
+      pencere(html`<div class="form yayim"><header><h2>${i.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">${[p.marka.ad, p.marka.hesap && '@' + p.marka.hesap.replace(/^@/, ''), TIP[i.tip], [kisaTarih(i.tarih), i.saat].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</p>
+        ${D.length ? html`<div class="yayim-dosya">${D.map((t, n) => html`<a href="${t.url}" target="_blank" rel="noopener" aria-label="${n + 1}. dosyayı aç">${kucuk(t)}<span>${D.length > 1 ? n + 1 + '. ' : ''}Aç</span></a>`)}</div>` : ''}${kop('metin', 'Metni kopyala')}${kop('metin2', 'İngilizce metni kopyala')}
+        <p class="form-hata" role="alert"></p><footer><span class="bosluk"></span><button class="dugme ana" data-tamam>Yayımlandı</button></footer></div>`, { acildi(d, kapat) {
+          d.addEventListener('click', e => { const k = e.target.closest('[data-kop]')?.dataset.kop; if (k) kopyala(i[k]); }); const g = d.querySelector('[data-tamam]');
+          g.onclick = async () => { g.disabled = true; try { await cagir('POST', `icerik/${i.id}/durum`, { durum: 'yayinda', rv: i.rv || 0 }); kapat(); await panoYenile(); bildir(`${i.baslik} yayında`); } catch (x) { d.querySelector('.form-hata').textContent = x.message; g.disabled = false; } };
+        } });
+    },
     yayinlaToplu(b) {
       // Hub'dan geçmeden yayımlanan ay (aktarılan arşiv, WhatsApp onayı) da tek seferde kapanır.
       const disari = b?.dataset.v === 'disari', l = E.sirala(s.icerikler.filter(i => disari ? i.ay === b.dataset.ay && i.durum === 'taslak' : i.durum === 'onayli' && i.tarih && i.tarih < s.bugun && !gunuKacti(i, s.bugun)));

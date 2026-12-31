@@ -2082,6 +2082,7 @@ function isSatirlari(l, b, yol, adli) {
     if (x.ne === "onay") return html`<div class="satir"><a class="ic" href="${git3}">${ic}</a><span class="deger"><button class="dugme" data-is="hatirlat" data-id="${x.m.id}" data-ay="${x.ay}">Hatırlat</button></span></div>`;
     const son = x.ne === "revizyon" && x.m.ozet.paketler.find((p) => p.ay === x.ay)?.d;
     if (son?.son) return satir({ git: git3, ic, deger: son.gecikti ? html`<b>${-son.kalan} gün gecikti</b>` : html`<b>${yakin(son.son, b)}</b><small>son gün</small>` });
+    if (x.ne === "yayin" && !n) return html`<div class="satir"><a class="ic" href="${git3}">${ic}</a><span class="deger"><button class="dugme" data-is="yayimAc" data-m="${x.m.id}" data-id="${x.id}">${x.gec ? `${gun2} gün gecikti` : `Yayımla${x.saat ? " · " + x.saat : ""}`}</button></span></div>`;
     return satir({ git: git3, ic, deger: !x.tarih ? "tarih yok" : x.gec ? html`<b>${gun2} gün gecikti</b>` : html`<b>${yakin(x.tarih, b)}</b><small>${gun2 ? kisaTarih(x.tarih) + " yayını" : x.saat || ""}</small>` });
   }), 8);
 }
@@ -3655,6 +3656,10 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     }
   }
   const hucrede = () => !!document.activeElement?.closest?.(".ay-tablo");
+  const panoYenile = async () => {
+    Object.assign(s, await cagir2("GET", "markalar"));
+    ciz();
+  };
   const yenile = async () => {
     await yukle(s.marka.id);
     ciz();
@@ -4106,6 +4111,35 @@ ${nere(x)}`
       b.disabled = true;
       await denetle(surumler(s, bul("icerikler", b.dataset.id)).hepsi);
       bildir("Paylaşımlar yeniden denetlendi");
+    },
+    async yayimAc(b) {
+      const p = await cagir2("GET", "marka/" + b.dataset.m), i = p.icerikler.find((x) => x.id === b.dataset.id);
+      if (i?.durum !== "onayli") {
+        await panoYenile();
+        return bildir("Bu içerik az önce değişti", true);
+      }
+      const v = surumler(p, i), D = v.al(v.son), kop = (k, ad2) => i[k] ? html`<div class="yayim-metin"><p class="oku" ${k === "metin2" ? ham('lang="en"') : ""}>${i[k]}</p><button type="button" class="dugme" data-kop="${k}">${ad2}</button></div>` : "";
+      pencere(html`<div class="form yayim"><header><h2>${i.baslik}</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">${[p.marka.ad, p.marka.hesap && "@" + p.marka.hesap.replace(/^@/, ""), TIP[i.tip], [kisaTarih(i.tarih), i.saat].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</p>
+        ${D.length ? html`<div class="yayim-dosya">${D.map((t, n) => html`<a href="${t.url}" target="_blank" rel="noopener" aria-label="${n + 1}. dosyayı aç">${kucuk(t)}<span>${D.length > 1 ? n + 1 + ". " : ""}Aç</span></a>`)}</div>` : ""}${kop("metin", "Metni kopyala")}${kop("metin2", "İngilizce metni kopyala")}
+        <p class="form-hata" role="alert"></p><footer><span class="bosluk"></span><button class="dugme ana" data-tamam>Yayımlandı</button></footer></div>`, { acildi(d, kapat) {
+        d.addEventListener("click", (e) => {
+          const k = e.target.closest("[data-kop]")?.dataset.kop;
+          if (k) kopyala(i[k]);
+        });
+        const g = d.querySelector("[data-tamam]");
+        g.onclick = async () => {
+          g.disabled = true;
+          try {
+            await cagir2("POST", `icerik/${i.id}/durum`, { durum: "yayinda", rv: i.rv || 0 });
+            kapat();
+            await panoYenile();
+            bildir(`${i.baslik} yayında`);
+          } catch (x) {
+            d.querySelector(".form-hata").textContent = x.message;
+            g.disabled = false;
+          }
+        };
+      } });
     },
     yayinlaToplu(b) {
       const disari = b?.dataset.v === "disari", l = sirala(s.icerikler.filter((i) => disari ? i.ay === b.dataset.ay && i.durum === "taslak" : i.durum === "onayli" && i.tarih && i.tarih < s.bugun && !gunuKacti(i, s.bugun)));

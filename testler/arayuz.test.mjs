@@ -189,3 +189,8 @@ T('geri yolu: her iç sayfadan ana sayfaya, takvimden açılan içerikten takvim
   await git('#icerik.2020-01'); a.ok(await p.locator('[data-is=ay][data-n="-1"]').isDisabled()); await p.locator('.bosluk-kart a.dugme').click(); await p.waitForSelector('.levha'); await p.context().close();
   const e = await sayfa('/ekip#nova'); await e.getByRole('link', { name: 'Bütün markalar' }).click(); await e.waitForSelector('.modul-adi'); await e.context().close();
 });
+T('yayın günü panoda tek pencerede biter: metin, dosya, yayımlandı', async () => {
+  const p = await sayfa('/ekip'), id = await p.locator('[data-is=yayimAc]').first().getAttribute('data-id'); await p.click(`[data-is=yayimAc][data-id="${id}"]`);
+  await p.waitForSelector('.yayim [data-kop=metin]'); a.ok(await p.locator('.yayim-dosya a').count()); await p.click('.yayim [data-tamam]'); await p.waitForSelector('dialog', { state: 'detached' }); await p.locator(`[data-is=yayimAc][data-id="${id}"]`).waitFor({ state: 'detached' });
+  a.equal((await api('GET', 'marka/kiyi')).v.icerikler.find(i => i.id === id).durum, 'yayinda'); await p.context().close();
+});
