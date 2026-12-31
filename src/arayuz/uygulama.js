@@ -279,6 +279,17 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     async notIste(b) { const p = s.marka?.id === b.dataset.id ? s : await cagir('GET', 'marka/' + b.dataset.id), ay = b.dataset.ay, d = p.donemler.find(x => x.ay === ay), t = tarihler(p.marka, ay, d); mesaj(d?.istendi ? 'notHatirlat' : 'not', { ay, son: t?.kilit, teslim: t?.teslim }, p.marka, p.baglantilar, d?.istendi ? 'hatirlatma' : 'istendi'); },
     async yapildi(b) { koy('icerikler', (await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'yapildi' })).icerik); await yenile(); },
     async yonSonuc(b) { const g = s.markalar.find(m => m.id === b.dataset.id).ozet.toplanti.gecen, v = g.sonuc === b.dataset.v ? null : b.dataset.v; await cagir('PUT', `donem/${b.dataset.id}/${b.dataset.ay}`, { sonuc: v }); g.sonuc = v; ciz(); },
+    /** Bütün markaların teslim günü tek pencerede yazılır; sonrası kendiliğinden işler. */
+    teslimGunleri() {
+      const M = s.markalar.filter(m => !m.arsiv);
+      pencere(html`<form class="form"><header><h2>Teslim günleri</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header><p class="soluk">Paketin müşteriye gittiği gün. “Önceki ay”: Şubat paketi Ocak’ın o günü gider.</p>
+        <ul class="gun-liste">${M.map(m => html`<li data-m="${m.id}"><b>${m.ad}</b><input type="number" inputmode="numeric" min="1" max="31" value="${m.teslimGunu || ''}" placeholder="Gün" aria-label="${m.ad} teslim günü"><select aria-label="${m.ad} teslim ayı">${[['onceki', 'Önceki ay'], ['ayni', 'Aynı ay']].map(([k, ad]) => html`<option value="${k}" ${(m.teslimAy || 'onceki') === k ? ham('selected') : ''}>${ad}</option>`)}</select></li>`)}</ul>
+        <p class="form-hata" role="alert"></p><footer><span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">Kaydet</button></footer></form>`, { acildi(d, kapat) {
+          d.querySelector('form').onsubmit = async e => { e.preventDefault(); const g = d.querySelector('.ana'); if (g.disabled) return; g.disabled = true;
+            try { for (const l of d.querySelectorAll('[data-m]')) { const m = M.find(x => x.id === l.dataset.m), gun = +l.querySelector('input').value || null, ay = l.querySelector('select').value; if (gun !== (m.teslimGunu || null) || (gun && ay !== (m.teslimAy || 'onceki'))) await cagir('PUT', 'marka/' + m.id, { teslimGunu: gun, teslimAy: ay }); } Object.assign(s, await cagir('GET', 'markalar')); kapat(); ciz(); bildir('Teslim günleri yazıldı'); }
+            catch (x) { d.querySelector('.form-hata').textContent = x.message; g.disabled = false; } };
+        } });
+    },
     toplantiGit(b) { s.toplantida = b.dataset.v; ciz(true); },
     async takvimLinki() {
       const { anahtar } = await cagir('POST', s.ekip ? 'ayar/takvim' : 'takvim', {}), u = `${kokAdres || location.origin}/takvim/${anahtar}.ics`;

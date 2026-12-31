@@ -138,9 +138,14 @@ export const isSirala = l => [...l].sort((a, c) => a.sira - c.sira || (a.tarih |
 
 /** Buluşmadan çıkan kararlar: her satır bir karardır. */
 export const kararlari = b => String(b.karar || '').split('\n').map(x => x.replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+/** Yönün işe yarayacağı ilk ay: teslimi henüz geçmemiş olan. Teslim günü yazılmamışsa ayın ortasından sonra bir sonraki ay konuşulur. */
+function yonAyi(marka, D, ay, bugun) {
+  for (let n = 0; n < 3; n++) { const t = teslimTarihi(marka, ay, D.find(x => x.ay === ay)); if (t ? t >= bugun : ay > bugun.slice(0, 7) || +bugun.slice(8) < 15) break; ay = ayArti(ay, 1); }
+  return ay;
+}
 /** Aylık toplantıda markanın masaya gelen hâli: son teslim nasıl geçti, gelecek ay ne yapacağız. */
 function toplantiOzeti(b, bugun, kapak) {
-  const D = b.donemler || [], P = paketler(b, bugun), ay = bugun.slice(0, 7), acik = P.filter(p => p.hal !== 'hazirlik'), g = acik.at(-1) || null, ileri = [g ? ayArti(g.ay, 1) : ay, ay].sort()[1], d = D.find(x => x.ay === ileri) || {};
+  const D = b.donemler || [], P = paketler(b, bugun), ay = bugun.slice(0, 7), acik = P.filter(p => p.hal !== 'hazirlik'), g = acik.at(-1) || null, ileri = yonAyi(b.marka, D, [g ? ayArti(g.ay, 1) : ay, ay].sort()[1], bugun), d = D.find(x => x.ay === ileri) || {};
   return {
     gecen: g && { ay: g.ay, hal: g.hal, toplam: g.toplam, olcu: olculer(b.marka, D).find(x => x.ay === g.ay) || null, tur: g.kullanilan, yon: D.find(x => x.ay === g.ay)?.yon || '', sonuc: D.find(x => x.ay === g.ay)?.sonuc || null, kapaklar: b.icerikler.filter(i => i.ay === g.ay && i.durum !== 'taslak').sort((a, c) => (a.tarih || '9').localeCompare(c.tarih || '9')).slice(0, 6).map(i => ({ id: i.id, baslik: i.baslik, kapak: kapak(i) })) },
     gelecek: { ay: ileri, odak: d.odak || '', yon: d.yon || '', rv: d.rv || 0, teslim: teslimTarihi(b.marka, ileri, d), toplam: b.icerikler.filter(i => i.ay === ileri).length },
@@ -373,11 +378,11 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
 
   if (yontem === 'POST' && p[0] === 'marka' && !p[1]) {
     const v = temizle('marka', govde); yok(v.ad, 'Marka adını yazın');
-    const m = await depo.yaz('marka', { id: kimlik(), revizyonHakki: 2, ...v, olusturma: simdi });
+    const m = await depo.yaz('marka', { id: kimlik(), revizyonHakki: 2, ...v, ...(v.teslimGunu ? { teslimBas: bugun } : {}), olusturma: simdi });
     await depo.yaz('baglanti', { id: kimlik(), marka: m.id, ad: v.kisi || 'Onaylayan', rol: 'onay', anahtar: kimlik(24), olusturma: simdi });
     return m;
   }
-  if (yontem === 'PUT' && p[0] === 'marka' && p[1]) { const m = await markaDenetle(p[1]), v = temizle('marka', govde); yok(!('ad' in v) || v.ad, 'Marka adını yazın'); return alanYaz('marka', m.id, null, v); }
+  if (yontem === 'PUT' && p[0] === 'marka' && p[1]) { const m = await markaDenetle(p[1]), v = temizle('marka', govde); yok(!('ad' in v) || v.ad, 'Marka adını yazın'); if (v.teslimGunu && !m.teslimGunu) v.teslimBas = bugun; return alanYaz('marka', m.id, null, v); }
   if (yontem === 'DELETE' && p[0] === 'marka' && p[1]) {
     const m = await markaDenetle(p[1]); yok(govde.onay === m.ad, 'Silmek için marka adını yazın');
     await depo.markaSil(m.id); await depo.sil('marka', m.id); return { tamam: true };

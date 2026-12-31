@@ -17,7 +17,9 @@ export function teslimTarihi(marka, ay, donem) {
   if (donem?.teslim) return donem.teslim;
   const g = +marka?.teslimGunu; if (!(g >= 1 && g <= 31)) return null;
   const a = marka.teslimAy === 'ayni' ? ay : ayEkle(ay, -1), son = new Date(Date.UTC(+a.slice(0, 4), +a.slice(5), 0)).getUTCDate();
-  return isGunune(`${a}-${String(Math.min(g, son)).padStart(2, '0')}`);
+  const t = isGunune(`${a}-${String(Math.min(g, son)).padStart(2, '0')}`);
+  // Düzen, teslim gününün yazıldığı günden başlar; öncesi gecikmiş sayılmaz.
+  return marka.teslimBas && t < marka.teslimBas ? null : t;
 }
 /** Ayın takvimi. teslim yoksa null: teslim günü yazılmamış markada tarih uydurulmaz. */
 export function tarihler(marka, ay, donem) {

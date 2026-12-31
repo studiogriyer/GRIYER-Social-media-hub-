@@ -10,6 +10,9 @@ test('teslim gününden bütün tarihler çıkar; tatil ve hafta sonuna son gün
   a.equal(tarihler({ ...M, teslimGunu: 31 }, '2027-03').teslim, '2027-03-01'); a.equal(tarihler({ ...M, teslimAy: 'ayni' }, '2027-02').teslim, '2027-02-15');
   a.equal(tarihler({}, '2027-02'), null); a.equal(tarihler(M, '2027-02', { teslim: '2027-01-20' }).teslim, '2027-01-20');
 });
+test('düzen, teslim gününün yazıldığı günden başlar: eski aylar gecikmiş görünmez', () => {
+  const m = { ...M, teslimBas: '2026-12-31' }; a.equal(tarihler(m, '2027-01'), null); a.equal(tarihler(m, '2027-02').teslim, '2027-01-15'); a.deepEqual(acilanAylar(m, [], '2026-12-31'), ['2027-02']);
+});
 test('müşterinin süresi gerçek gönderimden başlar: bizim gecikmemiz ondan düşülmez', () => {
   a.equal(donusSonu(M, '2027-01-15T10:00:00.000Z'), '2027-01-20'); a.equal(donusSonu({ donusGun: 1 }, '2027-01-22T10:00:00.000Z'), '2027-01-25'); a.equal(isGunuEkle('2026-12-31', 1), '2027-01-04');
 });
@@ -38,6 +41,9 @@ test('hazırlık: marka, ayın içerikleri', async () => {
   cerez = (await cagir('POST', 'giris', { ad: 'Test', sifre: env.EKIP_SIFRE })).h.get('set-cookie').split(';')[0]; A = (await ekip('POST', 'marka', { ad: 'A', kisi: 'Ayşe', teslimGunu: 15, yayinGun: [1, 3] })).v;
   const k = (await paket()).baglantilar[0].anahtar; ma = (y, yol, g) => cagir(y, yol, g, { 'x-hub-anahtar': k });
   I = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [1, 2, 3].map(n => ({ ay: '2031-02', tarih: `2031-02-0${n}`, baslik: 'İ' + n, metin: 'm', linkler: ['https://a.com/1.jpg'] })) })).v.icerikler; a.equal(I.length, 3);
+});
+test('teslim günü ilk yazıldığında başlangıcı kendiliğinden işlenir; sonra değişince başa dönmez', async () => {
+  const b = (await ekip('POST', 'marka', { ad: 'Gün' })).v; a.equal(b.teslimBas, undefined); const y = (await ekip('PUT', 'marka/' + b.id, { teslimGunu: 5 })).v; a.match(y.teslimBas, /^\d{4}-\d\d-\d\d$/); a.equal((await ekip('PUT', 'marka/' + b.id, { teslimGunu: 9 })).v.teslimBas, y.teslimBas); a.equal((await ekip('PUT', 'marka/' + b.id, { teslimGunu: 40 })).kod, 400); await ekip('DELETE', 'marka/' + b.id, { onay: 'Gün' });
 });
 test('kayan yayın kendi paketinde kalır; dizme de ayı değiştirmez, yayımlanana dokunmaz', async () => {
   await ekip('PUT', 'icerik/' + I[0].id, { tarih: '2031-03-04' }); a.equal((await ic(I[0].id)).ay, '2031-02');
