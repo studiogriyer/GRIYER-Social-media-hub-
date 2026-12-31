@@ -2028,7 +2028,7 @@ function dosyaListesi(s, ekran) {
   if (ekran === "strateji") return stratejiYolu(s);
   const ars = ekran === "dosyalar" && ARSIV[s.yol[1]];
   if (ars) return D.filter((t) => dosyaBolumu(t) === ars[0]);
-  return [...BOLUMLER.flatMap((b) => D.filter((t) => dosyaBolumu(t) === b)), ...s.donemler.filter((d) => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
+  return [...BOLUMLER.filter((b) => !["Sunum", "Strateji"].includes(b)).flatMap((b) => D.filter((t) => dosyaBolumu(t) === b)), ...s.donemler.filter((d) => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
 }
 var dosyaGorunumu = (L, t, kapat, ekip) => {
   const n = L.findIndex((x) => x.id === t.id), ad2 = baglantiCoz(t.url)?.ad;
@@ -2043,6 +2043,8 @@ function dosyalar(s) {
   }
   const kl = L.filter((t) => !t.olusturma);
   if (kl.length) B.push(bolum(++no2, "Aylık plan klasörleri", kl.map((t) => dosyaSatiri(t, false, t === sec))));
+  const sn = ars ? 0 : s.teslimler.filter((t) => !t.icerik && ["Sunum", "Strateji"].includes(t.bolum)).length;
+  if (sn) B.push(html`<p class="dosya-yon"><a href="${git(s, "strateji")}">${sn} sunum Strateji’de</a></p>`);
   if (!B.length) B.push(bos(ars ? "Bu arşiv henüz boş." : "Henüz dosya yok.", s.ekip ? "Drive, Figma, YouTube, Vimeo ya da doğrudan dosya linki yapıştırın." : "Sunumlar, çekimler ve marka dosyaları burada toplanacak."));
   return iki(
     panel(s, ars ? ars[1] : "Dosyalar", "", s.ekip || ars ? html`<div class="araclar">${s.ekip ? html`<button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button>` : ""}${ars ? html`<a class="dugme" href="${git(s, "dosyalar")}">Bütün dosyalar</a>` : ""}</div>` : "", B),
@@ -2728,7 +2730,7 @@ function ekipPaneli(s, r, ay) {
   let no2 = 1;
   const acikta = r ? yayimsizAylar(s, r) : [];
   const D = S.filter((x) => x.gizli && x.id !== "secim"), sec = S.find((x) => x.id === "secim"), aliniyor = s.rpAliniyor === s.marka.id;
-  const insta = !K ? html`<p class="soluk">Bakılıyor…</p>` : bag ? html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>@${bag.hesap}</b><small>${aliniyor ? "Son ayların verisi alınıyor…" : kay?.cekim && !kay.cekim.bitti ? "Veri yarım kaldı" : bag.gunluk ? `Son okuma ${kisaTarih(bag.gunluk)}` : "Bağlı"}</small></span></span><span class="deger"><button class="dugme" data-is="rpCek" data-ay="${ay}" ${aliniyor ? ham("disabled") : ""}>${kay?.cekim?.bitti ? "Yenile" : "Veriyi al"}</button></span></div>${bag.hata ? html`<p class="uyari">${bag.hata}</p><button class="dugme ana" data-is="${K.uygulama ? "rpInsta" : "rpBagla"}">Yeniden bağla</button>` : ""}` : html`<p>Bir kez bağlayın, rapor her ay kendiliğinden hazırlansın.</p><div class="araclar">${K.uygulama ? html`<button class="dugme ${r && !yayinda ? "" : "ana"}" data-is="rpInsta">Instagram ile bağlan</button><button class="dugme" data-is="rpDavet">Müşteriye link gönder</button>` : html`<button class="dugme ana" data-is="rpUygulama">Instagram’ı kur</button>`}</div>`;
+  const insta = !K ? html`<p class="soluk">Bakılıyor…</p>` : bag ? html`<div class="satir"><span class="ic"><span class="yazi-kol"><b>@${bag.hesap}</b><small>${aliniyor ? "Son ayların verisi alınıyor…" : kay?.cekim && !kay.cekim.bitti ? "Veri yarım kaldı" : bag.gunluk ? `Son okuma ${kisaTarih(bag.gunluk)}` : "Bağlı"}</small></span></span><span class="deger"><button class="dugme" data-is="rpCek" data-ay="${ay}" ${aliniyor ? ham("disabled") : ""}>${kay?.cekim?.bitti ? "Yenile" : "Veriyi al"}</button></span></div>${bag.hata ? html`<p class="uyari">${bag.hata}</p><button class="dugme ana" data-is="${K.uygulama ? "rpInsta" : "rpBagla"}">Yeniden bağla</button>` : ""}` : html`<p>Bir kez bağlayın, rapor her ay kendiliğinden hazırlansın.</p><div class="araclar">${K.uygulama ? html`<button class="dugme ${r && !yayinda ? "" : "ana"}" data-is="rpInsta">Instagram ile bağlan</button><button class="dugme" data-is="rpDavet">Müşteriye link gönder</button>` : html`<button class="dugme ${r ? "" : "ana"}" data-is="rpUygulama">Instagram’ı kur</button>`}</div>`;
   return html`<article class="sayfa panel"><header class="panel-ust">${geri(s)}<div class="panel-ad"><h1>${ayAdi(ay)} raporu</h1>${r ? durum(r) : ""}</div>${aylar(s, r?.id || s.marka.id + ":" + ay, verili)}
       <div class="araclar">${r ? html`${!yayinda || deg ? html`<button class="dugme ana" data-is="rpYayimla" data-id="${id}">${yayinda ? "Değişikliği yayımla" : "Yayımla"}</button>` : ""}${sunDugmeleri(false)}${yayinda ? html`<button class="dugme" data-is="rpKisa" data-id="${id}">Mesaj</button>` : ""}` : kay ? html`<button class="dugme ana" data-is="rpUret" data-ay="${ay}">Raporu hazırla</button>` : ""}</div>
       ${acikta.length && (!yayinda || deg) ? html`<small class="rp-acikta">Eğilim grafiği, raporu yayımlanmamış ${acikta.length > 1 ? "şu ayların toplamlarını" : "şu ayın toplamını"} da gösterir: ${ayListesi(acikta)}.</small>` : ""}</header>

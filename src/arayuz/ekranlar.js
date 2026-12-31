@@ -293,7 +293,8 @@ const planKlasoru = d => ({ id: 'klasor-' + d.ay, url: d.klasor, baslik: ayAdi(d
 export function dosyaListesi(s, ekran) {
   const D = s.teslimler.filter(t => !t.icerik).sort((a, c) => String(c.olusturma).localeCompare(a.olusturma)); if (ekran === 'strateji') return stratejiYolu(s);
   const ars = ekran === 'dosyalar' && ARSIV[s.yol[1]]; if (ars) return D.filter(t => dosyaBolumu(t) === ars[0]);
-  return [...BOLUMLER.flatMap(b => D.filter(t => dosyaBolumu(t) === b)), ...s.donemler.filter(d => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
+  // Sunum ve strateji dosyaları tek yerde, Strateji'de durur.
+  return [...BOLUMLER.filter(b => !['Sunum', 'Strateji'].includes(b)).flatMap(b => D.filter(t => dosyaBolumu(t) === b)), ...s.donemler.filter(d => d.klasor).sort((a, b) => b.ay.localeCompare(a.ay)).map(planKlasoru)];
 }
 /** Büyük önizleme: adı, kaynağı ve yanında önceki / sonraki dosya. */
 export const dosyaGorunumu = (L, t, kapat, ekip) => { const n = L.findIndex(x => x.id === t.id), ad = baglantiCoz(t.url)?.ad;
@@ -302,6 +303,7 @@ export function dosyalar(s) {
   const ars = ARSIV[s.yol[1]], L = dosyaListesi(s, 'dosyalar'), D = L.filter(t => t.olusturma), B = [], sec = L.find(t => t.id === s.dosya) || [...D].sort((a, c) => String(c.olusturma).localeCompare(a.olusturma))[0] || L[0]; let no = 0;
   for (const b of BOLUMLER) { const l = D.filter(t => dosyaBolumu(t) === b); if (l.length) B.push(bolum(++no, b, l.map(t => dosyaSatiri(t, s.ekip, t === sec)))); }
   const kl = L.filter(t => !t.olusturma); if (kl.length) B.push(bolum(++no, 'Aylık plan klasörleri', kl.map(t => dosyaSatiri(t, false, t === sec))));
+  const sn = ars ? 0 : s.teslimler.filter(t => !t.icerik && ['Sunum', 'Strateji'].includes(t.bolum)).length; if (sn) B.push(html`<p class="dosya-yon"><a href="${git(s, 'strateji')}">${sn} sunum Strateji’de</a></p>`);
   if (!B.length) B.push(bos(ars ? 'Bu arşiv henüz boş.' : 'Henüz dosya yok.', s.ekip ? 'Drive, Figma, YouTube, Vimeo ya da doğrudan dosya linki yapıştırın.' : 'Sunumlar, çekimler ve marka dosyaları burada toplanacak.'));
   return iki(panel(s, ars ? ars[1] : 'Dosyalar', '', s.ekip || ars ? html`<div class="araclar">${s.ekip ? html`<button class="dugme ana" data-is="dosyaEkle">+ Dosya linki</button>` : ''}${ars ? html`<a class="dugme" href="${git(s, 'dosyalar')}">Bütün dosyalar</a>` : ''}</div>` : '', B),
     sec ? dosyaGorunumu(L, sec, false, s.ekip) : html`<p class="kuyu-bos">Seçtiğiniz dosya burada açılır.</p>`);
