@@ -1,6 +1,6 @@
 // Drive'daki aylık planı içeriklere çevirir. PDF bu bilgisayarda okunur; hiçbir dosya başka bir servise gitmez.
 import { baglantiCoz } from '../baglanti.js';
-import { yarila, bol, esle, eslestir, kareler, aylariBul, linkleriCoz, kapakAyi, yilsizAy, kutular, birlestir, metinCoz, baslikBul, ayBul, cinsi, yay, izi, ayniIz, metinIzi } from '../plan.js';
+import { sutunBasi, yazisiz, yarila, bol, esle, eslestir, kareler, aylariBul, linkleriCoz, kapakAyi, yilsizAy, kutular, birlestir, metinCoz, baslikBul, ayBul, cinsi, yay, izi, ayniIz, metinIzi } from '../plan.js';
 import { html, ham, pencere, ayAdi, TIP } from './yardimci.js';
 
 const ARAC = '/arac/', b64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(b); });
@@ -50,7 +50,7 @@ async function kucult(b, en) { const r = await createImageBitmap(b); if (r.width
  */
 export async function planOku(kaynak, { ilerle = () => {}, surer = () => true } = {}) {
   const P = await import(ARAC + 'pdf.js').catch(() => { throw Object.assign(new Error('Okuma aracı yüklenemedi. Hub’ı kurulum komutuyla güncelleyip tekrar deneyin.'), { goster: true }); }); P.GlobalWorkerOptions.workerSrc = ARAC + 'pdf-isci.js';
-  const is = P.getDocument({ ...(typeof kaynak === 'string' ? { url: kaynak, rangeChunkSize: 1 << 21, disableAutoFetch: true, disableStream: true } : { data: kaynak }), isEvalSupported: false, maxImageSize: -1 }), L = []; let ay = null;
+  const is = P.getDocument({ ...(typeof kaynak === 'string' ? { url: kaynak, rangeChunkSize: 1 << 21, disableAutoFetch: true, disableStream: true } : { data: kaynak }), isEvalSupported: false, maxImageSize: -1, wasmUrl: new URL(ARAC + 'cozucu/', location.href).href, iccUrl: new URL(ARAC + 'cozucu/', location.href).href }), L = []; let ay = null;
   try {
     const d = await is.promise;
     for (let n = 1; n <= d.numPages; n++) {
@@ -68,8 +68,8 @@ export async function planOku(kaynak, { ilerle = () => {}, surer = () => true } 
         if (n === 1) { let t = yazi.items.map(i => i.str).join(' '); if (resimden) { const y = tuval(2200, c.height * 2200 / c.width), yx = y.getContext('2d'); yx.filter = 'grayscale(1)'; yx.drawImage(c, 0, 0, y.width, y.height); const q = yx.getImageData(0, 0, y.width, y.height); for (let k = 0; k < q.data.length; k += 4) q.data[k] = q.data[k + 1] = q.data[k + 2] = q.data[k] > 200 ? 0 : 255; yx.putImageData(q, 0, 0); t = (await (await tanima())[0].recognize(y)).data.text; } ay = kapakAyi(t); }
         bosalt(); continue;
       }
-      const K = esle(bol(kutular(pk, kw, kh).map(k => incelt(x, { x0: Math.max(0, Math.floor(k.x0 / o) - 6), y0: Math.max(0, Math.floor(k.y0 / o) - 6), x1: Math.min(c.width, Math.ceil(k.x1 / o) + 6), y1: Math.min(c.height, Math.ceil(k.y1 / o) + 6) }, z)))).map((k, _, T) => k.bolundu ? k : uzat(x, k, z, Math.min(c.height, ...T.filter(t => t.y0 > k.y1).map(t => t.y0 - 8))));
-      const son = { sayfa: n, gorseller: [] }, sagda = K[0] && K[0].x1 < c.width * .7 ? Math.max(K[0].x1, c.width * .425) : 0; let sag, sol = { no: null, not: '' }, etiket = [], reel = false;
+      const K = esle(bol(yazisiz(kutular(pk, kw, kh), pk, kw).map(k => incelt(x, { x0: Math.max(0, Math.floor(k.x0 / o) - 6), y0: Math.max(0, Math.floor(k.y0 / o) - 6), x1: Math.min(c.width, Math.ceil(k.x1 / o) + 6), y1: Math.min(c.height, Math.ceil(k.y1 / o) + 6) }, z)))).map((k, _, T) => k.bolundu ? k : uzat(x, k, z, Math.min(c.height, ...T.filter(t => t.y0 > k.y1).map(t => t.y0 - 8))));
+      const son = { sayfa: n, gorseller: [] }, sagda = K[0] && K[0].x1 < c.width * .7 ? sutunBasi(pk, kw, kh, K.map(k => ({ x0: k.x0 * o, x1: k.x1 * o, y0: k.y0 * o, y1: k.y1 * o }))) / o : 0; let sag, sol = { no: null, not: '' }, etiket = [], reel = false;
       const isaret = (l, olc) => { for (const w of l) { if (/^\W*video\W*$/i.test(w.text)) etiket.push({ x: (w.x0 + w.x1) / 2 / olc, y0: w.y0 / olc, y1: w.y1 / olc }); if (/^\W*reels?\W*$/i.test(w.text)) reel = true; } };
       if (!resimden) {
         const oge = yazi.items.filter(i => i.str?.trim()).map(i => { const [a, y] = g.convertToViewportPoint(i.transform[4], i.transform[5]); return { text: i.str, x0: a, x1: a + i.width * g.scale, y0: y - Math.hypot(i.transform[2], i.transform[3]) * g.scale, y1: y, i }; });

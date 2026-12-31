@@ -1,7 +1,7 @@
 // Drive'dan plan alma. Bütün metin ve adlar uydurmadır.
 import test from 'node:test'; import a from 'node:assert/strict';
 import { spawn, execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { once } from 'node:events'; import { existsSync } from 'node:fs';
-import { kapakAyi, yilsizAy, linkleriCoz, aylariBul, yarila, bol, esle, kareler, klasorCoz, planSec, ayBul, kutular, metinCoz, birlestir, baslikBul, eslestir, gunBul, yay, ayniIz, metinIzi } from '../src/plan.js';
+import { sutunBasi, yazisiz, kapakAyi, yilsizAy, linkleriCoz, aylariBul, yarila, bol, esle, kareler, klasorCoz, planSec, ayBul, kutular, metinCoz, birlestir, baslikBul, eslestir, gunBul, yay, ayniIz, metinIzi } from '../src/plan.js';
 import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
 
 const giris = (id, ad, klasor) => `<div class="flip-entry" id="entry-${id}" tabindex="0"><a href="https://drive.google.com/${klasor ? 'drive/folders/' + id : 'file/d/' + id + '/view'}" target="_blank"><div class="flip-entry-title">${ad}</div></a></div>`;
@@ -14,6 +14,7 @@ test('klasör listesi: ad, klasör ayrımı, özel karakter; okunamayan sayfa nu
 });
 test('plan PDF’i ve ayı: en yeni sürüm seçilir', () => {
   a.equal(planSec([{ ad: 'Fatura.pdf' }, { ad: 'Nova_Kasım_2026_v2.pdf' }, { ad: 'Nova_Kasım_2026_v3.pdf' }, { ad: 'a.mp4' }]).ad, 'Nova_Kasım_2026_v3.pdf'); a.equal(planSec([{ ad: 'a.mp4' }]), null);
+  a.equal(planSec([{ ad: 'Plan - 1.pdf', yer: '01_Carousel' }, { ad: 'Nova_Aralık 2026.pdf', yer: '' }, { ad: 'Nova_Aralık 2026_v3.pdf', yer: 'Revizyon_v3' }]).yer, 'Revizyon_v3'); a.equal(planSec([{ ad: 'Nova_Kalan içerikler_v2.pdf', yer: 'Kalan' }, { ad: 'Nova_Şubat 2026.pdf', yer: '' }]).yer, ''); a.equal(planSec([{ ad: 'Nova_Aralık İçerikleri Materyal İhtiyaçları.pdf', yer: '' }, { ad: 'Nova_Aralık 2025.pdf', yer: '' }]).ad, 'Nova_Aralık 2025.pdf'); a.equal(ayBul('Nova_November_2026_V3.pdf'), '2026-11');
   a.equal(ayBul('Nova_Ekim_2026_ v2.pdf'), '2026-10'); a.equal(ayBul('AĞUSTOS 2027'), '2027-08'); a.equal(ayBul('Nova v2.pdf'), null); a.deepEqual(gunBul('29 Ekim Story'), { gun: 29, ay: 10 });
 });
 test('metin: paragraf, sarma, ekip notu ve tanıma hataları', () => {
@@ -125,4 +126,17 @@ test('çok ay: yapıştırılan listeden aylar çıkar, biri eklenince sıradaki
   a.ok(await p.locator('.plan footer .ana').isHidden() && await p.locator('[data-geri]').isHidden());
   a.deepEqual(await p.$$eval('.plan-ay b', l => l.map(x => x.textContent)), ['Kasım 2026', 'Ekim 2026']); a.match(await p.textContent('.form-hata'), /Mart 2026/); await p.locator('[data-oku]').nth(1).click(); await p.waitForSelector('.plan-satir', { timeout: 30000 }); a.equal(await p.inputValue('[name=ay]'), '2026-10'); await p.check('[name=yayinlandi]'); await p.click('.plan .ana'); await p.waitForSelector('.plan-ay');
   const v = await veri(); a.deepEqual([...new Set(v.icerikler.map(i => i.ay + i.durum))], ['2026-10yayinda']); a.equal(v.marka.planlar.length, 3); a.match(await p.textContent('.plan-ay:nth-child(2)'), /2 içerik hub’da/); await p.click('[data-tazele]'); await p.waitForFunction(() => /Yeni ay yok/.test(document.querySelector('.plan-durum').textContent)); await p.context().close();
+});
+
+test('büyük puntolu yazı bloğu görsel sayılmaz', () => {
+  const w = 200, h = 100, p = new Uint8ClampedArray(w * h * 4).fill(255), boya = (x, y, c) => { const i = (y * w + x) * 4; p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; };
+  for (let y = 10; y < 90; y++) for (let x = 10; x < 70; x++) boya(x, y, [x * 3, y * 2, 90]);
+  for (let y = 10; y < 40; y++) for (let x = 90; x < 190; x++) if (x % 10 < 4) boya(x, y, [230, 0, 0]);
+  const foto = { x0: 10, y0: 10, x1: 70, y1: 90 }, yazi = { x0: 90, y0: 10, x1: 190, y1: 40 };
+  a.deepEqual(yazisiz([foto, yazi], p, w), [foto]); a.deepEqual(yazisiz([yazi], p, w), [yazi]);
+});
+
+test('metin sütunu beklenenden solda başlıyorsa başı kesilmez', () => {
+  const w = 400, h = 100, yap = x0 => { const p = new Uint8ClampedArray(w * h * 4).fill(255); for (let y = 10; y < 80; y++) if (y % 10 < 5) for (let x = x0; x < 380; x++) if (x % 5 < 4) { const i = (y * w + x) * 4; p[i] = p[i + 1] = p[i + 2] = 0; } return p; };
+  const foto = { x0: 10, y0: 10, x1: 80, y1: 80 }; const s = sutunBasi(yap(120), w, h, [foto]); a.ok(s > 80 && s <= 120, String(s)); a.equal(sutunBasi(yap(200), w, h, [foto]), 170);
 });

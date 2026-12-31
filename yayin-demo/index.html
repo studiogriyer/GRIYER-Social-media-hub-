@@ -898,7 +898,7 @@ async function aylariBul(listele, id, { enCok: enCok2 = 150 } = {}) {
   }
   async function gez(k, id2, yol, kat) {
     const P2 = k.l.filter((x) => !x.klasor && cinsi(x.ad) === "pdf"), alt = k.l.filter((x) => x.klasor);
-    if (P2.some((x) => planPuani(x) >= 50) || P2.length && (/plan/.test(duz(k.ad)) || !alt.length)) {
+    if (P2.some((x) => planPuani(x) >= 20) || P2.length && (/plan/.test(duz(k.ad)) || !alt.length)) {
       const s = { id: id2, ad: [...yol, k.ad].join(" / "), dosyalar: [], acilmayan: [], atlanan: [] };
       await topla2(k, "", 0, s);
       s.dosyalar.sort((a, b) => a.yer.localeCompare(b.yer, "tr", { numeric: true }));
@@ -978,6 +978,55 @@ function kutular(p, w, h, { enAz: enAz2 = [0.05, 0.08], esik = 12 } = {}) {
     else s.push([k]);
   }
   return s.flatMap((r) => r.sort((a, b) => a.x0 - b.x0));
+}
+function yaziMi(p, w, k) {
+  const z = [p[0], p[1], p[2]], N = [];
+  let bos2 = 0, n = 0, en = 0, m = z;
+  for (let y = k.y0; y < k.y1; y += 2) for (let x = k.x0; x < k.x1; x += 2) {
+    const i = (y * w + x) * 4, d2 = [p[i] - z[0], p[i + 1] - z[1], p[i + 2] - z[2]], u = Math.hypot(...d2);
+    n++;
+    if (u < 24) bos2++;
+    else {
+      N.push(d2);
+      if (u > en) {
+        en = u;
+        m = d2;
+      }
+    }
+  }
+  if (!N.length || bos2 / n < 0.4 || en < 150) return false;
+  const e = m.map((v) => v / en);
+  let uyan = 0, dolu2 = 0;
+  for (const d2 of N) {
+    const t = d2[0] * e[0] + d2[1] * e[1] + d2[2] * e[2];
+    if (Math.hypot(d2[0] - t * e[0], d2[1] - t * e[1], d2[2] - t * e[2]) < 30) uyan++;
+    if (t > en * 0.8) dolu2++;
+  }
+  return uyan / N.length > 0.97 && dolu2 / N.length > 0.5;
+}
+function yazisiz(K, p, w) {
+  const Y = new Set(K.filter((k) => yaziMi(p, w, k))), alan = (k) => (k.x1 - k.x0) * (k.y1 - k.y0), oran = (k) => (k.x1 - k.x0) / (k.y1 - k.y0), ana = K.filter((k) => !Y.has(k)).sort((a, b) => alan(b) - alan(a))[0];
+  return Y.size && ana ? K.filter((k) => !Y.has(k) || Math.abs(oran(k) / oran(ana) - 1) < 0.03) : K;
+}
+function sutunBasi(p, w, h, K, beklenen = 0.425) {
+  const a = K[0], son = Math.round(w * beklenen);
+  if (!a || a.x1 >= son) return a ? a.x1 : 0;
+  const dolu2 = (x, y) => {
+    const i = (y * w + x) * 4;
+    return Math.max(Math.abs(p[i] - p[0]), Math.abs(p[i + 1] - p[1]), Math.abs(p[i + 2] - p[2])) > 60 && !K.some((k) => x >= k.x0 - 4 && x <= k.x1 + 4 && y >= k.y0 - 4 && y <= k.y1 + 4);
+  };
+  const ilk = Math.round(a.x1 + w * 0.01), y0 = Math.max(0, Math.round(a.y0)), y1 = Math.min(h, Math.round(a.y1));
+  let gecen = 0;
+  for (let y = y0; y < y1; y++) for (let x = Math.round(son - w * 0.01); x < son + w * 0.01; x++) if (dolu2(x, y)) {
+    gecen++;
+    break;
+  }
+  if (gecen < (y1 - y0) * 0.03) return son;
+  for (let x = ilk; x < son; x++) {
+    let n = 0;
+    for (let y = y0; y < y1; y++) if (dolu2(x, y) && ++n > 3) return Math.max(a.x1, x - Math.round(w * 6e-3));
+  }
+  return son;
 }
 function yarila(p, w, h) {
   const W = w >> 1, H = h >> 1, y = new Uint8ClampedArray(W * H * 4), z = [p[0], p[1], p[2]];
@@ -1175,7 +1224,7 @@ function yay(ay, gunler, sayi2, ilk = "") {
   }
   return Array.from({ length: sayi2 }, (_, k) => (G.length >= sayi2 ? G[Math.floor(k * G.length / sayi2)] : G[k]) || null);
 }
-var AYLAR3, duz, uzanti, cinsi, ayAra, yilAra, ayYaz, surumu, planPuani, planSec, ESKI, OZEL, say, yakin2, BASLIK2, tani, quDuzelt, baslikBul, numara, klasorNumara, HIKAYE, DIL, sonKlasor, izi, metinIzi, ayniIz;
+var AYLAR3, duz, uzanti, cinsi, MONTHS, ayAra, yilAra, ayYaz, surumu, YAN2, planPuani, planSec, ESKI, OZEL, say, yakin2, BASLIK2, tani, quDuzelt, baslikBul, numara, klasorNumara, HIKAYE, DIL, sonKlasor, izi, metinIzi, ayniIz;
 var init_plan = __esm({
   "src/plan.js"() {
     AYLAR3 = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
@@ -1185,17 +1234,19 @@ var init_plan = __esm({
       const u = uzanti(ad2);
       return /^(mp4|mov|m4v|webm|avi)$/.test(u) ? "video" : /^(jpe?g|png|webp|gif|heic|tiff?)$/.test(u) ? "gorsel" : u === "pdf" ? "pdf" : "diger";
     };
+    MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
     ayAra = (s) => {
-      const a = duz(s);
-      return AYLAR3.findIndex((x) => new RegExp(`(^|[^a-z])${duz(x)}([^a-z]|$)`).test(a));
+      const a = duz(s), b = (L) => L.findIndex((x) => new RegExp(`(^|[^a-z])${duz(x)}([^a-z]|$)`).test(a)), n = b(AYLAR3);
+      return n >= 0 ? n : b(MONTHS);
     };
     yilAra = (s) => (String(s).match(/(?:^|\D)(20\d\d)(?:\D|$)/) || [])[1];
     ayYaz = (y, n) => `${y}-${String(n + 1).padStart(2, "0")}`;
     surumu = (ad2) => +(duz(ad2).match(/(?:^|[_\s-])v\s*_?(\d+)/) || [])[1] || 0;
+    YAN2 = /kalan|materyal|material|ihtiyac|ceviri|translation|moodboard|low ?size|metin\.pdf$|[_\s]ek\.pdf$/;
     planPuani = (f) => {
       if (cinsi(f.ad) !== "pdf") return -1;
-      const a = duz(f.ad);
-      return (/plan|icerik/.test(a) ? 100 : 0) + (ayAra(f.ad) >= 0 ? 50 : 0) + (/revizyon|revision/.test(duz(f.yer)) ? 0.5 : 0) - (f.yer && !/revizyon|revision/.test(duz(f.yer)) ? 40 : 0) + surumu(f.ad);
+      const a = duz(f.ad), rev = /revizyon|revision/.test(duz(f.yer));
+      return Math.max(0, (ayAra(f.ad) >= 0 ? 100 : 0) + (/plan|icerik/.test(a) ? 20 : 0) + (rev ? 0.5 : f.yer ? -60 : 0) - (YAN2.test(a) ? 40 : 0) + surumu(f.ad));
     };
     planSec = (l) => l.filter((f) => planPuani(f) >= 0).sort((a, b) => planPuani(b) - planPuani(a))[0] || null;
     ESKI = /^(x+|old|eski.*|ars[i]v.*|archive|alternatif.*|.*[_\s]alternatif(ler)?|iptal.*)$/;
@@ -1372,7 +1423,7 @@ async function planOku(kaynak, { ilerle = () => {
     throw Object.assign(new Error("Okuma aracı yüklenemedi. Hub’ı kurulum komutuyla güncelleyip tekrar deneyin."), { goster: true });
   });
   P2.GlobalWorkerOptions.workerSrc = ARAC + "pdf-isci.js";
-  const is = P2.getDocument({ ...typeof kaynak === "string" ? { url: kaynak, rangeChunkSize: 1 << 21, disableAutoFetch: true, disableStream: true } : { data: kaynak }, isEvalSupported: false, maxImageSize: -1 }), L = [];
+  const is = P2.getDocument({ ...typeof kaynak === "string" ? { url: kaynak, rangeChunkSize: 1 << 21, disableAutoFetch: true, disableStream: true } : { data: kaynak }, isEvalSupported: false, maxImageSize: -1, wasmUrl: new URL(ARAC + "cozucu/", location.href).href, iccUrl: new URL(ARAC + "cozucu/", location.href).href }), L = [];
   let ay = null;
   try {
     const d2 = await is.promise;
@@ -1416,8 +1467,8 @@ async function planOku(kaynak, { ilerle = () => {
         bosalt();
         continue;
       }
-      const K = esle(bol(kutular(pk, kw, kh).map((k) => incelt(x, { x0: Math.max(0, Math.floor(k.x0 / o) - 6), y0: Math.max(0, Math.floor(k.y0 / o) - 6), x1: Math.min(c.width, Math.ceil(k.x1 / o) + 6), y1: Math.min(c.height, Math.ceil(k.y1 / o) + 6) }, z)))).map((k, _, T) => k.bolundu ? k : uzat(x, k, z, Math.min(c.height, ...T.filter((t) => t.y0 > k.y1).map((t) => t.y0 - 8))));
-      const son = { sayfa: n, gorseller: [] }, sagda = K[0] && K[0].x1 < c.width * 0.7 ? Math.max(K[0].x1, c.width * 0.425) : 0;
+      const K = esle(bol(yazisiz(kutular(pk, kw, kh), pk, kw).map((k) => incelt(x, { x0: Math.max(0, Math.floor(k.x0 / o) - 6), y0: Math.max(0, Math.floor(k.y0 / o) - 6), x1: Math.min(c.width, Math.ceil(k.x1 / o) + 6), y1: Math.min(c.height, Math.ceil(k.y1 / o) + 6) }, z)))).map((k, _, T) => k.bolundu ? k : uzat(x, k, z, Math.min(c.height, ...T.filter((t) => t.y0 > k.y1).map((t) => t.y0 - 8))));
+      const son = { sayfa: n, gorseller: [] }, sagda = K[0] && K[0].x1 < c.width * 0.7 ? sutunBasi(pk, kw, kh, K.map((k) => ({ x0: k.x0 * o, x1: k.x1 * o, y0: k.y0 * o, y1: k.y1 * o }))) / o : 0;
       let sag, sol = { no: null, not: "" }, etiket = [], reel = false;
       const isaret = (l, olc) => {
         for (const w of l) {

@@ -16,7 +16,8 @@ export function klasorCoz(h) {
 }
 const uzanti = ad => (ad.match(/\.(\w{2,5})\s*$/) || [])[1]?.toLowerCase() || '';
 export const cinsi = ad => { const u = uzanti(ad); return /^(mp4|mov|m4v|webm|avi)$/.test(u) ? 'video' : /^(jpe?g|png|webp|gif|heic|tiff?)$/.test(u) ? 'gorsel' : u === 'pdf' ? 'pdf' : 'diger'; };
-const ayAra = s => { const a = duz(s); return AYLAR.findIndex(x => new RegExp(`(^|[^a-z])${duz(x)}([^a-z]|$)`).test(a)); }, yilAra = s => (String(s).match(/(?:^|\D)(20\d\d)(?:\D|$)/) || [])[1], ayYaz = (y, n) => `${y}-${String(n + 1).padStart(2, '0')}`;
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const ayAra = s => { const a = duz(s), b = L => L.findIndex(x => new RegExp(`(^|[^a-z])${duz(x)}([^a-z]|$)`).test(a)), n = b(AYLAR); return n >= 0 ? n : b(MONTHS); }, yilAra = s => (String(s).match(/(?:^|\D)(20\d\d)(?:\D|$)/) || [])[1], ayYaz = (y, n) => `${y}-${String(n + 1).padStart(2, '0')}`;
 /** “Marka_Ekim_2026_v2.pdf”, “Şubat 2026”, “032026” -> 2026-10 … Yıl yoksa null. */
 export function ayBul(metin) {
   const r = String(metin || '').match(/(?:^|\D)(0[1-9]|1[0-2])[ ._/-]?(20\d\d)(?:\D|$)/), n = ayAra(metin), y = yilAra(metin);
@@ -41,7 +42,8 @@ export function linkleriCoz(metin) {
 
 /* ---- klasör gezme ---- */
 const surumu = ad => +(duz(ad).match(/(?:^|[_\s-])v\s*_?(\d+)/) || [])[1] || 0;
-const planPuani = f => { if (cinsi(f.ad) !== 'pdf') return -1; const a = duz(f.ad); return (/plan|icerik/.test(a) ? 100 : 0) + (ayAra(f.ad) >= 0 ? 50 : 0) + (/revizyon|revision/.test(duz(f.yer)) ? .5 : 0) - (f.yer && !/revizyon|revision/.test(duz(f.yer)) ? 40 : 0) + surumu(f.ad); };
+const YAN = /kalan|materyal|material|ihtiyac|ceviri|translation|moodboard|low ?size|metin\.pdf$|[_\s]ek\.pdf$/;
+const planPuani = f => { if (cinsi(f.ad) !== 'pdf') return -1; const a = duz(f.ad), rev = /revizyon|revision/.test(duz(f.yer)); return Math.max(0, (ayAra(f.ad) >= 0 ? 100 : 0) + (/plan|icerik/.test(a) ? 20 : 0) + (rev ? .5 : f.yer ? -60 : 0) - (YAN.test(a) ? 40 : 0) + surumu(f.ad)); };
 /** Birden çok PDF varsa adında ay geçen en yeni sürüm. */
 export const planSec = l => l.filter(f => planPuani(f) >= 0).sort((a, b) => planPuani(b) - planPuani(a))[0] || null;
 const ESKI = /^(x+|old|eski.*|ars[i]v.*|archive|alternatif.*|.*[_\s]alternatif(ler)?|iptal.*)$/;
@@ -57,7 +59,7 @@ export async function aylariBul(listele, id, { enCok = 150 } = {}) {
   }
   async function gez(k, id, yol, kat) {
     const P = k.l.filter(x => !x.klasor && cinsi(x.ad) === 'pdf'), alt = k.l.filter(x => x.klasor);
-    if (P.some(x => planPuani(x) >= 50) || (P.length && (/plan/.test(duz(k.ad)) || !alt.length))) { const s = { id, ad: [...yol, k.ad].join(' / '), dosyalar: [], acilmayan: [], atlanan: [] }; await topla(k, '', 0, s); s.dosyalar.sort((a, b) => a.yer.localeCompare(b.yer, 'tr', { numeric: true })); s.plan = planSec(s.dosyalar); if (s.plan) aylar.push(s); return; }
+    if (P.some(x => planPuani(x) >= 20) || (P.length && (/plan/.test(duz(k.ad)) || !alt.length))) { const s = { id, ad: [...yol, k.ad].join(' / '), dosyalar: [], acilmayan: [], atlanan: [] }; await topla(k, '', 0, s); s.dosyalar.sort((a, b) => a.yer.localeCompare(b.yer, 'tr', { numeric: true })); s.plan = planSec(s.dosyalar); if (s.plan) aylar.push(s); return; }
     if (kat >= 4) return; const p = alt.filter(x => /plan/.test(duz(x.ad))), z = p.length ? p : alt.filter(x => ayAra(x.ad) >= 0 || /\d{4}|^\d{1,2}([^\d]|$)|sosyal|social|teslim/.test(duz(x.ad)));
     await Promise.all((z.length ? z : alt).filter(x => !ESKI.test(duz(x.ad.trim()))).map(async a => { let c; try { c = await bak(a.id); } catch (e) { if (/çok büyük/.test(e.message)) throw e; return; } await gez(c, a.id, [...yol, k.ad], kat + 1); }));
   }
@@ -86,6 +88,30 @@ export function kutular(p, w, h, { enAz = [.05, .08], esik = 12 } = {}) {
   return s.flatMap(r => r.sort((a, b) => a.x0 - b.x0));
 }
 
+/** Büyük puntolu yazı bloğu mu: zemin geniş, kalan noktalar tek mürekkep rengiyle zemin arasında. Fotoğraf ve çizim böyle değildir. */
+export function yaziMi(p, w, k) {
+  const z = [p[0], p[1], p[2]], N = []; let bos = 0, n = 0, en = 0, m = z;
+  for (let y = k.y0; y < k.y1; y += 2) for (let x = k.x0; x < k.x1; x += 2) { const i = (y * w + x) * 4, d = [p[i] - z[0], p[i + 1] - z[1], p[i + 2] - z[2]], u = Math.hypot(...d); n++; if (u < 24) bos++; else { N.push(d); if (u > en) { en = u; m = d; } } }
+  if (!N.length || bos / n < .4 || en < 150) return false; const e = m.map(v => v / en); let uyan = 0, dolu = 0;
+  for (const d of N) { const t = d[0] * e[0] + d[1] * e[1] + d[2] * e[2]; if (Math.hypot(d[0] - t * e[0], d[1] - t * e[1], d[2] - t * e[2]) < 30) uyan++; if (t > en * .8) dolu++; }
+  return uyan / N.length > .97 && dolu / N.length > .5;
+}
+/** Yazı blokları görsel sayılmaz; ana görselle aynı orandaki kare (yazılı tasarım) kalır. */
+export function yazisiz(K, p, w) {
+  const Y = new Set(K.filter(k => yaziMi(p, w, k))), alan = k => (k.x1 - k.x0) * (k.y1 - k.y0), oran = k => (k.x1 - k.x0) / (k.y1 - k.y0), ana = K.filter(k => !Y.has(k)).sort((a, b) => alan(b) - alan(a))[0];
+  return Y.size && ana ? K.filter(k => !Y.has(k) || Math.abs(oran(k) / oran(ana) - 1) < .03) : K;
+}
+
+/** Metin sütununun başı. Beklenen yer yazının ortasına düşüyorsa sütun daha solda başlıyordur; ilk görselin hizasında aranır. */
+export function sutunBasi(p, w, h, K, beklenen = .425) {
+  const a = K[0], son = Math.round(w * beklenen); if (!a || a.x1 >= son) return a ? a.x1 : 0;
+  const dolu = (x, y) => { const i = (y * w + x) * 4; return Math.max(Math.abs(p[i] - p[0]), Math.abs(p[i + 1] - p[1]), Math.abs(p[i + 2] - p[2])) > 60 && !K.some(k => x >= k.x0 - 4 && x <= k.x1 + 4 && y >= k.y0 - 4 && y <= k.y1 + 4); };
+  const ilk = Math.round(a.x1 + w * .01), y0 = Math.max(0, Math.round(a.y0)), y1 = Math.min(h, Math.round(a.y1)); let gecen = 0;
+  for (let y = y0; y < y1; y++) for (let x = Math.round(son - w * .01); x < son + w * .01; x++) if (dolu(x, y)) { gecen++; break; }
+  if (gecen < (y1 - y0) * .03) return son;
+  for (let x = ilk; x < son; x++) { let n = 0; for (let y = y0; y < y1; y++) if (dolu(x, y) && ++n > 3) return Math.max(a.x1, x - Math.round(w * .006)); }
+  return son;
+}
 /** Yarıya indirirken her dört noktanın zemine en uzağını tutar; ince çerçeveler silinmez. */
 export function yarila(p, w, h) {
   const W = w >> 1, H = h >> 1, y = new Uint8ClampedArray(W * H * 4), z = [p[0], p[1], p[2]];
