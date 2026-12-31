@@ -888,7 +888,7 @@ function hesapDegeri(v, ad) {
   return I.length && l.every((x) => x != null) ? { d: l.reduce((a, b) => a + b, 0), k: "icerik", n: I.length } : null;
 }
 var GELDI = { meta: "Instagram’dan", csv: "CSV dosyasından", elle: "elle girişten" };
-var MOTOR = 2;
+var MOTOR = 3;
 var YENI_SAYIM = "2026-12-14";
 function kiyas(a, b, ad) {
   if (!a || !b) return { o: null };
@@ -1138,8 +1138,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
       C.push(c("kitle.yas", `Takipçilerin ${yuzdesi(b.pay)} ${/\+$/.test(b.ad) ? parseInt(b.ad) + " yaş ve üzerinde" : b.ad.replace("-", "⁠-⁠") + " yaşında"}.`, "Yaşı bilinen takipçiler içinde en kalabalık grup"));
     }
     if (s.length) C.push(c("kitle.sehir", `En kalabalık şehir ${s[0].ad}.`, `${sayi(s[0].d)} takipçi`));
-    const ok = onceki?.kitle, enust = (l) => [...l || []].sort((a, b) => b.d - a.d)[0]?.ad, ayni2 = ok && enust(ok.yas) === enust(kt.yas) && enust(ok.sehir) === enust(kt.sehir);
-    S.push({ id: "kitle", yas: y, sehir: s, cumleler: C, ...ayni2 ? { sakli: true } : {} });
+    S.push({ id: "kitle", y: 2, yas: y, sehir: s, okundu: kt.z ? istanbul(kt.z).tarih : null, cumleler: C });
   }
   const okunan = (i) => (Date.parse(i.z || simdi) - Date.parse(i.tarih)) / 864e5 >= 7;
   const gorsel = (i) => {
@@ -1195,6 +1194,13 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
       return y;
     }), cumleler: [c("gonderi.ana", b)] });
   }
+  const TP = ["begeni", "kaydetme", "paylasim", "yorum"].map((k) => ({ k, ad: ICERIK[k], d: hesapDegeri(veri, k)?.d })), tpT = TP.reduce((a, x) => a + (x.d || 0), 0);
+  if (TP.every((x) => x.d != null) && tpT >= 20) S.push({ id: "tepki", y: 2, toplam: tpT, tepkiler: TP.map((x) => ({ ...x, pay: x.d / tpT })), cumleler: [c("tepki.ana", `Tepkilerin ${yuzdesi((TP[1].d + TP[2].d) / tpT)} kaydetme ya da paylaşma.`)] });
+  const sk = M.filter((i) => i.kp != null).sort((a, b) => b.kp - a.kp), skN = (i) => al(i, "kaydetme") + al(i, "paylasim");
+  if (sk.length >= 3 && sk.reduce((a, i) => a + skN(i), 0) >= 10) S.push({ id: "saklanan", y: 2, satirlar: sk.slice(0, 5).map((i) => ({ id: i.id, oran: i.kp, d: skN(i) })), dahasi: Math.max(0, sk.length - 5), icerikler: sk.slice(0, 5).map((i) => {
+    const { m: _, kp: __, ...y } = kart(i);
+    return y;
+  }), cumleler: [c("saklanan.ana", degisim(sk[0].kp, sk[1].kp) >= 0.1 ? `Görenlerin en çok sakladığı iş: “${baslik(sk[0])}”.` : "En çok saklanan işler birbirine yakın.")] });
   const RL = (veri.reklamlar || []).filter((r) => r.harcama > 0), pb = RL.length ? [...grupla(RL, (r) => r.para)].sort((a, b) => b[1].length - a[1].length)[0][0] : null, R1 = RL.filter((r) => r.para === pb);
   if (R1.length) {
     const top = (L, f) => L.reduce((a, r) => a + (f(r) || 0), 0), birim = (L, k) => {
@@ -1354,9 +1360,9 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   const bosG = !(oneri.length || tk.length || odak || gelen.length);
   S.push({ id: "gelecek", y: 2, ...gelen.length ? { icerikler: gelen } : {}, ay: g, cumleler: oneri, takvim: tk, odak, ...bosG ? { sakli: true } : {} });
   if (bosG) uyarilar.push("Bu veriden öneri çıkmadı. “Gelecek ay” slaydına kendi önerinizi yazarsanız sunuma eklenir.");
-  const SIRA = ["kapak", "ozet", "yol", "kaynak", "egilim", "kapsam", "iyiler", "gonderiler", "secim", "reklam", "format", "sutun", "gun", "kitle", "takip", "ogrendik", "gelecek"];
+  const SIRA = ["kapak", "ozet", "yol", "kaynak", "kitle", "egilim", "kapsam", "iyiler", "gonderiler", "tepki", "saklanan", "secim", "reklam", "format", "sutun", "gun", "takip", "ogrendik", "gelecek"];
   S.sort((a, b) => SIRA.indexOf(a.id) - SIRA.indexOf(b.id));
-  for (const s of S) if (["egilim", "format", "sutun", "gun", "kitle", "takip", "ogrendik"].includes(s.id)) s.sakli = true;
+  for (const s of S) if (["egilim", "format", "sutun", "gun", "takip", "ogrendik"].includes(s.id)) s.sakli = true;
   if (yarim) uyarilar.push(`Instagram verisi ${AYLAR[no(ay)].toLocaleLowerCase("tr")} ayı bitmeden alınmış; ay eksik. Yayımlamadan önce “Yeniden al” deyin.`);
   else if (!suruyor && veri.cekim && Date.parse(veri.cekim.basla) < kesinlesir(ay)) uyarilar.push("Instagram verisi ayın son günleri kesinleşmeden alınmış. Ayın 3’ünden sonra yeniden alın.");
   if (suruyor) uyarilar.push("Ay henüz bitmedi. Sayılar ay kapanınca yeniden alınmalı.");
@@ -1370,7 +1376,7 @@ function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], teslimler 
   return { ay, uretim: simdi, motor: MOTOR, kismi, slaytlar: S, uyarilar: [...new Set(uyarilar)], tablo: { aylar, icerikler: [...M].reverse().map((i) => {
     const { g: _, ...k } = kart(i);
     return k;
-  }) }, gorselGerek: [...new Set([...iyi, ...[...anilan.keys()].map((id) => M.find((i) => i.id === id)), ...izgara].filter((i) => !i.gid && i.gorsel && !hubGorseli(i)).map((i) => i.id))] };
+  }) }, gorselGerek: [...new Set([...iyi, ...sk.slice(0, 5), ...[...anilan.keys()].map((id) => M.find((i) => i.id === id)), ...izgara].filter((i) => !i.gid && i.gorsel && !hubGorseli(i)).map((i) => i.id))] };
 }
 function uygula(sonuc, duzen = {}, { gizliler = false } = {}) {
   const C = duzen.cumle || {}, G = duzen.gizli || {}, Y = duzen.yorum || {};

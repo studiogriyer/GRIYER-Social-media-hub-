@@ -56,7 +56,7 @@ Hub kaydederken App ID ile App secret'ı Meta'ya sorar; yanlışsa kaydetmez. Ba
 
 Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate access tokens) ya da CSV.
 
-**Erişim düzeyi:** Uygulamada rolü olmayan hesaplar için App Review (Advanced Access) gerekiyor; Instagram Tester olarak eklenen hesaplar inceleme beklemeden çalışmalı. İkisi de gerçek hesapla **doğrulanmadı**.
+**Erişim düzeyi:** Uygulamada rolü olmayan hesaplar için App Review (Advanced Access) gerekiyor; Instagram Tester olarak eklenen hesap inceleme beklemeden çalışıyor (gerçek hesapla doğrulandı, Aralık 2026). İnceleme yolu henüz denenmedi.
 
 **Kaynak:** Unified login adımları Meta'nın belgesinden değil (buradan açılamadı), gerçek hesapla deneyen geliştiricilerin notlarından: [trypost #592](https://github.com/trypostit/trypost/pull/592), [openreply #104](https://github.com/diwenne/openreply/issues/104).
 
@@ -119,4 +119,4 @@ Raporlar → **Reklam → Reklam ekle**: Instagram’daki “Reklamları yönet�
 
 ## Görünüm
 
-Slaytlar GRIYER sunum dilini izler: siyah (#1d1d1f), açık gri (#f5f6f7) ve lime (#cdff35) sayfaların ritmi; kenar payı ve sütun boşluğu 1920’de 30 px; ince künye, altında çizgi, soluk sayfa numarası ve başlık; çizginin üstünde “↓ (açıklama)” etiketi; kapakta, özette ve kapanışta alta oturan dev yazı. Grafikler ray kullanmaz: iki çizginin arasını dolduran köşesiz bloklardır, değer ucunda yazar. Ayın görsellerinde biri büyük durur; az gönderide kademeli, 5–16 görselde dağınık yerleşir, daha kalabalık ayda ya da slaytta not varken düz ızgara olur. Lime yalnız ay özetinde zemin, siyah sayfada vurgu olur. Kurallar `src/arayuz/rapor.css` sonundaki “GRIYER sunum dili” bölümündedir.
+Slaytlar GRIYER sunum dilini izler: sayfalar beyazdır (#f5f6f7); özet lime (#cdff35), görselin öne çıktığı sayfalar (Öne çıkanlar, Stüdyonun seçimi) siyah (#1d1d1f); kenar payı ve sütun boşluğu 1920’de 30 px; ince künye, altında çizgi, soluk sayfa numarası ve başlık; çizginin üstünde “↓ (açıklama)” etiketi; kapakta, özette ve kapanışta alta oturan dev yazı. Grafikler ray kullanmaz: iki çizginin arasını dolduran köşesiz bloklardır, değer ucunda yazar. Ayın görselleri düz ızgaradadır; kalabalık ayda öne çıkanlar iki kat büyük durur. Lime yalnız ay özetinde zemin, grafikte tek vurgudur. Kurallar `src/arayuz/rapor.css` sonundaki “GRIYER sunum dili” bölümündedir.
