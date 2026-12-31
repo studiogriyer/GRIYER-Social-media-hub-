@@ -23,7 +23,7 @@ export function ornekVeri(bugun) {
   marka('lumen', 'Lumen Aydınlatma', { hesap: 'lumenaydinlatma', kisi: 'Ece', aylikHedef: { post: 4, carousel: 2, reel: 4, story: 4 } });
   for (const [m, ad, rol, g, n] of [['nova', 'Defne', 'onay', -1, 14], ['nova', 'Yönetim', 'izle', -9, 3], ['kiyi', 'Baran', 'onay', -4, 6], ['lumen', 'Ece', 'onay', null, 0]]) koy('baglanti', { id: m + '-' + rol, marka: m, ad, rol, anahtar: 'demo-' + m + '-' + rol, sonGiris: g == null ? null : an(g), gun: n });
   let no = 0;
-  const isaret = (tur, metin) => ({ tur, metin, surum: 1, guncel: an(-3), zaman: an(-1), kim: 'Defne', rol: 'musteri' });
+  const isaret = (tur, metin) => ({ tur, surum: 1, guncel: an(-3), zaman: an(-1), kim: 'Defne', rol: 'musteri', notlar: metin ? [{ id: 'not1', kim: 'Can', sahip: 'nova-can', metin, zaman: an(-1, '09:40') }] : [] });
   const ic = (marka, id, g, tip, baslik, durum, sutun, metin, gorsel, ek = {}) => {
     const t = gun(g); koy('icerik', { id, marka, ay: t.slice(0, 7), tarih: t, saat: '16:30', tip, baslik, metin, durum, sutun, platform: sutun === 'Proje' ? ['Instagram', 'LinkedIn'] : ['Instagram'], olusturma: an(-20), guncel: an(-3), gonderim: durum === 'taslak' ? null : an(-3), ...ek });
     gorsel.forEach((n, k) => koy('teslim', { id: `${id}-d${k}`, marka, icerik: id, surum: ek.surumler?.[k] || 1, sira: k, url: tip === 'reel' ? 'https://vimeo.com/76979871' : `https://drive.google.com/file/d/ornek${++no}/view`, kapak: cizim(n), olusturma: an(-4) }));

@@ -1,6 +1,6 @@
 // Uygulama: durum, yönlendirme ve eylemler.
 import { topluCoz, baglantiCoz } from '../baglanti.js';
-import { eksikler, revizyonHazir } from '../cekirdek.js';
+import { eksikler, revizyonHazir, isareti, notlari } from '../cekirdek.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, satirTopla, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
 import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
@@ -35,6 +35,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       s.surum = null; s.gorunum = 'dosya';
       const ic = (s.yol[0] === 'icerik') && s.yol[1] && bul('icerikler', s.yol[1]); if (ic) s.ay = ic.ay; else if (/^\d{4}-\d\d$/.test(s.yol[1] || '') && ['icerik', 'takvim'].includes(s.yol[0])) s.ay = s.yol[1];
       ciz(true);
+      // Bağlantı koptuğu için cihazda kalmış not, sunucuda not yoksa yeniden gönderilir.
+      const y = document.getElementById('yorum'); if (!s.ekip && y?.value.trim() && !y.dataset.ilk) notSaati = setTimeout(notuKaydet, 900);
     } catch (e) { hataCiz(e); } finally { kok.classList.remove('bekliyor'); }
   }
   const hataCiz = e => { if (e.iptal) return; kok.innerHTML = html`<main><div class="karsila sakin"><div><p class="buyuk">Açılamadı</p><p>${e.message}</p><button class="dugme ana" data-is="tekrar">Tekrar dene</button></div></div></main>`.s; };
@@ -91,6 +93,22 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   }
   // Karardan sonra düğmeler kısa süre kilitlenir: çift dokunma, henüz görülmemiş sıradaki içeriği onaylamasın.
   let kilit = 0; const kilitle = () => { kilit = Date.now() + 900; setTimeout(() => document.querySelectorAll('.karar-bar button').forEach(b => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 850); }), 0); };
+  /* Müşterinin notu yazdıkça sunucuya gider: yarıda bırakan da ekibinden devam eden de aynı yeri görür. Kaydedilemezse cihazda durur. */
+  // Yanıttan yalnız notlar alınır: içerik arada değiştiyse ekranda görülmeyen hâli onaylanmasın.
+  const notAl = (id, y) => { const i = bul('icerikler', id); if (i) koy('icerikler', { ...i, isaret: y.isaret }); };
+  let notSaati, notSirasi = Promise.resolve(true);
+  const notuKaydet = () => { clearTimeout(notSaati); const y = document.getElementById('yorum'); if (s.ekip || !y || !y.closest('form')) return notSirasi; const id = y.closest('form').dataset.id, metin = y.value.trim();
+    return notSirasi = notSirasi.catch(() => {}).then(async () => {
+      const durum = t => { const d = document.querySelector(`[data-form=yorum][data-id="${CSS.escape(id)}"] [data-not-durum]`); if (d) d.textContent = t; }, burada = () => document.querySelector(`[data-form=yorum][data-id="${CSS.escape(id)}"] #yorum`), once = (notlari(bul('icerikler', id) || {}).find(n => n.benim)?.metin) || '';
+      if (metin === once) { if ((burada()?.value.trim() ?? metin) === metin) bellek.removeItem('hub.not.' + id); return true; }
+      durum('Kaydediliyor…');
+      try { notAl(id, (await cagir('POST', `icerik/${id}/olay`, { tur: 'not', metin, once })).icerik); const x = burada(); if (x) x.dataset.ilk = metin; if (!x || x.value.trim() === metin) bellek.removeItem('hub.not.' + id); durum(metin ? 'Kaydedildi. Ekibinizden linki olan herkes görür.' : ''); return true; }
+      catch (e) {
+        if (e.kod === 409) { const x = burada(); if (x) bellek.setItem('hub.not.' + id, x.value); await yukle(s.marka.id).catch(() => {}); const simdiki = notlari(bul('icerikler', id) || {}).find(n => n.benim)?.metin; durum(simdiki !== undefined ? `Bu linkle başka biri de yazdı: “${simdiki}”. Yazmayı sürdürürseniz sizinki geçer.` : e.message); }
+        else durum('Kaydedilemedi; yazdığınız bu cihazda duruyor.');
+        bildir(e.message, true); return false;
+      }
+    }); };
   // Sıradaki, henüz bakılmamış içerik; kalmadıysa paketin özeti.
   const sonraki = id => { kilitle(); const i = bul('icerikler', id), L = E.paketIci(s, i.ay), n = L.findIndex(x => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find(x => E.bakilmayan(s, i.ay).includes(x)); git('karar', y ? y.id : i.ay); };
   const icerikAlanlari = (i = {}) => [
@@ -174,8 +192,6 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const eksik = i => eksikler(i, s.teslimler);
   const engel = e => e.some(x => x === 'görsel yok' || x === 'paylaşıma kapalı');
 
-  // Son karardan sonra görsele bırakılan işaretler revizyon isteğine hazır yazılır.
-  const isaretNotu = (i, v) => { const n = E.acikIsaret(s, i, v); return n.length ? (n.length > 1 ? 'Görselde işaretlediğim yerler:\n' : 'Görselde işaretlediğim yer: ') + n.map(o => (n.length > 1 ? '• ' : '') + o.metin).join('\n') : ''; };
   function dosyaPenceresi(L, t) {
     let n = L.findIndex(x => x.id === t.id); const goster = d => { d.innerHTML = html`<div class="dosya-pencere">${E.dosyaGorunumu(L, L[n], true, s.ekip)}</div>`.s; izle(d); };
     pencere('', { sinif: 'genis', acildi(d) { goster(d); d.addEventListener('click', e => { const b = e.target.closest('[data-is=dosyaGit]'); if (!b) return; e.stopPropagation(); n = (n + +b.dataset.yon + L.length) % L.length; goster(d); d.querySelector(`[data-is=dosyaGit][data-yon="${b.dataset.yon}"]`).focus(); }); } });
@@ -197,14 +213,19 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? 'Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin.' : c.tur === 'figma' ? 'Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin.' : 'Orada da açılmıyorsa bize bildirin.'}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ''}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith('klasor') ? '' : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) { d.querySelector('[data-bildir]')?.addEventListener('click', async () => { try { await cagir('POST', `teslim/${id}/kirik`, {}); kapat(); bildir('İletildi, bakıyoruz'); } catch (x) { bildir(x.message, true); } }); } });
     },
     kopyalaMetin(b) { const i = bul('icerikler', s.yol[1]) || E.bekleyenler(s)[0]; kopyala(i[b.dataset.k]); },
-    async onayla(b) { if (Date.now() < kilit) return; const id = b.dataset.id, not = document.getElementById('yorum')?.value.trim() || ''; b.disabled = true; try { await kararVer(id, 'onay', not); bellek.removeItem('hub.not.' + id); sonraki(id); } finally { b.disabled = false; } },
-    revizyon(b) {
-      if (Date.now() < kilit) return;
-      const i = bul('icerikler', b.dataset.id), gorulen = { surum: E.surumler(s, i).son, guncel: i.guncel };
-      form({ baslik: 'Değişiklik iste', dugme: 'Kaydet', sakla: 'rev.' + i.id, not: 'Notunuz kaydedilir ve paketin bütün notlarıyla birlikte bize ulaşır.', alanlar: [{ ad: 'metin', etiket: 'Ne değişsin?', tip: 'metin', satir: 5, zorunlu: 1, deger: document.getElementById('yorum')?.value || isaretNotu(i, gorulen.surum), ornek: 'Örneğin: 2. görselde ürün daha yakından görünsün.' }],
-        // Not, pencere açılırken görülen sürüme aittir; arada yenisi geldiyse yazı saklanır ve önce yenisi gösterilir.
-        async kaydet(v) { try { await kararVer(i.id, 'revizyon', v.metin, gorulen); } catch (e) { if (e.kod !== 409) throw e; setTimeout(() => bellek.setItem('hub.form.rev.' + i.id, JSON.stringify({ metin: [v.metin] })), 0); return bildir('Siz yazarken içerik güncellendi. Notunuz saklandı; yeni hâline bakıp tekrar gönderin.', true); } bellek.removeItem('hub.not.' + i.id); sonraki(i.id); } });
+    async onayla(b, kesin) {
+      if (Date.now() < kilit) return; const id = b.dataset.id, i = bul('icerikler', id), k = isareti(i), baska = k?.tur === 'revizyon' && notlari(i).filter(n => !n.benim);
+      // Ekipten birinin istediği değişiklik, haberi olmadan onaya dönmez.
+      if (baska?.length && kesin !== true) return form({ baslik: 'Yine de onaylansın mı?', not: `${baska.map(n => `${n.kim}: “${n.metin}”`).join('\n')}\n\nOnaylarsanız not bize ulaşır ama değişiklik isteği sayılmaz.`, alanlar: [], dugme: 'Onayla', kaydet: () => IS.onayla(b, true) });
+      await notuKaydet(); b.disabled = true; try { await kararVer(id, 'onay', ''); sonraki(id); } finally { b.disabled = false; }
     },
+    async revizyon(b) {
+      if (Date.now() < kilit) return; const id = b.dataset.id, y = document.getElementById('yorum');
+      if (!await notuKaydet()) return; const i = bul('icerikler', id);
+      if (!y?.value.trim() && !notlari(i).length && !E.acikIsaret(s, i, E.surumler(s, i).son).length) { y?.closest('details')?.setAttribute('open', ''); y?.focus(); y?.scrollIntoView({ block: 'center' }); return bildir('Önce neyin değişmesini istediğinizi yazın'); }
+      b.disabled = true; try { await kararVer(id, 'revizyon', ''); sonraki(id); } finally { b.disabled = false; }
+    },
+    async notSil(b) { notAl(b.dataset.id, (await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'notSil', not: b.dataset.not })).icerik); ciz(); },
     onayKaydet(b) { form({ baslik: 'Dışarıdan gelen kararı kaydet', not: 'WhatsApp ya da telefonla gelen karar burada kayda geçsin. Ay ekranından paketi kapatınca kesinleşir.', alanlar: [{ ad: 'adina', etiket: 'Kararı veren', zorunlu: 1, deger: s.marka.kisi, yarim: 1 }, { ad: 'tur', etiket: 'Karar', tip: 'secim', secenek: [['onay', 'Onayladı'], ['revizyon', 'Revizyon istedi']], yarim: 1 }, { ad: 'metin', etiket: 'Not', tip: 'metin', satir: 3 }], async kaydet(v) { await kararVer(b.dataset.id, v.tur, v.metin, { adina: v.adina }); ciz(); } }); },
     async durum(b) { try { koy('icerikler', await cagir('POST', `icerik/${b.dataset.id}/durum`, { durum: b.dataset.v, rv: bul('icerikler', b.dataset.id).rv || 0 })); } catch (e) { if (e.kod === 409) await yenile(); throw e; } await yenile(); },
     yayinla(b) { form({ baslik: 'Yayımlandı olarak işaretle', alanlar: [{ ad: 'yayinUrl', etiket: 'Gönderi linki', tip: 'url', ipucu: 'İsteğe bağlı. Rapor, gönderiyi bu linkle eşleştirir.' }], dugme: 'Yayımlandı', async kaydet(v) { if (v.yayinUrl) koy('icerikler', await cagir('PUT', 'icerik/' + b.dataset.id, { ...v, rv: bul('icerikler', b.dataset.id).rv || 0 })); await IS.durum({ dataset: { id: b.dataset.id, v: 'yayinda' } }); } }); },
@@ -343,16 +364,21 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('drop', e => { const g = hedefGun(e), id = tasinan; izSil(); tasinan = null; if (g) { e.preventDefault(); const i = bul('icerikler', id); tasi(id, g.dataset.gun, i.tarih, i.rv || 0); } });
   document.addEventListener('dragend', () => { tasinan = null; izSil(); });
   document.addEventListener('error', gorselHatasi, true);
-  document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); } });
+  document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value || !s.ekip ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); if (!s.ekip) { clearTimeout(notSaati); notSaati = setTimeout(notuKaydet, 900); } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } else { const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === 'ArrowLeft' ? -1 : 1}"]`); if (g?.offsetParent) { e.preventDefault(); IS.dosyaGit(g); } } });
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
-  addEventListener('hashchange', e => { if (geriKarsila()) return history.pushState(null, '', e.oldURL); yonlendir(); });
+  document.addEventListener('focusout', e => { if (e.target.id === 'yorum' && !s.ekip && e.target.value.trim() !== e.target.dataset.ilk) notuKaydet(); });
+  addEventListener('pagehide', () => { if (!s.ekip) notuKaydet(); });
+  addEventListener('hashchange', e => { if (!s.ekip) notuKaydet(); if (geriKarsila()) return history.pushState(null, '', e.oldURL); yonlendir(); });
   // Sekmeye dönünce veri tazelenir; yazı yazılıyorsa dokunulmaz. Yanıt beklenirken yazılmaya başlandıysa gelen veri de alınmaz: ekranda görülmeyen hâl onaylanmasın.
-  const mesgul = () => !!(document.querySelector('dialog[open], .ay-tablo, .isaret-kip') || (x => x && x.value !== x.dataset.ilk && x.value)(document.getElementById('yorum')) || document.fullscreenElement);
+  const mesgul = () => !!(document.querySelector('dialog[open], .ay-tablo, .isaret-kip') || (x => x && x.value.trim() !== x.dataset.ilk && (x.value || !s.ekip))(document.getElementById('yorum')) || document.fullscreenElement);
   document.addEventListener('visibilitychange', async () => {
     // Gece açık kalan ana ekran sabah dünün işlerini göstermesin.
     if (!document.hidden && !s.marka && s.hedef === null && !document.querySelector('dialog[open]')) try { const y = await cagir('GET', 'markalar'); if (s.hedef === null && !document.querySelector('dialog[open]')) { Object.assign(s, y); ciz(); } } catch { /* bağlantı yoksa eldeki veri kalır */ }
+    if (document.hidden && s.marka && !s.ekip) notuKaydet();
     if (document.hidden || !s.marka || mesgul()) return; try { if (await yukle(s.marka.id, () => !mesgul())) ciz(); } catch { /* bağlantı yoksa eldeki veri kalır */ } });
+  // Aynı pakete iki kişi bakarken biri ötekinin notunu ve kararını yarım dakikada görür.
+  if (!s.ekip && !demo) setInterval(async () => { if (document.hidden || !s.marka || mesgul() || !s.icerikler.some(i => i.durum === 'onayda')) return; try { if (await yukle(s.marka.id, () => !mesgul())) ciz(); } catch { /* bağlantı yoksa eldeki veri kalır */ } }, 30000);
   yonlendir();
   return { s, yonlendir };
 }

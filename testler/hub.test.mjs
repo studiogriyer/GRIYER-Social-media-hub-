@@ -105,7 +105,7 @@ test('revizyon bölünmez; revizyon sürerken değişen onaylı içerik pakete k
   a.deepEqual((await al()).hazirlanan.includes(ay), true); await gon([x, y, z]); await isle(x, 'revizyon', 'bir'); await isle(y, 'revizyon', 'iki'); await isle(z, 'onay'); await kapat(ma, ay); a.equal(await hak(), 1);
   a.match((await gon([x])).v.hata, /Revizyondaki 1 içerik daha/); a.equal((await d(x)).durum, 'revizyon');
   a.equal((await ekip('PUT', 'icerik/' + z.id, { metin: 'yazım düzeltildi' })).v.durum, 'revizyon'); a.equal((await gon([x, y])).kod, 409);
-  a.equal((await ekip('POST', `donem/${A.id}/${ay}/geriAc`)).v.sayi, 3); a.equal(await hak(), 0); const g = await d(x); a.equal(g.durum, 'onayda'); a.equal(g.isaret.metin, 'bir'); a.equal(g.isaret.guncel, g.guncel); a.equal((await d(z)).isaret, undefined);
+  a.equal((await ekip('POST', `donem/${A.id}/${ay}/geriAc`)).v.sayi, 3); a.equal(await hak(), 0); const g = await d(x); a.equal(g.durum, 'onayda'); a.equal(g.isaret.notlar[0].metin, 'bir'); a.equal(g.isaret.guncel, g.guncel); a.deepEqual((await d(z)).isaret, { notlar: [] });
   a.equal((await kapat(ma, ay)).kod, 409); await isle(z, 'onay'); a.deepEqual((await kapat(ma, ay)).v, { onay: 1, revizyon: 2 }); a.equal(await hak(), 1); a.equal((await gon([x, y])).kod, 200); a.ok(!JSON.stringify(await al()).includes('"bag"'));
 });
 
@@ -142,4 +142,17 @@ test('pencere açıkken değişen içerik “yayında” yapılmaz; ben yanıtı
   const depo = bellekDepo([{ tur: 'marka', id: 'm', marka: null, veri: { id: 'm', ad: 'M' } }, { tur: 'icerik', id: 'i', marka: 'm', veri: { id: 'i', marka: 'm', ay: '2027-01', baslik: 'x', durum: 'onayli', guncel: 'g', rv: 3 } }]), E = { rol: 'ekip', ad: 'E' }, M = { rol: 'onay', ad: 'A', marka: 'm', baglanti: 'b1' };
   await istek(depo, E, 'PUT', 'icerik/i', { metin: 'değişti' }); await a.rejects(istek(depo, E, 'POST', 'icerik/i/durum', { durum: 'yayinda', rv: 3 }), { kod: 409 }); a.equal((await depo.al('icerik', 'i')).durum, 'onayda');
   a.equal((await istek(depo, E, 'POST', 'icerik/i/durum', { durum: 'yayinda', rv: 4 })).durum, 'yayinda'); a.equal((await istek(depo, M, 'GET', 'ben')).baglanti, 'b1');
+});
+
+test('ortak inceleme: herkesin notu ayrı durur, aynı anda yazılsa da kaybolmaz; kaldığı yerden başkası sürdürür', async () => {
+  const ay = '2027-06', { icerikler: [x] } = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ ay, baslik: 'Ortak', metin: 'm', linkler: ['https://a.com/1.jpg'] }] })).v; await ekip('POST', `marka/${A.id}/gonder`, { idler: [x.id] });
+  const kisi = async (ad, rol = 'onay') => mus((await ekip('POST', 'baglanti', { marka: A.id, ad, rol })).v.anahtar), can = await kisi('Can'), ece = await kisi('Ece'), bakan = await kisi('Bakan', 'izle'), ic = async f => (await f('GET', 'marka/' + A.id)).v.icerikler.find(i => i.id === x.id), de = (f, g) => f('POST', `icerik/${x.id}/olay`, g);
+  a.deepEqual((await Promise.all([de(can, { tur: 'not', metin: 'Logo büyüsün', once: '' }), de(ece, { tur: 'not', metin: 'Tarih 5 Haziran', once: '' })])).map(r => r.kod), [200, 200]); a.equal((await de(bakan, { tur: 'not', metin: 'z' })).kod, 403);
+  let e = await ic(ece); a.deepEqual(e.isaret.notlar.map(n => [n.kim, n.metin, !!n.benim]).sort(), [['Can', 'Logo büyüsün', false], ['Ece', 'Tarih 5 Haziran', true]]); a.ok(!JSON.stringify(e).includes('sahip')); a.equal((await kapat(ma, ay)).kod, 409, 'yalnız not, karar sayılmaz');
+  // Aynı linki iki kişi kullanıyorsa ötekinin yazısı görülmeden ezilmez.
+  a.equal((await de(can, { tur: 'not', metin: 'Bambaşka', once: '' })).kod, 409); a.equal((await de(can, { tur: 'not', metin: 'Logo büyüsün, sağa', once: 'Logo büyüsün' })).kod, 200);
+  a.equal((await de(can, { tur: 'revizyon', surum: 1, guncel: e.guncel })).kod, 200); a.equal((await ic(ece)).isaret.tur, 'revizyon'); a.equal((await ic(ece)).isaret.notlar.length, 2);
+  // İçerik değişirse karar düşer, notlar kalır.
+  await ekip('PUT', 'icerik/' + x.id, { saat: '10:10' }); a.equal((await kapat(ece, ay)).kod, 409); e = await ic(ece); a.equal(e.isaret.notlar.length, 2); await de(ece, { tur: 'revizyon', surum: 1, guncel: e.guncel }); a.deepEqual((await kapat(ece, ay)).v, { onay: 0, revizyon: 1 });
+  a.equal((await ma('GET', 'marka/' + A.id)).v.olaylar.find(o => o.icerik === x.id && o.tur === 'revizyon').metin, 'Can: Logo büyüsün, sağa\nEce: Tarih 5 Haziran');
 });
