@@ -54,7 +54,7 @@ T('sekmeye dönünce: tazeleme sürerken yazılan not ve odak kaybolmaz, ekran g
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.focus('#yorum'); await p.keyboard.type('Bir '); birak(); await p.waitForTimeout(500); await p.keyboard.type('iki');
   a.equal(await p.inputValue('#yorum'), 'Bir iki'); a.ok(!(await p.textContent('main')).includes('Bambaşka metin'));
   // Ekranda eski metin duruyorsa onay da eskisine aittir: sunucu reddeder, yenisi gösterilir.
-  await p.click('[data-is=onayla]'); await p.getByText('Bambaşka metin').first().waitFor(); a.equal((await icerik('n2')).durum, 'onayda'); await p.context().close();
+  await p.fill('#yorum', ''); await p.click('[data-is=onayla]'); await p.getByText('Bambaşka metin').first().waitFor(); a.equal((await icerik('n2')).durum, 'onayda'); await p.context().close();
 });
 T('ekran yeniden çizilince “Müşteri görmesin” seçimi ve yazma yeri kalır', async () => {
   const p = await sayfa('/ekip#nova.icerik.n3'); await p.waitForSelector('#yorum'); let birak; const bekle = new Promise(t => { birak = t; });
@@ -163,6 +163,14 @@ T('ortak inceleme: yarım not kendiliğinden kaydedilir, ekipten başka biri ba�
   // Yazıp hemen çıkınca da not kalır.
   await q.fill('#yorum', 'Yarım kalan'); await q.evaluate(() => { location.hash = '#simdi'; }); await q.waitForSelector('.gundem'); await q.waitForTimeout(400); await q.context().close();
   const r = await sayfa(`/m/${k1}#karar.${ay}`, false); await r.locator('.paket').waitFor(); a.match(await r.textContent('.paket'), /En son Can baktı/); a.match(await r.textContent('.paket'), /Can: Yarım kalan/);
-  // Başkasının değişiklik isteği sorulmadan onaya dönmez.
-  await r.evaluate(x => { location.hash = '#karar.' + x; }, L[0].id); await r.waitForSelector('[data-is=onayla]'); await r.click('[data-is=onayla]'); await r.locator('dialog').getByText('Can: “Logo da büyüsün”').waitFor(); await r.locator('dialog button[data-kapat]').first().click(); a.equal((await api('GET', 'marka/' + m.id)).v.icerikler.find(i => i.id === L[0].id).isaret.tur, 'revizyon'); await r.context().close();
+  // Başkasının notu dururken onaylanamaz.
+  await r.evaluate(x => { location.hash = '#karar.' + x; }, L[0].id); await r.waitForSelector('[data-is=onayla][aria-disabled=true]'); await r.locator('[data-is=onayla]').click({ force: true }); await r.locator('#bildirim').getByText('Not varken onaylanmaz').waitFor(); a.equal((await api('GET', 'marka/' + m.id)).v.icerikler.find(i => i.id === L[0].id).isaret.tur, 'revizyon'); await r.context().close();
+});
+T('onay kilitlenir: değiştirme yolu yok; hiç not yoksa ay “Yayın için onayla” ile kapanır', async () => {
+  const m = (await api('POST', 'marka', { ad: 'Kilit Marka', kisi: 'Defne' })).v, ay = '2031-05', { icerikler: L } = (await api('POST', `marka/${m.id}/toplu`, { satirlar: ['Bir iş', 'İki iş'].map((baslik, n) => ({ ay, tarih: `${ay}-0${n + 1}`, baslik, metin: 'm', linkler: ['https://a.b/1.png'] })) })).v; await api('POST', `marka/${m.id}/gonder`, { idler: L.map(i => i.id) });
+  const k = (await api('GET', 'marka/' + m.id)).v.baglantilar[0].anahtar, p = await sayfa(`/m/${k}#karar.${L[0].id}`, false); await p.waitForSelector('[data-is=onayla].ana');
+  await p.fill('#yorum', 'x'); await p.waitForSelector('[data-is=revizyon].ana'); a.equal(await p.getAttribute('[data-is=onayla]', 'aria-disabled'), 'true'); await p.fill('#yorum', ''); await p.click('[data-is=onayla].ana'); await p.locator('h1', { hasText: 'İki iş' }).waitFor(); await p.waitForTimeout(950); await p.click('[data-is=onayla]');
+  await p.locator('.onayli-dizi').waitFor(); a.equal(await p.locator('.onayli-dizi .levha').count(), 2); a.ok(!(await p.textContent('.paket')).includes('Değiştir'));
+  await p.locator('.onayli-dizi .levha').first().click(); await p.getByText('Onaylandı, yayına girecek').waitFor(); a.equal(await p.locator('#yorum, [data-is=onayla], [data-is=revizyon], [data-is=isaretle]').count(), 0); await p.getByText('Pakete dön').click();
+  await p.locator('.paket button', { hasText: 'Yayın için onayla' }).click(); await p.getByText('Mayıs 2031 yayın için onaylandı').waitFor(); a.ok((await api('GET', 'marka/' + m.id)).v.icerikler.every(i => i.durum === 'onayli')); await p.context().close();
 });

@@ -36,6 +36,8 @@ test('karar paket gönderilene dek taslaktır; revizyon paketle gider, paketle d
   const al = async () => (await ma('GET', 'marka/' + A.id)).v, ic = async () => (await al()).icerikler[0];
   a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1 })).kod, 400); a.match((await kapat(ma)).v.hata, /1 içeriğe henüz/);
   let r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 1, guncel: (await ic()).guncel }); a.equal(r.v.icerik.durum, 'onayda'); a.equal(r.v.icerik.isaret.tur, 'onay');
+  // Onay kesindir: karar, not ve işaret değişmez; içerik değişirse yeniden bakılır.
+  for (const g of [{ tur: 'revizyon', metin: 'x', surum: 1 }, { tur: 'not', metin: 'x' }, { tur: 'yorum', metin: 'x' }]) a.equal((await ma('POST', `icerik/${i1.id}/olay`, { ...g, guncel: (await ic()).guncel })).kod, 409); await ekip('PUT', 'icerik/' + i1.id, { saat: '11:11' });
   r = await ma('POST', `icerik/${i1.id}/olay`, { tur: 'revizyon', surum: 1, metin: 'daha açık', guncel: (await ic()).guncel }); a.equal(r.v.icerik.isaret.kim, 'Ayşe'); a.ok(!r.ham?.includes('"bag"')); a.ok(!(await al()).olaylar.some(o => o.tur === 'revizyon'), 'gönderilmeden kesinleşmez');
   a.deepEqual((await kapat(ma)).v, { onay: 0, revizyon: 1 }); a.equal((await kapat(ma)).kod, 409); let p = await al(); a.equal(p.icerikler[0].durum, 'revizyon'); a.equal(p.donemler[0].revizyon, 1); a.equal(p.olaylar.filter(o => o.tur === 'revizyon')[0].metin, 'daha açık');
   a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 1, guncel: p.icerikler[0].guncel })).kod, 409); a.equal((await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'bir de şu' })).kod, 409);
@@ -155,4 +157,13 @@ test('ortak inceleme: herkesin notu ayrı durur, aynı anda yazılsa da kaybolma
   // İçerik değişirse karar düşer, notlar kalır.
   await ekip('PUT', 'icerik/' + x.id, { saat: '10:10' }); a.equal((await kapat(ece, ay)).kod, 409); e = await ic(ece); a.equal(e.isaret.notlar.length, 2); await de(ece, { tur: 'revizyon', surum: 1, guncel: e.guncel }); a.deepEqual((await kapat(ece, ay)).v, { onay: 0, revizyon: 1 });
   a.equal((await ma('GET', 'marka/' + A.id)).v.olaylar.find(o => o.icerik === x.id && o.tur === 'revizyon').metin, 'Can: Logo büyüsün, sağa\nEce: Tarih 5 Haziran');
+});
+
+test('onay notsuz verilir ve kilitlenir; işaret kaldırılınca onay açılır; geri açılan pakette onay düzenlenebilir', async () => {
+  const ay = '2027-07', { icerikler: [x] } = (await ekip('POST', `marka/${A.id}/toplu`, { satirlar: [{ ay, baslik: 'Kilit', metin: 'm', linkler: ['https://a.com/1.jpg'] }] })).v; await ekip('POST', `marka/${A.id}/gonder`, { idler: [x.id] });
+  const de = g => ma('POST', `icerik/${x.id}/olay`, g), al = async () => (await ma('GET', 'marka/' + A.id)).v, ic = async () => (await al()).icerikler.find(i => i.id === x.id), onay = async () => de({ tur: 'onay', surum: 1, guncel: (await ic()).guncel }), t = (await al()).teslimler.find(k => k.icerik === x.id);
+  await de({ tur: 'not', metin: 'küçük bir şey' }); a.match((await onay()).v.hata, /Not varken/); await de({ tur: 'not', metin: '' });
+  const { olay } = (await de({ tur: 'yorum', metin: 'şurası', surum: 1, nokta: { t: t.id, x: 5, y: 5 } })).v; a.equal((await onay()).kod, 409); a.equal((await de({ tur: 'isaretSil', not: 'yok' })).kod, 404); a.equal((await de({ tur: 'isaretSil', not: olay.id })).kod, 200); a.ok(!(await al()).olaylar.some(o => o.id === olay.id));
+  a.equal((await onay()).kod, 200); a.equal((await onay()).kod, 409); a.deepEqual((await kapat(ma, ay)).v, { onay: 1, revizyon: 0 });
+  await ekip('POST', `donem/${A.id}/${ay}/geriAc`); a.equal((await ic()).isaret.tur, 'onay'); a.equal((await de({ tur: 'not', metin: 'vazgeçtik' })).kod, 200); a.equal((await kapat(ma, ay)).kod, 409, 'notu olan onay karar sayılmaz'); await de({ tur: 'not', metin: '' }); a.equal((await onay()).kod, 200); a.equal((await de({ tur: 'not', metin: 'z' })).kod, 409);
 });

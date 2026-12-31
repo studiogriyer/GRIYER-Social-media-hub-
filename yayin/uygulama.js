@@ -1470,6 +1470,10 @@ function yanitBekleyen(olaylar) {
   return Object.values(son);
 }
 var isareti = (i) => i.durum === "onayda" && i.isaret?.tur && i.isaret.guncel === i.guncel ? i.isaret : null;
+var kilitli = (i) => {
+  const k = isareti(i);
+  return k?.tur === "onay" && !k.acik;
+};
 var notlari = (i) => i.durum === "onayda" && i.isaret?.notlar || [];
 var revizyonHazir = (i) => i.durum === "revizyon" && !!i.karar && i.guncel > i.karar;
 var enAz = (l) => l.filter(Boolean).sort()[0] || null;
@@ -1681,7 +1685,7 @@ function paketHali(p, { ekip, izle: izle2, bugun }) {
 var halRozeti = (h) => html`<span class="durum d-${h.sinif}">${h.ad}</span>`;
 var paketeGir = (s, p) => {
   const k = bakilmayan(s, p.ay);
-  return html`<a class="dugme ana" href="${git(s, "karar", k.length ? k[0].id : p.ay)}">${!k.length ? "Paketi gönder" : p.bakilan ? "Devam et" : "İncele"}</a>`;
+  return html`<a class="dugme ana" href="${git(s, "karar", k.length ? k[0].id : p.ay)}">${!k.length ? p.degisiklik ? "Paketi gönder" : "Yayın için onayla" : p.bakilan ? "Devam et" : "İncele"}</a>`;
 };
 var paketEylemi = (s, p, ayda) => {
   if (!s.ekip) return p.hal === "onay" && s.ben.rol !== "izle" ? paketeGir(s, p) : "";
@@ -1730,25 +1734,25 @@ function karar(s, id) {
   if (id && !ayMi) return html`<div class="karsila sakin"><div><p class="buyuk">Bu içerik artık burada değil</p><p>Geri çekilmiş ya da silinmiş olabilir.</p><a class="dugme ana iri" href="${ilk ? git(s, "karar", ilk.ay) : git(s, "simdi")}">${ilk ? `${ayAdi(ilk.ay)} paketine dön` : "Ana sayfaya dön"}</a></div></div>`;
   if (!p || p.hal !== "onay") {
     const h = p && paketHali(p, { bugun: s.bugun });
-    return html`<div class="karsila sakin"><div><p class="buyuk">${s.gonderildi && s.gonderildi === p?.ay ? "Paket bize ulaştı. Teşekkürler." : p ? `${ayAdi(p.ay)}: ${h.ad}` : "Sizi bekleyen paket yok"}</p><p>${p?.hal === "revizyon" ? "Notlarınızın hepsini birlikte çalışıyoruz. Bitince paket yeniden onayınıza gelecek." : p ? "Bütün içerikler onaylı. Yayın takvimine göre paylaşılacak." : ""}</p><a class="dugme ana iri" href="${git(s, "simdi")}">Ana sayfaya dön</a></div></div>`;
+    return html`<div class="karsila sakin"><div><p class="buyuk">${s.gonderildi && s.gonderildi === p?.ay ? p.hal === "revizyon" ? "Paket bize ulaştı. Teşekkürler." : `${ayAdi(p.ay)} yayın için onaylandı. Teşekkürler.` : p ? `${ayAdi(p.ay)}: ${h.ad}` : "Sizi bekleyen paket yok"}</p><p>${p?.hal === "revizyon" ? "Notlarınızın hepsini birlikte çalışıyoruz. Bitince paket yeniden onayınıza gelecek." : p ? "Bütün içerikler onaylı. Yayın takvimine göre paylaşılacak." : ""}</p><a class="dugme ana iri" href="${git(s, "simdi")}">Ana sayfaya dön</a></div></div>`;
   }
   return paketOzeti(s, p);
 }
 function paketOzeti(s, p) {
   const L = paketIci(s, p.ay), kalan = bakilmayan(s, p.ay), D = L.filter((i) => isareti(i)?.tur === "revizyon"), O = L.filter((i) => isareti(i)?.tur === "onay"), hak = s.marka.revizyonHakki, izle2 = s.ben.rol === "izle" || s.ekip;
   const grup = (ad2, l, deger) => l.length ? html`<section><h2>${ad2} <small>${l.length}</small></h2>${l.map((i) => icerikSatiri(s, i, deger, "karar", notOzeti(i)))}</section>` : "";
-  const soz2 = !D.length ? "Değişiklik yok; gönderdiğinizde ay onaylanır ve yayına hazır olur." : hak && p.kullanilan >= hak ? `Bu ay için ${hak} revizyon paketi kullanıldı. Notlarınız yine iletilir; nasıl ilerleyeceğimizi birlikte konuşuruz.` : `Bütün değişiklikleri tek seferde çalışacağız. Bu, ${hak > 1 ? `${hak} revizyon hakkınızdan ${["birincisi", "ikincisi", "üçüncüsü"][p.kullanilan] || "sonuncusu"}` : `bu ayın ${p.kullanilan + 1}. revizyonu`}.`;
-  return html`<div class="paket"><header><h1>${ayAdi(p.ay)} paketi</h1><p>${kalan.length ? kalan.length === L.length ? `${L.length} içerik. Her birini onaylayın ya da değişiklik notu bırakın; hepsi bitince paketi bir kez gönderirsiniz.` : `${L.length} içeriğin ${L.length - kalan.length} tanesine baktınız. ${p.son ? `En son ${p.son.kim} baktı, ${saat(p.son.zaman)}. ` : ""}Siz ya da ekibinizden biri buradan devam edebilir.` : `Hepsine baktınız. Göndermeden önce son bir kez gözden geçirin.`}</p></header>
-    ${grup("Bakmadıklarınız", kalan, "Bak")}${grup("Değişiklik istedikleriniz", D, "Değiştir")}${grup("Onayladıklarınız", O, "Değiştir")}
-    ${izle2 ? "" : html`<footer class="karar-bar">${kalan.length ? html`<a class="dugme ana" href="${git(s, "karar", kalan[0].id)}">${kalan.length === L.length ? "İncelemeye başla" : `Kalan ${kalan.length} içeriğe bak`}</a>` : html`<p>${soz2}</p><button class="dugme ana" data-is="paketGonder" data-ay="${p.ay}">Paketi gönder</button>`}</footer>`}</div>`;
+  const yayina = !kalan.length && !D.length, soz2 = yayina ? `${L.length} içerik bu hâliyle yayına girecek.` : hak && p.kullanilan >= hak ? `Bu ay için ${hak} revizyon paketi kullanıldı. Notlarınız yine iletilir; nasıl ilerleyeceğimizi birlikte konuşuruz.` : `Bütün değişiklikleri tek seferde çalışacağız. Bu, ${hak > 1 ? `${hak} revizyon hakkınızdan ${["birincisi", "ikincisi", "üçüncüsü"][p.kullanilan] || "sonuncusu"}` : `bu ayın ${p.kullanilan + 1}. revizyonu`}.`;
+  return html`<div class="paket"><header><h1>${ayAdi(p.ay)} paketi</h1><p>${kalan.length ? kalan.length === L.length ? `${L.length} içerik. Her birini onaylayın ya da değişiklik notu bırakın; hepsi bitince paketi bir kez gönderirsiniz.` : `${L.length} içeriğin ${L.length - kalan.length} tanesine baktınız. ${p.son ? `En son ${p.son.kim} baktı, ${saat(p.son.zaman)}. ` : ""}Siz ya da ekibinizden biri buradan devam edebilir.` : yayina ? "Hepsini onayladınız, değişiklik isteğiniz yok. Yayına girecek içerikler aşağıda; ayı tek seferde onaylayın." : "Hepsine baktınız. Göndermeden önce değişiklik isteklerinizi son bir kez gözden geçirin."}</p></header>
+    ${grup("Bakmadıklarınız", kalan, "Bak")}${grup("Değişiklik istedikleriniz", D, "Değiştir")}${O.length ? html`<section><h2>Onayladıklarınız <small>${O.length}</small></h2><p class="soluk onayli-soz">Bu hâliyle yayına girecek. Değişmesi gereken bir şey olursa bize yazın.</p><div class="levhalar onayli-dizi">${O.map((i) => levha(s, i, "karar", html`<span>${i.tarih ? `${kisaTarih(i.tarih)}${i.saat ? " " + i.saat : ""}` : "tarih yok"}</span><span class="onay-im">✓ Onaylandı</span>`))}</div></section>` : ""}
+    ${izle2 ? "" : html`<footer class="karar-bar">${kalan.length ? html`<a class="dugme ana" href="${git(s, "karar", kalan[0].id)}">${kalan.length === L.length ? "İncelemeye başla" : `Kalan ${kalan.length} içeriğe bak`}</a>` : html`<p>${soz2}</p><button class="dugme ana" data-is="paketGonder" data-ay="${p.ay}">${yayina ? "Yayın için onayla" : "Paketi gönder"}</button>`}</footer>`}</div>`;
 }
 var OLAY = { geriAl: "kararını geri aldı", gonderim: "onaya gönderdi", surum: "yeni sürüm ekledi", durum: "durumu değiştirdi", yenidenOnay: "yeniden onaya aldı", cozuldu: "notu yanıtlandı saydı", onay: "onayladı", revizyon: "revizyon istedi", yorum: "" };
 var isaretler = (olay, v) => olay.filter((o) => o.nokta && o.surum === v).map((o, k) => ({ ...o, no: k + 1 }));
 function detay(s, i, sira) {
   const v = surumler(s, i), secili = Math.min(s.surum || v.son, v.son), liste = v.al(secili), n = sira ? sira.findIndex((x) => x.id === i.id) : -1;
-  const kararli = s.ben.rol !== "izle" && i.durum === "onayda", isr = isareti(i), eski = secili < v.son;
+  const kilit = !s.ekip && s.ben.rol !== "izle" && kilitli(i), kararli = s.ben.rol !== "izle" && i.durum === "onayda" && !kilit, isr = isareti(i), eski = secili < v.son;
   const olay = s.olaylar.filter((o) => o.icerik === i.id).sort((a, b) => a.zaman.localeCompare(b.zaman));
-  const M = s.ekip && s.duzen !== false, isaret = isaretler(olay, secili), revIste = !s.ekip && kararli && !eski && isr?.tur !== "revizyon" && acikIsaret(s, i, v.son).length;
+  const M = s.ekip && s.duzen !== false, isaret = isaretler(olay, secili), revIste = !s.ekip && kararli && !eski && isr?.tur !== "revizyon" && acikIsaret(s, i, v.son).length, notlu = !s.ekip && kararli && (acikIsaret(s, i, v.son).length || notlari(i).length), iste = notlu && isr?.tur !== "revizyon";
   let no2 = 0;
   const benimNot = !s.ekip && notlari(i).find((n2) => n2.benim)?.metin || "";
   return html`<div class="iki detay ${M ? "ekipli" : ""}"><aside class="sayfa panel">
@@ -1766,9 +1770,9 @@ function detay(s, i, sira) {
         ${s.ekip && i.sorumlu ? html`<div><dt>Sorumlu</dt><dd>${i.sorumlu}</dd></div>` : ""}
         ${i.yayinUrl ? html`<div><dt>Yayında</dt><dd><a href="${i.yayinUrl}" target="_blank" rel="noopener">Gönderiyi aç</a></dd></div>` : ""}</dl>`)}
       ${s.ekip && i.icNot ? bolum(++no2, "İç not", html`<p class="oku">${i.icNot}</p>`, "müşteri görmez") : ""}
-      ${olay.length || s.ekip || kararli || notlari(i).length ? bolum(++no2, "Notlar ve kararlar", html`${s.ekip && !["revizyon", "onayda"].includes(i.durum) && yanitBekleyen(s.olaylar).some((o) => o.icerik === i.id) ? html`<p class="bekler">Müşterinin notu yanıt bekliyor. <button class="yazi" data-is="cozuldu" data-id="${i.id}">Yanıtlandı say</button></p>` : ""}<div class="akis">${olay.map((o) => html`<div data-olay="${o.id}" class="olay ${o.tur} ${o.ic ? "ic" : ""}"><p><b>${o.adina || o.kim}</b> ${o.tur === "tarih" ? `yayın tarihini ${o.metin.split(">").map((x) => tarih(x) || "belirsiz").join(" → ")} yaptı` : o.tur === "durum" && o.metin === "onayda" ? "yeniden onaya aldı" : o.tur === "durum" ? `durumu “${DURUM[o.metin] || o.metin}” yaptı` : OLAY[o.tur]}${o.surum && (o.tur === "onay" || o.tur === "revizyon") ? ` · v${o.surum}` : ""}${o.adina ? html`<small> (${o.kim} kaydetti)</small>` : ""}${o.ic && o.tur === "yorum" ? html`<small> iç not</small>` : ""}<time>${saat(o.zaman)}</time></p>${o.metin && !["durum", "surum", "tarih"].includes(o.tur) ? html`<p class="soz">${o.nokta ? html`<button class="nokta-no" data-is="noktaGit" data-o="${o.id}" data-v="${o.surum}" aria-label="İşareti görselde göster">${isaretler(olay, o.surum).find((x) => x.id === o.id).no}</button> ` : ""}${o.metin}</p>` : ""}</div>`)}
+      ${olay.length || s.ekip || kararli || notlari(i).length ? bolum(++no2, "Notlar ve kararlar", html`${s.ekip && !["revizyon", "onayda"].includes(i.durum) && yanitBekleyen(s.olaylar).some((o) => o.icerik === i.id) ? html`<p class="bekler">Müşterinin notu yanıt bekliyor. <button class="yazi" data-is="cozuldu" data-id="${i.id}">Yanıtlandı say</button></p>` : ""}<div class="akis">${olay.map((o) => html`<div data-olay="${o.id}" class="olay ${o.tur} ${o.ic ? "ic" : ""}"><p><b>${o.adina || o.kim}</b> ${o.tur === "tarih" ? `yayın tarihini ${o.metin.split(">").map((x) => tarih(x) || "belirsiz").join(" → ")} yaptı` : o.tur === "durum" && o.metin === "onayda" ? "yeniden onaya aldı" : o.tur === "durum" ? `durumu “${DURUM[o.metin] || o.metin}” yaptı` : OLAY[o.tur]}${o.surum && (o.tur === "onay" || o.tur === "revizyon") ? ` · v${o.surum}` : ""}${o.adina ? html`<small> (${o.kim} kaydetti)</small>` : ""}${o.ic && o.tur === "yorum" ? html`<small> iç not</small>` : ""}<time>${saat(o.zaman)}</time></p>${o.metin && !["durum", "surum", "tarih"].includes(o.tur) ? html`<p class="soz">${o.nokta ? html`<button class="nokta-no" data-is="noktaGit" data-o="${o.id}" data-v="${o.surum}" aria-label="İşareti görselde göster">${isaretler(olay, o.surum).find((x) => x.id === o.id).no}</button> ` : ""}${o.metin}</p>` : ""}${!s.ekip && kararli && o.nokta && o.rol === "musteri" && o.zaman > (i.karar || "") ? html`<button class="yazi" data-is="isaretSil" data-id="${i.id}" data-not="${o.id}">İşareti kaldır</button>` : ""}</div>`)}
         ${s.ekip || kararli ? html`${notlari(i).filter((n2) => !n2.benim).map((n2) => html`<div class="olay taslak-not"><p><b>${n2.kim}</b> not yazdı${kararli && !s.ekip ? html` <button class="yazi" data-is="notSil" data-id="${i.id}" data-not="${n2.id}">Notu kaldır</button>` : ""}<time>${saat(n2.zaman)}</time></p><p class="soz">${n2.metin}</p></div>`)}<form data-form="yorum" data-id="${i.id}"><label class="${s.ekip ? "gizli" : ""}" for="yorum">${s.ekip ? "Not yazın" : "Notunuz"}</label><textarea id="yorum" name="metin" rows="${s.ekip ? 2 : 3}" data-ilk="${benimNot}" placeholder="${s.ekip ? "Not yazın" : "Yazdıkça kaydedilir"}">${bellek.getItem("hub.not." + i.id) ?? benimNot}</textarea>${s.ekip ? "" : html`<small class="soluk" role="status" data-not-durum>${benimNot ? "Kaydedildi. Ekibinizden linki olan herkes görür." : ""}</small>`}${s.ekip ? html`<div><label class="kutu"><input type="checkbox" name="ic"> Müşteri görmesin</label><span class="bosluk"></span><button class="dugme">Gönder</button></div>` : ""}</form>` : ""}</div>`, olay.length || "") : ""}
-      ${!s.ekip && kararli ? html`<div class="karar-bar">${eski ? html`<p>Eski sürüme bakıyorsunuz.</p><button class="dugme ana" data-is="surum" data-v="${v.son}">v${v.son} sürümüne geç</button>` : html`<button class="dugme ${revIste ? "ana" : ""}" data-is="revizyon" data-id="${i.id}" aria-pressed="${String(isr?.tur === "revizyon")}">${isr?.tur === "revizyon" ? "✓ Değişiklik istediniz" : `Değişiklik iste${revIste ? ` (${revIste} işaret)` : ""}`}</button><button class="dugme ${revIste || isr ? "" : "ana"}" data-is="onayla" data-id="${i.id}" aria-pressed="${String(isr?.tur === "onay")}">${isr?.tur === "onay" ? "✓ Onayladınız" : "Onayla"}</button>`}</div>` : !s.ekip && i.durum === "revizyon" ? html`<p class="paket-notu soluk">Bu içerik revizyonda. Ayın bütün değişiklikleri birlikte tamamlanıp tek paket olarak onayınıza gelecek.</p>` : ""}
+      ${!s.ekip && kararli ? html`<div class="karar-bar">${eski ? html`<p>Eski sürüme bakıyorsunuz.</p><button class="dugme ana" data-is="surum" data-v="${v.son}">v${v.son} sürümüne geç</button>` : html`<button class="dugme ${iste ? "ana" : ""}" data-is="revizyon" data-id="${i.id}" aria-pressed="${String(isr?.tur === "revizyon")}">${isr?.tur === "revizyon" ? "✓ Değişiklik istediniz" : `Değişiklik iste${revIste ? ` (${revIste} işaret)` : ""}`}</button><button class="dugme ${notlu || isr ? "" : "ana"}" data-is="onayla" data-id="${i.id}" aria-disabled="${String(!!notlu)}" aria-pressed="${String(isr?.tur === "onay")}">${isr?.tur === "onay" ? "✓ Onayladınız" : "Yayın için onayla"}</button>`}</div>` : kilit ? html`<div class="karar-bar"><p class="onay-im">✓ Onaylandı, yayına girecek</p>${((k) => html`<a class="dugme" href="${git(s, "karar", k ? k.id : i.ay)}">${k ? "Sıradakine bak" : "Pakete dön"}</a>`)(bakilmayan(s, i.ay)[0])}</div>` : !s.ekip && i.durum === "revizyon" ? html`<p class="paket-notu soluk">Bu içerik revizyonda. Ayın bütün değişiklikleri birlikte tamamlanıp tek paket olarak onayınıza gelecek.</p>` : ""}
     </aside>
     <section class="kuyu detay-sol" aria-label="Önizleme">
       <div class="detay-bar"><a class="dugme" href="${sira ? git(s, "karar", i.ay) : git(s, "icerik", i.ay)}">←<span class="geri-ad"> ${ayAdi(i.ay)}${sira ? " paketi" : ""}</span></a>
@@ -3412,6 +3416,14 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
       }
     });
   };
+  const dugmeleriAyarla = (id, metin) => {
+    const i = bul("icerikler", id), o = document.querySelector(".karar-bar [data-is=onayla]"), r = document.querySelector(".karar-bar [data-is=revizyon]");
+    if (!i || !o || !r) return;
+    const notlu = !!(metin || notlari(i).some((n) => !n.benim) || acikIsaret(s, i, surumler(s, i).son).length), karar2 = [o, r].some((x) => x.getAttribute("aria-pressed") === "true");
+    o.setAttribute("aria-disabled", notlu);
+    o.classList.toggle("ana", !notlu && !karar2);
+    r.classList.toggle("ana", notlu && !karar2);
+  };
   const sonraki = (id) => {
     kilitle();
     const i = bul("icerikler", id), L = paketIci(s, i.ay), n = L.findIndex((x) => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find((x) => bakilmayan(s, i.ay).includes(x));
@@ -3683,13 +3695,12 @@ ${nere(x)}`;
       const i = bul("icerikler", s.yol[1]) || bekleyenler(s)[0];
       kopyala(i[b.dataset.k]);
     },
-    async onayla(b, kesin) {
+    async onayla(b) {
       if (Date.now() < kilit) return;
-      const id = b.dataset.id, i = bul("icerikler", id), k = isareti(i), baska = k?.tur === "revizyon" && notlari(i).filter((n) => !n.benim);
-      if (baska?.length && kesin !== true) return form({ baslik: "Yine de onaylansın mı?", not: `${baska.map((n) => `${n.kim}: “${n.metin}”`).join("\n")}
-
-Onaylarsanız not bize ulaşır ama değişiklik isteği sayılmaz.`, alanlar: [], dugme: "Onayla", kaydet: () => IS.onayla(b, true) });
-      await notuKaydet();
+      const id = b.dataset.id;
+      if (!await notuKaydet()) return;
+      const i = bul("icerikler", id);
+      if (notlari(i).length || acikIsaret(s, i, surumler(s, i).son).length) return bildir("Not varken onaylanmaz. “Değişiklik iste”ye basın ya da notu kaldırın.");
       b.disabled = true;
       try {
         await kararVer(id, "onay", "");
@@ -3716,6 +3727,12 @@ Onaylarsanız not bize ulaşır ama değişiklik isteği sayılmaz.`, alanlar: [
       } finally {
         b.disabled = false;
       }
+    },
+    async isaretSil(b) {
+      const y = await cagir2("POST", `icerik/${b.dataset.id}/olay`, { tur: "isaretSil", not: b.dataset.not });
+      s.olaylar = s.olaylar.filter((o) => o.id !== b.dataset.not);
+      notAl(b.dataset.id, y.icerik);
+      ciz();
     },
     async notSil(b) {
       notAl(b.dataset.id, (await cagir2("POST", `icerik/${b.dataset.id}/olay`, { tur: "notSil", not: b.dataset.not })).icerik);
@@ -4225,6 +4242,7 @@ Onaylarsanız not bize ulaşır ama değişiklik isteği sayılmaz.`, alanlar: [
       if (!s.ekip) {
         clearTimeout(notSaati);
         notSaati = setTimeout(notuKaydet, 900);
+        dugmeleriAyarla(id, e.target.value.trim());
       }
     }
   });

@@ -16,6 +16,7 @@ export const gunu = z => new Date(z).toLocaleDateString('sv-SE', { timeZone: 'Eu
 
 export class Hata extends Error { constructor(kod, mesaj) { super(mesaj); this.kod = kod; } }
 const TAZELE = 'Bu işlem yapılamadı. Sayfayı yenileyip tekrar deneyin.', LINK_YOK = 'Geçerli bir link yapıştırın (https://…)', AY_YOK = 'Ayı 2026-11 gibi yazın', ICERIK_YOK = 'İçerik bulunamadı; geri çekilmiş ya da silinmiş olabilir.', IZLEYEN = 'Bu linkle yalnız bakabilirsiniz. Karar ve not için GRIYER’e yazın.';
+const KILITLI = 'Bu içerik onaylandı, yayına girecek. Değişmesi gerekiyorsa bize yazın.', NOTLU = 'Not varken onaylanmaz. “Değişiklik iste”ye basın ya da notu kaldırın.';
 const PAKET_BIZDE = 'Bu ayın paketi şu an GRIYER’de. Yeni notlarınızı bir sonraki pakette iletebilirsiniz.';
 const LISTE = ['platform', 'odak', 'sutunlar', 'hesaplar', 'planlar'];
 const yok = (k, m, kod = 400) => { if (!k) throw new Hata(kod, m); };
@@ -66,6 +67,8 @@ export function yanitBekleyen(olaylar) {
 
 /** Müşterinin bu içeriğe bıraktığı, paket gönderilene dek taslak kalan karar. İçerik o günden beri değiştiyse geçersizdir. */
 export const isareti = i => i.durum === 'onayda' && i.isaret?.tur && i.isaret.guncel === i.guncel ? i.isaret : null;
+/** Müşterinin onayladığı içerik yayına girer: kararı ve notu artık değişmez. İçerik değişirse ya da ekip paketi geri açarsa (`acik`) kilit kalkar. */
+export const kilitli = i => { const k = isareti(i); return k?.tur === 'onay' && !k.acik; };
 /** Paket gönderilene dek biriken notlar: müşteri ekibinden herkesin kendi notu ayrı durur, kimse başkasınınkini ezmez. */
 export const notlari = i => (i.durum === 'onayda' && i.isaret?.notlar) || [];
 const notMetni = (N, karar) => N.length > 1 || (N[0] && N[0].kim !== karar) ? N.map(n => `${n.kim}: ${n.metin}`).join('\n') : N[0]?.metin || '';
@@ -221,7 +224,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     if (tur === 'yorum') {
       yok(kim.rol !== 'izle', IZLEYEN, 403);
       yok(metin, 'Önce notunuzu yazın');
-      yok(ekip || i.durum === 'onayda', PAKET_BIZDE, 409);
+      yok(ekip || i.durum === 'onayda', PAKET_BIZDE, 409); yok(ekip || !kilitli(i), KILITLI, 409);
       let nokta; if (govde.nokta) {
         const n = govde.nokta, sayi = x => typeof x === 'number' && x >= 0 && x <= 100;
         yok(sayi(n.x) && sayi(n.y) && teslimler.some(t => t.icerik === i.id && t.id === n.t && (t.surum || 1) === surum), 'Siz bakarken görsel değişti. Yeni sürümde işaretleyin.', 409);
@@ -230,12 +233,12 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin, surum, ic: ekip && !!govde.ic, ...(nokta ? { nokta } : {}) }), icerik: sun(i) };
     }
     if (tur === 'cozuldu' && ekip) return { olay: await olayYaz({ marka: i.marka, icerik: i.id, tur, metin: '', surum, ic: true }), icerik: i };
-    yok(['onay', 'revizyon', 'not', 'notSil'].includes(tur), TAZELE);
+    yok(['onay', 'revizyon', 'not', 'notSil', 'isaretSil'].includes(tur), TAZELE);
     yok(kim.rol !== 'izle', IZLEYEN, 403);
-    // Karar paket gönderilene dek taslaktır: içeriğin durumu değişmez, müşteri istediği kadar değiştirir.
+    // Değişiklik isteği paket gönderilene dek düzenlenir; onay ise verildiği an kilitlenir.
     yok(i.durum === 'onayda', ekip ? 'Bu içerik şu an müşteride değil. Sayfayı yenileyip son hâline bakın.' : PAKET_BIZDE, 409);
     // Not ve karar birleşebilir işlemlerdir: aynı anda yazan iki kişiden biri hata almaz, ikisininki de kalır.
-    const birlestir = async f => { for (let n = 0; ; n++) { const e = n ? await depo.al('icerik', i.id) : i; yok(e?.durum === 'onayda', PAKET_BIZDE, 409); try { return { icerik: sun(await icerikYaz(e, { ...e, isaret: f(e) })) }; } catch (x) { if (x.kod !== 409 || n > 4 || x.son) throw x; } } };
+    const birlestir = async f => { for (let n = 0; ; n++) { const e = n ? await depo.al('icerik', i.id) : i; yok(e?.durum === 'onayda', PAKET_BIZDE, 409); if (!ekip) yok(!kilitli(e), KILITLI, 409); try { return { icerik: sun(await icerikYaz(e, { ...e, isaret: f(e) })) }; } catch (x) { if (x.kod !== 409 || n > 4 || x.son) throw x; } } };
     const adina = ekip ? String(govde.adina || '').slice(0, 120) || 'Müşteri' : null, sahip = ekip ? 'ekip:' + adina : sahibi(kim), yazan = adina || kim.ad;
     /** Kişinin içerikte tek notu vardır; yazdıkça güncellenir, boşaltınca kalkar. Aynı linki iki kişi kullanıyorsa biri ötekinin yazısını görmeden ezemez. */
     const notYaz = (e, m) => {
@@ -245,8 +248,12 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
       return m ? benim ? N.map(x => (x === benim ? { ...x, metin: m, zaman: simdi } : x)) : [...N, { id: kimlik(), kim: yazan, sahip, metin: m, zaman: simdi }] : N.filter(x => x !== benim);
     };
     // Nedeni kalmayan değişiklik isteği karar sayılmaz.
-    const isaretli = (await depo.liste('olay', { marka: i.marka })).some(o => o.icerik === i.id && o.nokta && o.rol === 'musteri' && o.zaman > (i.karar || ''));
-    const topla = (e, notlar) => { const x = { ...e.isaret, notlar }; return x.tur === 'revizyon' && !notlar.length && !isaretli ? { notlar } : x; };
+    let noktalar = (await depo.liste('olay', { marka: i.marka })).filter(o => o.icerik === i.id && o.nokta && o.rol === 'musteri' && o.zaman > (i.karar || ''));
+    if (tur === 'isaretSil') { yok(ekip || !kilitli(i), KILITLI, 409); const o = noktalar.find(x => x.id === govde.not); yok(o, 'İşaret bulunamadı. Sayfayı yenileyin.', 404); await depo.sil('olay', o.id); noktalar = noktalar.filter(x => x !== o); }
+    const isaretli = noktalar.length > 0;
+    // Notu olan onay da karar sayılmaz: onay “olduğu gibi yayına girsin” demektir.
+    const topla = (e, notlar) => { const x = { ...e.isaret, notlar }; return (x.tur === 'revizyon' && !notlar.length && !isaretli) || (x.tur === 'onay' && notlar.length) ? { notlar } : x; };
+    if (tur === 'isaretSil') return birlestir(e => topla(e, e.isaret?.notlar || []));
     if (tur === 'not') return birlestir(e => topla(e, notYaz(e, metin)));
     if (tur === 'notSil') return birlestir(e => topla(e, (e.isaret?.notlar || []).filter(x => x.id !== govde.not)));
     if (tur === 'revizyon') yok(metin || isaretli || i.isaret?.notlar?.length, 'Neyin değişmesini istediğinizi kısaca yazın');
@@ -255,6 +262,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     yok((ekip && !govde.guncel) || govde.guncel === i.guncel, 'Siz bakarken içerik güncellendi. Son hâlini görüp tekrar karar verin.', 409);
     return birlestir(e => {
       yok(e.guncel === i.guncel, 'Siz bakarken içerik güncellendi. Son hâlini görüp tekrar karar verin.', 409);
+      if (tur === 'onay' && !ekip && (metin || e.isaret?.notlar?.length || noktalar.some(o => o.surum === surum))) throw Object.assign(new Hata(409, NOTLU), { son: true });
       return { tur, surum, guncel: e.guncel, zaman: simdi, kim: kim.ad, rol: ekip ? 'ekip' : 'musteri', ...(kim.baglanti ? { bag: kim.baglanti } : {}), ...(adina ? { adina } : {}), notlar: metin || 'once' in govde ? notYaz(e, metin) : e.isaret?.notlar || [] };
     });
   }
@@ -327,7 +335,7 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
   if (yontem === 'POST' && p[0] === 'donem' && p[3] === 'geriAc') {
     const [marka, ay] = [p[1], p[2]]; await markaDenetle(marka); const d = await depo.al('donem', marka + ':' + ay), z = d?.sonKarar?.zaman;
     const l = (await depo.liste('icerik', { marka })).filter(i => i.ay === ay && z && i.karar === z && ['onayli', 'revizyon'].includes(i.durum)); yok(l.length, 'Geri açılacak paket yok.', 409);
-    await depo.yazToplu([...l.map(i => ['icerik', { ...i, durum: 'onayda', isaret: i.guncel === z ? { ...i.sonIsaret, guncel: simdi } : { notlar: i.sonIsaret?.notlar || [] }, karar: null, guncel: simdi, rv: (i.rv || 0) + 1 }]), ['donem', { ...d, revizyon: Math.max(0, (d.revizyon || 0) - (d.sonKarar.rev ? 1 : 0)), sonKarar: null, rv: (d.rv || 0) + 1 }], ...l.map(i => ['olay', olay({ marka, icerik: i.id, tur: 'durum', metin: 'onayda' })])]);
+    await depo.yazToplu([...l.map(i => ['icerik', { ...i, durum: 'onayda', isaret: i.guncel === z ? { ...i.sonIsaret, guncel: simdi, ...(i.sonIsaret?.tur === 'onay' ? { acik: true } : {}) } : { notlar: i.sonIsaret?.notlar || [] }, karar: null, guncel: simdi, rv: (i.rv || 0) + 1 }]), ['donem', { ...d, revizyon: Math.max(0, (d.revizyon || 0) - (d.sonKarar.rev ? 1 : 0)), sonKarar: null, rv: (d.rv || 0) + 1 }], ...l.map(i => ['olay', olay({ marka, icerik: i.id, tur: 'durum', metin: 'onayda' })])]);
     return { sayi: l.length };
   }
   // Seçilenleri tek seferde müşteriye açar. Revizyon parça parça gitmez: ayın revizyondaki bütün içerikleri aynı pakettedir.

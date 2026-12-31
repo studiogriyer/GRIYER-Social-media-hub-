@@ -45,7 +45,7 @@ test('sorumlu müşterinin hiçbir yanıtına girmez; ekipte, yedekte ve toplu e
   const M = (y, yol, g, k = onay) => cagir(y, yol, g, { 'x-hub-anahtar': k.anahtar }), paket = async () => gizli(await M('GET', 'marka/' + m.id), 'paket'), P = await paket(); a.equal(P.icerikler.length, 2); a.equal(P.raporlar.length, 1);
   gizli(await M('GET', 'marka/' + m.id, null, izle), 'izleyen'); gizli(await cagir('GET', 'marka/' + m.id, null, { cookie, 'x-hub-anahtar': onay.anahtar }), 'ekip önizlemesi'); gizli(await M('GET', 'ben'), 'ben');
   const karar = async (tur, metin) => gizli(await M('POST', `icerik/${i.id}/olay`, { tur, metin, surum: 1, guncel: (await paket()).icerikler.find(x => x.id === i.id).guncel }), tur);
-  await karar('yorum', 'x'); await karar('revizyon', 'x'); await karar('onay'); gizli(await M('POST', `donem/${m.id}/${ay}/karar`), 'paket kapanışı');
+  await karar('yorum', 'x'); await karar('revizyon', 'x'); await karar('not', ''); await karar('onay'); gizli(await M('POST', `donem/${m.id}/${ay}/karar`), 'paket kapanışı');
   for (const [y, yol] of [['GET', 'markalar'], ['GET', 'yedek'], ['PUT', 'icerik/' + i.id]]) { const z = await M(y, yol, { sorumlu: 'y' }); a.equal(z.kod, 404); a.ok(!z.ham.includes(SIR)); }
   // Atama müşterinin gördüğünü değiştirmez, iz bırakmaz; bayat sürümle yazılamaz.
   const once = JSON.stringify(await paket()), e = (await ekip('GET', 'marka/' + m.id)).v.icerikler.find(x => x.id === i.id);

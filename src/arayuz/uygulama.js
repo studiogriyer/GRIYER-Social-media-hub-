@@ -1,6 +1,6 @@
 // Uygulama: durum, yönlendirme ve eylemler.
 import { topluCoz, baglantiCoz } from '../baglanti.js';
-import { eksikler, revizyonHazir, isareti, notlari } from '../cekirdek.js';
+import { eksikler, revizyonHazir, notlari } from '../cekirdek.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, satirTopla, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
 import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
@@ -109,6 +109,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         bildir(e.message, true); return false;
       }
     }); };
+  // Not yazılmaya başlayınca asıl düğme “Değişiklik iste” olur; not silinince onay geri gelir.
+  const dugmeleriAyarla = (id, metin) => { const i = bul('icerikler', id), o = document.querySelector('.karar-bar [data-is=onayla]'), r = document.querySelector('.karar-bar [data-is=revizyon]'); if (!i || !o || !r) return;
+    const notlu = !!(metin || notlari(i).some(n => !n.benim) || E.acikIsaret(s, i, E.surumler(s, i).son).length), karar = [o, r].some(x => x.getAttribute('aria-pressed') === 'true'); o.setAttribute('aria-disabled', notlu); o.classList.toggle('ana', !notlu && !karar); r.classList.toggle('ana', notlu && !karar); };
   // Sıradaki, henüz bakılmamış içerik; kalmadıysa paketin özeti.
   const sonraki = id => { kilitle(); const i = bul('icerikler', id), L = E.paketIci(s, i.ay), n = L.findIndex(x => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find(x => E.bakilmayan(s, i.ay).includes(x)); git('karar', y ? y.id : i.ay); };
   const icerikAlanlari = (i = {}) => [
@@ -213,11 +216,12 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       pencere(html`<div class="form"><header><h2>Önizleme açılmıyor mu?</h2><button class="simge" data-kapat aria-label="Kapat">×</button></header><ol class="adimlar"><li>“Kaynağında aç” ile deneyin. Orada açılıyorsa ağınız ya da tarayıcınız yalnız önizlemeyi engelliyordur; dosyaya oradan bakabilirsiniz.</li><li>${google ? 'Google “Erişim izni gerekiyor” diyorsa dosya size açılmamıştır; izin istemeyin, bize bildirin.' : c.tur === 'figma' ? 'Figma giriş istiyorsa dosya size açılmamıştır; hesap açmayın, bize bildirin.' : 'Orada da açılmıyorsa bize bildirin.'}</li></ol><footer><span class="bosluk"></span><a class="dugme" href="${t?.url || ''}" target="_blank" rel="noopener">Kaynağında aç</a>${s.ekip || id.startsWith('klasor') ? '' : html`<button class="dugme ana" data-bildir>GRIYER’e bildir</button>`}</footer></div>`, { acildi(d, kapat) { d.querySelector('[data-bildir]')?.addEventListener('click', async () => { try { await cagir('POST', `teslim/${id}/kirik`, {}); kapat(); bildir('İletildi, bakıyoruz'); } catch (x) { bildir(x.message, true); } }); } });
     },
     kopyalaMetin(b) { const i = bul('icerikler', s.yol[1]) || E.bekleyenler(s)[0]; kopyala(i[b.dataset.k]); },
-    async onayla(b, kesin) {
-      if (Date.now() < kilit) return; const id = b.dataset.id, i = bul('icerikler', id), k = isareti(i), baska = k?.tur === 'revizyon' && notlari(i).filter(n => !n.benim);
-      // Ekipten birinin istediği değişiklik, haberi olmadan onaya dönmez.
-      if (baska?.length && kesin !== true) return form({ baslik: 'Yine de onaylansın mı?', not: `${baska.map(n => `${n.kim}: “${n.metin}”`).join('\n')}\n\nOnaylarsanız not bize ulaşır ama değişiklik isteği sayılmaz.`, alanlar: [], dugme: 'Onayla', kaydet: () => IS.onayla(b, true) });
-      await notuKaydet(); b.disabled = true; try { await kararVer(id, 'onay', ''); sonraki(id); } finally { b.disabled = false; }
+    async onayla(b) {
+      if (Date.now() < kilit) return; const id = b.dataset.id;
+      if (!await notuKaydet()) return; const i = bul('icerikler', id);
+      // Onay “bu hâliyle yayına girsin” demektir; notu olan içerik değişiklik isteğidir.
+      if (notlari(i).length || E.acikIsaret(s, i, E.surumler(s, i).son).length) return bildir('Not varken onaylanmaz. “Değişiklik iste”ye basın ya da notu kaldırın.');
+      b.disabled = true; try { await kararVer(id, 'onay', ''); sonraki(id); } finally { b.disabled = false; }
     },
     async revizyon(b) {
       if (Date.now() < kilit) return; const id = b.dataset.id, y = document.getElementById('yorum');
@@ -225,6 +229,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       if (!y?.value.trim() && !notlari(i).length && !E.acikIsaret(s, i, E.surumler(s, i).son).length) { y?.closest('details')?.setAttribute('open', ''); y?.focus(); y?.scrollIntoView({ block: 'center' }); return bildir('Önce neyin değişmesini istediğinizi yazın'); }
       b.disabled = true; try { await kararVer(id, 'revizyon', ''); sonraki(id); } finally { b.disabled = false; }
     },
+    async isaretSil(b) { const y = await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'isaretSil', not: b.dataset.not }); s.olaylar = s.olaylar.filter(o => o.id !== b.dataset.not); notAl(b.dataset.id, y.icerik); ciz(); },
     async notSil(b) { notAl(b.dataset.id, (await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'notSil', not: b.dataset.not })).icerik); ciz(); },
     onayKaydet(b) { form({ baslik: 'Dışarıdan gelen kararı kaydet', not: 'WhatsApp ya da telefonla gelen karar burada kayda geçsin. Ay ekranından paketi kapatınca kesinleşir.', alanlar: [{ ad: 'adina', etiket: 'Kararı veren', zorunlu: 1, deger: s.marka.kisi, yarim: 1 }, { ad: 'tur', etiket: 'Karar', tip: 'secim', secenek: [['onay', 'Onayladı'], ['revizyon', 'Revizyon istedi']], yarim: 1 }, { ad: 'metin', etiket: 'Not', tip: 'metin', satir: 3 }], async kaydet(v) { await kararVer(b.dataset.id, v.tur, v.metin, { adina: v.adina }); ciz(); } }); },
     async durum(b) { try { koy('icerikler', await cagir('POST', `icerik/${b.dataset.id}/durum`, { durum: b.dataset.v, rv: bul('icerikler', b.dataset.id).rv || 0 })); } catch (e) { if (e.kod === 409) await yenile(); throw e; } await yenile(); },
@@ -364,7 +369,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('drop', e => { const g = hedefGun(e), id = tasinan; izSil(); tasinan = null; if (g) { e.preventDefault(); const i = bul('icerikler', id); tasi(id, g.dataset.gun, i.tarih, i.rv || 0); } });
   document.addEventListener('dragend', () => { tasinan = null; izSil(); });
   document.addEventListener('error', gorselHatasi, true);
-  document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value || !s.ekip ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); if (!s.ekip) { clearTimeout(notSaati); notSaati = setTimeout(notuKaydet, 900); } } });
+  document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value || !s.ekip ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); if (!s.ekip) { clearTimeout(notSaati); notSaati = setTimeout(notuKaydet, 900); dugmeleriAyarla(id, e.target.value.trim()); } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } else { const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === 'ArrowLeft' ? -1 : 1}"]`); if (g?.offsetParent) { e.preventDefault(); IS.dosyaGit(g); } } });
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);
   document.addEventListener('focusout', e => { if (e.target.id === 'yorum' && !s.ekip && e.target.value.trim() !== e.target.dataset.ilk) notuKaydet(); });
