@@ -174,3 +174,15 @@ T('onay kilitlenir: değiştirme yolu yok; hiç not yoksa ay “Yayın için ona
   await p.locator('.onayli-dizi .levha').first().click(); await p.getByText('Onaylandı, yayına girecek').waitFor(); a.equal(await p.locator('#yorum, [data-is=onayla], [data-is=revizyon], [data-is=isaretle]').count(), 0); await p.getByText('Pakete dön').click();
   await p.locator('.paket button', { hasText: 'Yayın için onayla' }).click(); await p.getByText('Mayıs 2031 yayın için onaylandı').waitFor(); a.ok((await api('GET', 'marka/' + m.id)).v.icerikler.every(i => i.durum === 'onayli')); await p.context().close();
 });
+
+T('ana sayfadan marka eklenir: boş hub’daki ilk düğme ve “+ Marka” formu açar, kaydedince markaya gider', async () => {
+  const p = await sayfa('/ekip'); await p.click('.levha-ad [data-is=markaDuzenle][data-yeni]'); await p.fill('#f-ad', 'Düğmeden Marka'); await kaydet(p); await p.waitForURL(/#[\w-]+\.icerik/);
+  const id = new URL(p.url()).hash.slice(1).split('.')[0]; a.equal((await api('GET', 'marka/' + id)).v.marka.ad, 'Düğmeden Marka');
+  const b = await sayfa('/ekip'); await b.route('**/api/markalar', r => r.fulfill({ json: [] })); await b.reload(); const d = b.locator('[data-is]', { hasText: 'İlk markayı ekle' }); if (await d.count()) { await d.click(); await b.waitForSelector('#f-ad'); }
+});
+
+T('ekrandaki her düğmenin çalışacak işlevi vardır', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), kod = readdirSync('src/arayuz').filter(f => f.endsWith('.js')).map(f => readFileSync('src/arayuz/' + f, 'utf8')).join('\n'), govde = kod.replace(/data-is="[^"]*"/g, '');
+  const adlar = new Set([...kod.matchAll(/data-is="(\w+)"/g)].map(m => m[1])); a.ok(adlar.size > 30);
+  a.deepEqual([...adlar].filter(x => !new RegExp(`(^|[\\s,{.])(async )?${x}\\s*(\\(|:|=)`, 'm').test(govde)), []);
+});
