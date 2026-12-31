@@ -1,7 +1,7 @@
-// Instagram API (Instagram Login, graph.instagram.com). Resmî belgeye göre yazıldı; gerçek hesapla denenmedi. Ayrıntı: docs/RAPOR.md
+// Instagram API. İki yol: “Unified login” (yeni Meta uygulamaları, graph.facebook.com, hesap kimliğiyle) ve eski Instagram Login (graph.instagram.com, “me” ile). Gerçek hesapla denenmedi. Ayrıntı: docs/RAPOR.md
 import { HESAP, ayEkle, aySiniri, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
 
-const KOK = 'https://graph.instagram.com/', GUN30 = 30 * 86400;
+const KOK = 'https://graph.instagram.com/', KOK_FB = 'https://graph.facebook.com/', GUN30 = 30 * 86400;
 const HESAP_M = { reach: 'erisim', views: 'goruntulenme', accounts_engaged: 'etkilesen', total_interactions: 'etkilesim', likes: 'begeni', comments: 'yorum', saves: 'kaydetme', shares: 'paylasim', profile_links_taps: 'linkTik' };
 const TEKIL = ['reach', 'accounts_engaged'];
 const ICERIK_M = { reach: 'erisim', views: 'goruntulenme', likes: 'begeni', comments: 'yorum', saved: 'kaydetme', shares: 'paylasim', total_interactions: 'etkilesim' };
@@ -13,12 +13,12 @@ export class MetaHata extends Error { constructor(m, kod) { super(m); this.kod =
 export class ButceBitti extends Error {}
 
 /** @param butce {ag:number} çalışma başına dış istek hakkı; ücretsiz Workers planında toplam 50. */
-export function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = 'v26.0' }) {
+export function metaIstemcisi({ jeton, hesapId = null, fb = !!hesapId, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = 'v26.0' }) {
   return async function al(yol, p = {}, surumlu = true) {
     if (butce.ag < 1) throw new ButceBitti('İstek hakkı doldu'); butce.ag--;
-    let y, v;
+    let y, v; const tam = hesapId ? yol.replace(/^me(?=\/|$)/, hesapId) : yol;
     // Adres anahtarı taşır; hata iletisine ve günlüğe hiçbir zaman yazılmaz.
-    try { y = await getir(KOK + (surumlu ? surum + '/' : '') + yol + '?' + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(20000) }); v = await y.json(); }
+    try { y = await getir((fb ? KOK_FB : KOK) + (surumlu ? surum + '/' : '') + tam + '?' + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(20000) }); v = await y.json(); }
     catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra tekrar deneyin.', 0); }
     if (y.ok && !v.error) return v;
     const k = v.error?.code;
@@ -28,7 +28,16 @@ export function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { 
 /** Bu hatalarda tek tek denemenin anlamı yoktur. */
 const ciddi = e => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
 
-export const hesapBilgisi = al => al('me', { fields: 'user_id,username,account_type,followers_count' });
+export const hesapBilgisi = al => al('me', { fields: 'username,followers_count' });
+/** Unified login anahtarının gördüğü Instagram hesapları. İstatistik izni ve hesap ataması burada denetlenir; eksiği ekip Meta'daki yapılandırmada giderir. */
+export async function fbHesaplari(al) {
+  const izin = (await al('me/permissions')).data || [], var_ = ad => izin.some(x => x.permission === ad && x.status === 'granted');
+  const eksik = izin.length ? ['instagram_basic', 'instagram_manage_insights'].filter(x => !var_(x)) : [];
+  if (eksik.length) throw new MetaHata(`Meta’daki yapılandırmada şu izin eksik ya da verilmedi: ${eksik.join(', ')}. Ekleyip yeniden bağlanın.`, 10);
+  let L; const NOT = 'Meta hangi Instagram hesabının seçildiğini vermedi. Yapılandırmaya business_management iznini ekleyip yeniden bağlanın ve izin ekranında hesabı işaretleyin.';
+  try { L = (await al('me/assigned_instagram_accounts', { fields: 'id,username', limit: 100 })).data || []; } catch (e) { if (!(e instanceof MetaHata) || ![10, 100].includes(e.kod) && !(e.kod >= 200 && e.kod < 300)) throw e; throw new MetaHata(`${NOT} (kod ${e.kod})`, e.kod); }
+  if (!L.length) throw new MetaHata(NOT, 100); return L;
+}
 export async function jetonYenile(al, simdi) { const y = await al('refresh_access_token', { grant_type: 'ig_refresh_token' }, false); return y.access_token ? { jeton: y.access_token, bitis: new Date(Date.parse(simdi) + (y.expires_in || 60 * 86400) * 1000).toISOString() } : null; }
 
 const toplam = d => d?.total_value?.value ?? null;

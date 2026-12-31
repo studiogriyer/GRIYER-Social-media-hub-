@@ -37,20 +37,26 @@ Değeri olmayan alan "veri yok" kalır, sıfır sayılmaz. Tekil sayılar (eriş
 Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda, API yanıtında ve yedekte yer almaz. `IG_SIFRE` değişirse bütün hesaplar yeniden bağlanır.
 
 ### 2. Meta uygulaması (bir kez, bütün markalar için)
-1. developers.facebook.com → **My Apps → Create App**; kullanım amacı olarak Instagram. *(Düğme adları doğrulanmadı.)*
-2. **Instagram → API setup with Instagram login → Business login settings**: hub'ın gösterdiği dönüş adresini (`https://<hub adresi>/ig/donus`) OAuth redirect URI olarak ekleyin. Birebir aynı olmalı.
-3. Aynı sayfadaki **Instagram app ID** ve **Instagram app secret** değerlerini hub'a girin: herhangi bir marka → Raporlar → **Instagram’ı kur**. Şifreli saklanır, geri gösterilmez. (İstenirse Worker secret'ı olarak `IG_APP_ID` ve `IG_APP_SECRET`; bunlar varsa öncelik onlarındır.)
-4. İzinler: `instagram_business_basic` ve `instagram_business_manage_insights`. Hub paylaşım yapamaz, mesaj okuyamaz.
+Meta, Ekim 2026 sonundan beri açılan uygulamalarda eski “Instagram login”i vermiyor; yerine **Unified login** geldi. Hub ikisini de destekler, seçimi **Configuration ID** alanı belirler.
+
+1. developers.facebook.com → **My Apps → Create App** → *Manage messaging & content on Instagram*. Uygulama GRIYER işletme portföyüne bağlı olmalı.
+2. **Use cases → Instagram → API setup with Unified login → Create new configuration.** Gerekli izinler: `instagram_basic`, `instagram_manage_insights`, `business_management`. Son ikisi bu ekranda çıkmazsa: **Facebook Login for Business → Configurations** → aynı yapılandırmayı düzenleyin.
+3. **Redirect URL**: hub'ın gösterdiği adres (`https://<hub adresi>/ig/donus`), birebir aynı.
+4. Hub: herhangi bir marka → Raporlar → **Instagram’ı kur** → App ID ve App secret (App settings → Basic) ile Configuration ID. Şifreli saklanır, geri gösterilmez. (İstenirse Worker secret'ı: `IG_APP_ID`, `IG_APP_SECRET`, `IG_CONFIG_ID`.)
+
+Hub yalnız okur. Yapılandırmadan mesaj, yorum, paylaşım ve reklam yönetimi izinleri çıkarılabiliyorsa çıkarın.
 
 ### 3. Her marka için
-1. Instagram hesabı **profesyonel** olmalı ve Meta uygulamasına eklenmeli.
-2. Raporlar → **Instagram ile bağlan** (tarayıcıda o hesap açıksa) ya da **Müşteriye link gönder** (7 gün geçerli; müşteri kendi telefonunda izin verir, şifre paylaşılmaz).
-3. Açık hesap markadaki hesap adıyla aynı değilse bağlanmaz.
-4. Bağlanınca son üç ay alınır, geçen ayın taslağı hazırlanır. Anahtar 60 gün geçerlidir; bitmesine 25 gün kala kendiliğinden yenilenir. Yenilenemezse Raporlar'da **Yeniden bağla** çıkar.
+1. Hesap **profesyonel** olmalı. Uygulama incelemeden geçmediyse App roles → **Instagram Testers**'a eklenmeli ve hesap daveti kabul etmeli.
+2. Raporlar → **Instagram ile bağlan** ya da **Müşteriye link gönder** (7 gün geçerli; şifre paylaşılmaz).
+3. Açık hesap markadaki hesap adıyla aynı değilse bağlanmaz. İzin birden çok hesabı kapsıyorsa markadaki ad seçilir.
+4. Bağlanınca son üç ay alınır, geçen ayın taslağı hazırlanır. Unified login anahtarı süresizdir. Eski akışta 60 gündür ve 25 gün kala yenilenir. Bağlantı koparsa Raporlar'da **Yeniden bağla** çıkar.
 
-Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate token) ya da CSV.
+Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate access tokens) ya da CSV.
 
-**Erişim düzeyi:** Belge, Standard Access'in sahip olduğunuz ya da yönettiğiniz ve uygulamaya eklediğiniz profesyonel hesaplar için olduğunu söylüyor. Müşteri hesabının ajans uygulamasında "yönetilen hesap" sayılıp sayılmadığı, yani App Review gerekip gerekmediği **doğrulanmadı**. İlk markada görülecek; gerekirse CSV yolu inceleme beklemeden çalışır.
+**Erişim düzeyi:** Uygulamada rolü olmayan hesaplar için App Review (Advanced Access) gerekiyor; Instagram Tester olarak eklenen hesaplar inceleme beklemeden çalışmalı. İkisi de gerçek hesapla **doğrulanmadı**.
+
+**Kaynak:** Unified login adımları Meta'nın belgesinden değil (buradan açılamadı), gerçek hesapla deneyen geliştiricilerin notlarından: [trypost #592](https://github.com/trypostit/trypost/pull/592), [openreply #104](https://github.com/diwenne/openreply/issues/104).
 
 ### 4. Zamanlayıcı
 `wrangler.toml` içindeki cron günlük işi çalıştırır: takipçi sayısı, açık hikâyeler, anahtar yenileme; ayın 3–12'si önceki ayın çekimi ve taslak rapor.

@@ -309,3 +309,25 @@ test('Instagram: görüntülenmenin kimden ve nereden geldiği 31 günde iki par
   const { hesap: h, uyari } = await hesapCek(al(true), '2026-10', '2026-11-03T03:00:00Z'); a.equal(h.disGor.d, 140); a.equal(h.gorGonderi.d, 120); a.equal(h.gorReel.d, 60); a.equal(h.gorReklam.d, 20); a.ok(!h.profil); a.deepEqual(uyari, []);
   const b = await hesapCek(al(false), '2026-10', '2026-11-03T03:00:00Z'); a.equal(b.hesap.goruntulenme.d, 200); a.ok(!b.hesap.disGor); a.deepEqual(b.uyari, []);
 });
+
+test('Unified login: yapılandırma numarasıyla bağlanır, hesap kimliğiyle okur, süresiz anahtar yenilenmez; eksik izin ve hesap açıkça söylenir', async () => {
+  const UZUN = 'EAAuydurma0123456789anahtar', ig = sahteInstagram({ hesap: 'markaa', simdi: () => new Date(SIMDI) }), kos = async (ek = {}) => {
+    const L = [], getir = async (u, o) => {
+      const q = new URL(u); L.push(q); if (q.hostname !== 'graph.facebook.com') throw new Error('beklenmeyen adres ' + q.hostname); const y = q.pathname.replace(/^\/v[\d.]+\//, '');
+      if (y === 'oauth/access_token') return ek.takas ? Response.json({ error: { code: 1, message: 'gizli-uygulama-anahtari-1' } }, { status: 400 }) : Response.json({ access_token: UZUN, token_type: 'bearer' });
+      if (y === 'me/permissions') return Response.json({ data: (ek.izin || ['instagram_basic', 'instagram_manage_insights', 'business_management']).map(permission => ({ permission, status: 'granted' })) });
+      if (y === 'me/assigned_instagram_accounts') return Response.json({ data: ek.hesaplar || [{ id: '17841400000000001', username: 'markaa' }] });
+      a.match(y, /^17841400000000001(\/|$)/, 'hesap kimliği yerine me kullanıldı: ' + y); q.pathname = q.pathname.replace('17841400000000001', 'me'); return ig(q.href, o);
+    }, k = kur(getir); if (ek.marka) await k.depo.yaz('marka', { id: 'a', ad: 'a', ...ek.marka }); await k.cagir(ekipK, 'POST', 'rapor/uygulama', { kimlik: '123456789', gizli: 'gizli-uygulama-anahtari-1', ayar: '987654321' });
+    const git = (yol, cerez) => igYolu({ env, depo: k.depo, url: new URL(yol, 'https://h.t'), cerez, simdi: SIMDI, getir }), z = await git((await k.cagir(ekipK, 'POST', 'rapor/davet', { marka: 'a' })).yol), u = new URL(z.git);
+    return { ...k, L, u, getir, s: await git('/ig/donus?code=KOD&state=' + u.searchParams.get('state'), z.cerez) };
+  };
+  const k = await kos(); a.match(k.u.href, /^https:\/\/www\.facebook\.com\/v[\d.]+\/dialog\/oauth\?/); a.equal(k.u.searchParams.get('config_id'), '987654321'); a.equal(k.u.searchParams.get('override_default_response_type'), 'true'); a.equal(k.u.searchParams.has('scope'), false);
+  a.equal(k.s.tamam, true, k.s.mesaj); a.equal(k.L[0].searchParams.get('redirect_uri'), 'https://h.t/ig/donus'); const b = await k.depo.al('iganahtar', 'a'); a.equal(b.bitis, null); a.equal(b.igId, '17841400000000001');
+  await k.cagir(ekipK, 'POST', 'rapor/cek', { marka: 'a', ay: '2026-11' }); a.ok((await k.depo.al('raporveri', 'a:2026-11')).icerikler.length); a.ok(!JSON.stringify(await k.cagir(ekipK, 'GET', 'rapor/kaynak/a')).includes(UZUN));
+  await k.depo.yaz('iganahtar', { ...b, yenilendi: '2026-01-01T00:00:00.000Z' }); const g = await zamanli(env, { depo: k.depo, getir: k.getir, simdi: SIMDI }); a.deepEqual(g.hata, []); a.ok(!k.L.some(x => /refresh/.test(x.pathname)));
+  // Meta sayfasında üretilen anahtar yapıştırılınca da aynı yoldan gider.
+  const e = await k.cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'b', anahtar: UZUN }); a.equal(e.hesap, 'markaa');
+  for (const [ek, m] of [[{ takas: 1 }, /kod 1/], [{ izin: ['instagram_basic'] }, /instagram_manage_insights/], [{ hesaplar: [] }, /business_management/], [{ hesaplar: [{ id: '1', username: 'bir' }, { id: '2', username: 'iki' }] }, /@bir, @iki/]]) { const x = await kos(ek); a.equal(x.s.tamam, false); a.match(x.s.mesaj, m); a.ok(!x.s.mesaj.includes('gizli-uygulama')); a.equal(await x.depo.al('iganahtar', 'a'), null); }
+  a.equal((await kos({ marka: { hesap: '@MarkaA' }, hesaplar: [{ id: '2', username: 'iki' }, { id: '17841400000000001', username: 'markaa' }] })).s.tamam, true);
+});

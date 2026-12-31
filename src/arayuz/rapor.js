@@ -303,8 +303,8 @@ export const raporEylem = {
   },
   rpUygulama(o) {
     if (o.s.rp && !o.s.rp.sifreHazir) return bildir('Önce sunucuda IG_SIFRE tanımlanmalı: docs/RAPOR.md', true);
-    o.form({ baslik: 'Meta uygulaması', not: 'Bir kez kurulur, bütün markalarda kullanılır. Bilgiler Meta’nın geliştirici sayfasında: Instagram → API setup with Instagram login. Dönüş adresini de oraya ekleyin.', alanlar: [{ ad: 'donus', etiket: 'Dönüş adresi (redirect URI)', deger: location.origin + '/ig/donus' }, { ad: 'kimlik', etiket: 'Instagram uygulama kimliği', zorunlu: 1 }, { ad: 'gizli', etiket: 'Instagram gizli anahtarı', tip: 'password', zorunlu: 1, ipucu: 'Şifreli saklanır, bir daha gösterilmez.' }],
-      async kaydet(v) { await o.cagir('POST', 'rapor/uygulama', { kimlik: v.kimlik, gizli: v.gizli }); await tazele(o); bildir('Kaydedildi. Artık markaları bağlayabilirsiniz.'); } });
+    o.form({ baslik: 'Meta uygulaması', not: 'Bir kez kurulur, bütün markalarda kullanılır. Meta’da: Use cases → Instagram → API setup with Unified login. Dönüş adresini orada Redirect URL alanına kaydedin.', alanlar: [{ ad: 'donus', etiket: 'Dönüş adresi (redirect URI)', deger: location.origin + '/ig/donus' }, { ad: 'kimlik', etiket: 'App ID', zorunlu: 1, ipucu: 'App settings → Basic' }, { ad: 'gizli', etiket: 'App secret', tip: 'password', zorunlu: 1, ipucu: 'Aynı sayfada. Şifreli saklanır, bir daha gösterilmez.' }, { ad: 'ayar', etiket: 'Configuration ID', ipucu: 'Create new configuration deyince çıkan numara. Yalnız eski tip uygulamada (Instagram login) boş bırakın.' }],
+      async kaydet(v) { await o.cagir('POST', 'rapor/uygulama', { kimlik: v.kimlik, gizli: v.gizli, ayar: v.ayar }); await tazele(o); bildir('Kaydedildi. Artık markaları bağlayabilirsiniz.'); } });
   },
   async rpYukle(o, b) {
     const { s, cagir, ciz, bul } = o;

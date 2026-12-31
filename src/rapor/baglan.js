@@ -1,4 +1,5 @@
-// “Instagram ile bağlan”: Meta'nın Business Login akışı. Resmî belgenin özetine göre yazıldı; gerçek uygulamayla denenmedi. Ayrıntı: docs/RAPOR.md
+// “Instagram ile bağlan”. Meta, Ekim 2026 sonundan beri açılan uygulamalarda yalnız “Unified login”i veriyor: izinler adreste değil, Meta'daki yapılandırmada (config_id) durur.
+// Yapılandırma numarası girilmediyse eski Instagram Login akışı çalışır. İkisi de gerçek uygulamayla denenmedi. Ayrıntı: docs/RAPOR.md
 import { MetaHata } from './meta.js';
 import { sifreCoz } from './sifre.js';
 
@@ -8,8 +9,8 @@ const enc = new TextEncoder(), b64y = b => btoa(String.fromCharCode(...new Uint8
 
 /** Uygulama kimliği: önce Worker değişkenleri, yoksa hub'dan girilip şifreli saklanan. Yoksa null. */
 export async function uygulamaAl(env, depo) {
-  if (env.IG_APP_ID && env.IG_APP_SECRET) return { kimlik: String(env.IG_APP_ID), gizli: String(env.IG_APP_SECRET) };
-  const u = await depo.al('iganahtar', UYGULAMA), gizli = u && await sifreCoz(env, u.sifreli, UYGULAMA); return gizli ? { kimlik: u.kimlik, gizli } : null;
+  if (env.IG_APP_ID && env.IG_APP_SECRET) return { kimlik: String(env.IG_APP_ID), gizli: String(env.IG_APP_SECRET), ayar: env.IG_CONFIG_ID ? String(env.IG_CONFIG_ID) : null };
+  const u = await depo.al('iganahtar', UYGULAMA), gizli = u && await sifreCoz(env, u.sifreli, UYGULAMA); return gizli ? { kimlik: u.kimlik, gizli, ayar: u.ayar || null } : null;
 }
 
 /* Davet ve dönüş belgesi: imzalı ve süreli. Yalnız hangi markanın bağlanacağını söyler; hiçbir veriye erişim vermez. */
@@ -19,14 +20,24 @@ export async function imzaCoz(env, s, tur, simdi) {
   try { const [g, i] = String(s || '').split('.'); if (!await crypto.subtle.verify('HMAC', await anahtar(env), b64(i), enc.encode(g))) return null; const v = JSON.parse(new TextDecoder().decode(b64(g))); return v.tur === tur && v.son > simdi ? v : null; } catch { return null; }
 }
 
-export const izinAdresi = (kimlik, donus, durum) => 'https://www.instagram.com/oauth/authorize?' + new URLSearchParams({ client_id: kimlik, redirect_uri: donus, response_type: 'code', scope: IZIN.join(','), state: durum });
+const FB_SURUM = 'v26.0';
+export const izinAdresi = ({ kimlik, ayar }, donus, durum, surum = FB_SURUM) => ayar
+  // prompt=login: Meta hem Instagram hem Facebook ile giriş düğmesini gösterir; tarayıcıda açık kalmış başka hesapla sessizce bağlanılmaz.
+  ? `https://www.facebook.com/${surum}/dialog/oauth?` + new URLSearchParams({ client_id: kimlik, config_id: ayar, redirect_uri: donus, response_type: 'code', override_default_response_type: 'true', prompt: 'login', state: durum })
+  : 'https://www.instagram.com/oauth/authorize?' + new URLSearchParams({ client_id: kimlik, redirect_uri: donus, response_type: 'code', scope: IZIN.join(','), state: durum });
 
 /** Tek kullanımlık kodu 60 günlük anahtara çevirir. Hata iletisinde kod, gizli anahtar ya da adres geçmez. */
-export async function koduCevir({ kimlik, gizli, kod, donus, simdi, getir }) {
+export async function koduCevir({ kimlik, gizli, ayar, kod, donus, simdi, getir, surum = FB_SURUM }) {
   const al = async (adres, o) => {
     let y, v; try { y = await getir(adres, { ...o, signal: AbortSignal.timeout(20000) }); v = await y.json(); } catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra tekrar deneyin.', 0); }
-    if (!y.ok || v.error || v.error_type) throw new MetaHata('Instagram bağlantıyı tamamlamadı. Meta uygulamasının kimliğini, gizli anahtarını ve dönüş adresini kontrol edip tekrar deneyin.', v.error?.code ?? v.code ?? y.status); return v;
+    if (!y.ok || v.error || v.error_type) { const no = v.error?.code ?? v.code ?? y.status; throw new MetaHata(`Instagram bağlantıyı tamamlamadı. Meta uygulamasının kimliğini, gizli anahtarını ve dönüş adresini kontrol edip tekrar deneyin. (kod ${Number(no) || 0})`, no); } return v;
   };
+  if (ayar) {
+    // Dönen anahtar işletmenin sistem kullanıcısınındır; süresi yoksa bitiş boş kalır ve yenilenmez.
+    const f = await al(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik, client_secret: gizli, redirect_uri: donus, code: String(kod).replace(/#_$/, '') }));
+    if (!f.access_token) throw new MetaHata('Instagram bağlantıyı tamamlamadı. Tekrar deneyin.', 0);
+    return { jeton: f.access_token, fb: true, bitis: f.expires_in ? new Date(Date.parse(simdi) + f.expires_in * 1000).toISOString() : null };
+  }
   const k = await al('https://api.instagram.com/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: kimlik, client_secret: gizli, grant_type: 'authorization_code', redirect_uri: donus, code: String(kod).replace(/#_$/, '') }) }), b = Array.isArray(k.data) ? k.data[0] : k, izin = b?.permissions && [].concat(b.permissions).join(',');
   if (izin && !IZIN.every(x => izin.includes(x))) throw new MetaHata('İstatistik izni verilmedi. Yeniden bağlanıp bütün izinleri açık bırakın.', 10);
   const u = await al('https://graph.instagram.com/access_token?' + new URLSearchParams({ grant_type: 'ig_exchange_token', client_secret: gizli, access_token: b?.access_token || '' }));

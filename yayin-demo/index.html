@@ -4294,10 +4294,10 @@ ${location.origin}${yol}`;
     if (o.s.rp && !o.s.rp.sifreHazir) return bildir("Önce sunucuda IG_SIFRE tanımlanmalı: docs/RAPOR.md", true);
     o.form({
       baslik: "Meta uygulaması",
-      not: "Bir kez kurulur, bütün markalarda kullanılır. Bilgiler Meta’nın geliştirici sayfasında: Instagram → API setup with Instagram login. Dönüş adresini de oraya ekleyin.",
-      alanlar: [{ ad: "donus", etiket: "Dönüş adresi (redirect URI)", deger: location.origin + "/ig/donus" }, { ad: "kimlik", etiket: "Instagram uygulama kimliği", zorunlu: 1 }, { ad: "gizli", etiket: "Instagram gizli anahtarı", tip: "password", zorunlu: 1, ipucu: "Şifreli saklanır, bir daha gösterilmez." }],
+      not: "Bir kez kurulur, bütün markalarda kullanılır. Meta’da: Use cases → Instagram → API setup with Unified login. Dönüş adresini orada Redirect URL alanına kaydedin.",
+      alanlar: [{ ad: "donus", etiket: "Dönüş adresi (redirect URI)", deger: location.origin + "/ig/donus" }, { ad: "kimlik", etiket: "App ID", zorunlu: 1, ipucu: "App settings → Basic" }, { ad: "gizli", etiket: "App secret", tip: "password", zorunlu: 1, ipucu: "Aynı sayfada. Şifreli saklanır, bir daha gösterilmez." }, { ad: "ayar", etiket: "Configuration ID", ipucu: "Create new configuration deyince çıkan numara. Yalnız eski tip uygulamada (Instagram login) boş bırakın." }],
       async kaydet(v) {
-        await o.cagir("POST", "rapor/uygulama", { kimlik: v.kimlik, gizli: v.gizli });
+        await o.cagir("POST", "rapor/uygulama", { kimlik: v.kimlik, gizli: v.gizli, ayar: v.ayar });
         await tazele(o);
         bildir("Kaydedildi. Artık markaları bağlayabilirsiniz.");
       }
@@ -5957,6 +5957,7 @@ function ornekVeri(bugun2) {
 
 // src/rapor/meta.js
 var KOK = "https://graph.instagram.com/";
+var KOK_FB = "https://graph.facebook.com/";
 var GUN30 = 30 * 86400;
 var HESAP_M = { reach: "erisim", views: "goruntulenme", accounts_engaged: "etkilesen", total_interactions: "etkilesim", likes: "begeni", comments: "yorum", saves: "kaydetme", shares: "paylasim", profile_links_taps: "linkTik" };
 var TEKIL = ["reach", "accounts_engaged"];
@@ -5970,13 +5971,14 @@ var MetaHata = class extends Error {
 };
 var ButceBitti = class extends Error {
 };
-function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = "v26.0" }) {
+function metaIstemcisi({ jeton, hesapId = null, fb = !!hesapId, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = "v26.0" }) {
   return async function al2(yol, p = {}, surumlu = true) {
     if (butce.ag < 1) throw new ButceBitti("İstek hakkı doldu");
     butce.ag--;
     let y, v;
+    const tam = hesapId ? yol.replace(/^me(?=\/|$)/, hesapId) : yol;
     try {
-      y = await getir(KOK + (surumlu ? surum + "/" : "") + yol + "?" + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(2e4) });
+      y = await getir((fb ? KOK_FB : KOK) + (surumlu ? surum + "/" : "") + tam + "?" + new URLSearchParams({ ...p, access_token: jeton }), { signal: AbortSignal.timeout(2e4) });
       v = await y.json();
     } catch {
       throw new MetaHata("Instagram yanıt vermedi. Biraz sonra tekrar deneyin.", 0);
@@ -5987,7 +5989,22 @@ function metaIstemcisi({ jeton, getir = (...a) => fetch(...a), butce = { ag: 45 
   };
 }
 var ciddi = (e) => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
-var hesapBilgisi = (al2) => al2("me", { fields: "user_id,username,account_type,followers_count" });
+var hesapBilgisi = (al2) => al2("me", { fields: "username,followers_count" });
+async function fbHesaplari(al2) {
+  const izin = (await al2("me/permissions")).data || [], var_ = (ad2) => izin.some((x) => x.permission === ad2 && x.status === "granted");
+  const eksik = izin.length ? ["instagram_basic", "instagram_manage_insights"].filter((x) => !var_(x)) : [];
+  if (eksik.length) throw new MetaHata(`Meta’daki yapılandırmada şu izin eksik ya da verilmedi: ${eksik.join(", ")}. Ekleyip yeniden bağlanın.`, 10);
+  let L;
+  const NOT = "Meta hangi Instagram hesabının seçildiğini vermedi. Yapılandırmaya business_management iznini ekleyip yeniden bağlanın ve izin ekranında hesabı işaretleyin.";
+  try {
+    L = (await al2("me/assigned_instagram_accounts", { fields: "id,username", limit: 100 })).data || [];
+  } catch (e) {
+    if (!(e instanceof MetaHata) || ![10, 100].includes(e.kod) && !(e.kod >= 200 && e.kod < 300)) throw e;
+    throw new MetaHata(`${NOT} (kod ${e.kod})`, e.kod);
+  }
+  if (!L.length) throw new MetaHata(NOT, 100);
+  return L;
+}
 var toplam = (d2) => d2?.total_value?.value ?? null;
 var kirilim = (d2) => Object.fromEntries((d2?.total_value?.breakdowns?.[0]?.results || []).map((r) => [r.dimension_values?.[0], r.value]));
 async function metrikler(al2, yol, adlar, p, uyari) {
@@ -6161,9 +6178,9 @@ var UYGULAMA = "_uygulama";
 var enc2 = new TextEncoder();
 var b64y = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function uygulamaAl(env2, depo3) {
-  if (env2.IG_APP_ID && env2.IG_APP_SECRET) return { kimlik: String(env2.IG_APP_ID), gizli: String(env2.IG_APP_SECRET) };
+  if (env2.IG_APP_ID && env2.IG_APP_SECRET) return { kimlik: String(env2.IG_APP_ID), gizli: String(env2.IG_APP_SECRET), ayar: env2.IG_CONFIG_ID ? String(env2.IG_CONFIG_ID) : null };
   const u = await depo3.al("iganahtar", UYGULAMA), gizli = u && await sifreCoz(env2, u.sifreli, UYGULAMA);
-  return gizli ? { kimlik: u.kimlik, gizli } : null;
+  return gizli ? { kimlik: u.kimlik, gizli, ayar: u.ayar || null } : null;
 }
 var anahtar2 = (env2) => crypto.subtle.importKey("raw", enc2.encode("hub-ig-baglan:" + env2.IG_SIFRE), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 async function imzala(env2, veri) {
@@ -6195,17 +6212,24 @@ async function bagYaz(depo3, b, ek) {
 }
 var acikBag = (b) => b ? { hesap: b.hesap, bitis: b.bitis, zaman: b.zaman, gunluk: b.gunluk || null, hata: b.hata || null, gecmis: b.gecmis || [] } : null;
 var KURULU = "Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.";
-async function bagla({ env: env2, depo: depo3, m, jeton, bitis, baglayan, simdi: simdi2, getir, butce, yine }) {
-  let b;
+async function bagla({ env: env2, depo: depo3, m, jeton, bitis, fb = jeton.startsWith("EAA"), baglayan, simdi: simdi2, getir, butce, yine }) {
+  const surum = env2.IG_SURUM || void 0, marka = m.hesap?.replace(/^@/, "").toLowerCase();
+  let b, igId = null;
   try {
-    b = await hesapBilgisi(metaIstemcisi({ jeton, getir, butce, surum: env2.IG_SURUM || void 0 }));
+    if (fb) {
+      const L = await fbHesaplari(metaIstemcisi({ jeton, fb: true, getir, butce, surum })), h = L.length === 1 ? L[0] : L.find((x) => x.username?.toLowerCase() === marka);
+      yok2(h, `Bu izin birden çok hesabı kapsıyor (${L.slice(0, 8).map((x) => "@" + x.username).join(", ")}). ${marka ? `Markada @${marka} yazıyor.` : ""} Marka ayarına doğru hesap adını yazıp yeniden bağlanın.`, 409);
+      igId = String(h.id);
+    }
+    b = await hesapBilgisi(metaIstemcisi({ jeton, hesapId: igId, getir, butce, surum }));
   } catch (e) {
+    if (e instanceof Hata) throw e;
     throw new Hata(400, e.message);
   }
   yok2(b.username, "Instagram hesap adını vermedi. Hesabın profesyonel (işletme ya da içerik üretici) olduğunu kontrol edin.");
-  const ad2 = m.hesap?.replace(/^@/, "").toLowerCase();
+  const ad2 = marka;
   yok2(!ad2 || ad2 === b.username.toLowerCase() || yine, `Instagram’da açık olan hesap @${b.username}; markada @${ad2} yazıyor. Doğru hesaba geçip tekrar deneyin ya da marka ayarındaki hesap adını düzeltin.`, 409);
-  const buAy = istanbul(simdi2).ay, kayit2 = { id: m.id, marka: m.id, sifreli: await sifrele(env2, jeton, m.id), hesap: b.username, bitis: bitis || new Date(Date.parse(simdi2) + 60 * 864e5).toISOString(), zaman: simdi2, yenilendi: simdi2, baglayan, gecmis: [-1, -2, -3].map((n) => ayEkle(buAy, n)), rv: 1 + Math.floor(Math.random() * 2 ** 40) };
+  const buAy = istanbul(simdi2).ay, kayit2 = { id: m.id, marka: m.id, sifreli: await sifrele(env2, jeton, m.id), hesap: b.username, ...igId ? { igId } : {}, bitis: igId ? bitis || null : bitis || new Date(Date.parse(simdi2) + 60 * 864e5).toISOString(), zaman: simdi2, yenilendi: simdi2, baglayan, gecmis: [-1, -2, -3].map((n) => ayEkle(buAy, n)), rv: 1 + Math.floor(Math.random() * 2 ** 40) };
   await depo3.yaz("iganahtar", kayit2);
   const g = m.hesap ? null : await depo3.al("marka", m.id);
   if (g && !g.hesap) await depo3.yazKosullu("marka", { ...g, hesap: b.username, rv: (g.rv || 0) + 1 }, g.rv);
@@ -6261,7 +6285,7 @@ async function istemci({ env: env2, bag, getir, butce }) {
   yok2(sifreHazir(env2), KURULU);
   const jeton = await sifreCoz(env2, bag.sifreli, bag.marka);
   yok2(jeton, "Kayıtlı Instagram anahtarı okunamadı. Hesabı yeniden bağlayın.", 409);
-  return metaIstemcisi({ jeton, getir, butce, surum: env2.IG_SURUM || void 0 });
+  return metaIstemcisi({ jeton, hesapId: bag.igId, getir, butce, surum: env2.IG_SURUM || void 0 });
 }
 async function ayCek({ depo: depo3, al: al2, marka, ay, simdi: simdi2 }) {
   const ilk = await depo3.al("raporveri", kimlikli(marka, ay)), veri = ilk || bosVeri(marka, ay), buAy = istanbul(simdi2).ay, eski = veri.cekim, gelen = [];
@@ -6321,10 +6345,11 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
   }
   if (yontem === "POST" && p[1] === "uygulama") {
     yok2(sifreHazir(env2), KURULU);
-    const kimlik2 = String(govde.kimlik || "").trim(), gizli = String(govde.gizli || "").trim();
+    const kimlik2 = String(govde.kimlik || "").trim(), gizli = String(govde.gizli || "").trim(), ayar = String(govde.ayar || "").trim();
+    yok2(!ayar || /^\d{6,25}$/.test(ayar), "Yapılandırma numarası yalnız rakamlardan oluşur.");
     yok2(/^\d{6,25}$/.test(kimlik2), "Uygulama kimliği yalnız rakamlardan oluşur.");
     yok2(/^[\w-]{16,120}$/.test(gizli), "Gizli anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.");
-    await depo3.yaz("iganahtar", { id: UYGULAMA, marka: UYGULAMA, kimlik: kimlik2, sifreli: await sifrele(env2, gizli, UYGULAMA), zaman: simdi2 });
+    await depo3.yaz("iganahtar", { id: UYGULAMA, marka: UYGULAMA, kimlik: kimlik2, ayar: ayar || null, sifreli: await sifrele(env2, gizli, UYGULAMA), zaman: simdi2 });
     return { uygulama: true };
   }
   if (yontem === "POST" && p[1] === "davet") {
