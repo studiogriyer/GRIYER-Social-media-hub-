@@ -20,7 +20,7 @@ Kapak → Ayın özeti (en çok üç sayı, tek grafik) → Görmekten harekete 
 - **Tekrar yok:** önceki ayın sayısı kartta yazıyorsa başlığın altında yinelenmez; tablodaki sayılar cümleye dökülmez; aynı şeyi isteyen iki öneriden biri kalır.
 - **Takipçi çizgisi:** ölçek en az %8 açıktır; birkaç kişilik oynama büyük düşüş gibi görünmez.
 - **Konuşma notu:** ekranda slaytlardan üretilir, hiçbir yere kaydedilmez.
-- **Yazı boyu:** 1920 px sunumda küçük yazı 25–31 px. Metin sığmazsa slayt ölçülerek küçülür.
+- **Yazı boyu:** 1920 px sunumda etiket, künye ve dipnot 20–25 px, açıklama 25–29 px. Metin sığmazsa slayt ölçülerek küçülür.
 
 ## Veri kaynakları
 | Yol | Ne gelir | Ne zaman |
@@ -119,4 +119,4 @@ Raporlar → **Reklam → Reklam ekle**: Instagram’daki “Reklamları yönet�
 
 ## Görünüm
 
-Slaytlar GRIYER sunum dilini izler: siyah (#1d1d1f), beyaz ve lime (#cdff35) sayfaların ritmi, üstte ince künye satırı, kapakta ve kapanışta alta oturan dev yazı, köşesiz görseller. Lime yalnız ay özetinde zemin, siyah sayfada vurgu olur. Kurallar `src/arayuz/rapor.css` sonundaki “GRIYER sunum dili” bölümündedir.
+Slaytlar GRIYER sunum dilini izler: siyah (#1d1d1f), açık gri (#f5f6f7) ve lime (#cdff35) sayfaların ritmi; kenar payı ve sütun boşluğu 1920’de 30 px; ince künye, altında çizgi, soluk sayfa numarası ve başlık; çizginin üstünde “↓ (açıklama)” etiketi; kapakta, özette ve kapanışta alta oturan dev yazı. Grafikler ray kullanmaz: iki çizginin arasını dolduran köşesiz bloklardır, değer ucunda yazar. Ayın görsellerinde biri büyük durur; az gönderide kademeli, 5–16 görselde dağınık yerleşir, daha kalabalık ayda ya da slaytta not varken düz ızgara olur. Lime yalnız ay özetinde zemin, siyah sayfada vurgu olur. Kurallar `src/arayuz/rapor.css` sonundaki “GRIYER sunum dili” bölümündedir.
