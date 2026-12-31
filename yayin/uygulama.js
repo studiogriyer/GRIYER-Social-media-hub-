@@ -2338,22 +2338,23 @@ var YENI = {
 };
 var soz = (c) => c?.oz || c?.metin || "";
 var YAN = /* @__PURE__ */ new Set(["egilim", "format", "sutun", "gun", "kitle", "kapsam"]);
-function slayt(s, r, G) {
+var kunyeSatiri = (r, ad2, n) => html`<p class="rp-ust"><span>GRIYER</span><span>${ad2}</span><span>${r.markaAd} · ${ayAdi(r.ay)}</span><span>${String(n).padStart(2, "0")}</span></p>`;
+function slayt(s, r, G, no2 = 1) {
   if (s.id === "kapak") {
-    const M = new Map(["secim", "iyiler", "kapsam"].flatMap((id) => r.slaytlar.find((x) => x.id === id && !x.gizli)?.icerikler || []).filter((i) => adres2(i, G)).map((i) => [i.id, i])), L = [...M.values()].slice(0, M.size >= 4 ? 4 : 1);
-    return html`<section class="rp-s rp-t-kapak ${L.length ? "resimli" : ""}" data-s="kapak">${L.length ? html`<div class="rp-resim n${L.length}" aria-hidden="true">${L.map((i) => gorselKutu(i, G, true))}</div>` : ""}<div class="rp-ic"><p class="rp-imza">GRIYER</p><div><h2>${s.baslik || ayAdi(s.ay)}</h2><p class="rp-kapak-alt">${s.marka}</p>${yorum(s)}</div><p class="rp-kapak-dip"><span class="rp-etiket">Aylık sosyal medya raporu</span><span>${s.hesap ? "@" + s.hesap.replace(/^@/, "") : ""}</span></p></div></section>`;
+    const M = new Map(["secim", "iyiler", "kapsam"].flatMap((id) => r.slaytlar.find((x) => x.id === id && !x.gizli)?.icerikler || []).filter((i) => adres2(i, G)).map((i) => [i.id, i])), L = [...M.values()].slice(0, 1), t = s.baslik || AYLAR[+s.ay.slice(5) - 1];
+    return html`<section class="rp-s rp-t-kapak ${L.length ? "resimli" : ""}" data-s="kapak">${L.length ? html`<div class="rp-resim n${L.length}" aria-hidden="true">${L.map((i) => gorselKutu(i, G, true))}</div>` : ""}<div class="rp-ic"><p class="rp-ust"><span>GRIYER</span><span>Aylık sosyal medya raporu</span><span>${s.hesap ? "@" + s.hesap.replace(/^@/, "") : ""}</span><span>${s.ay.slice(0, 4)}</span></p><div><p class="rp-kapak-alt">${s.marka}</p>${yorum(s)}<h2 style="--t:${Math.min(21, 150 / t.length).toFixed(1)}">${t}</h2></div></div></section>`;
   }
   if (s.y === 2 || s.id === "secim") {
     const C2 = s.cumleler || [], h = s.id === "gelecek" ? s.baslik || `${DE[+s.ay.slice(5) - 1]} sırada` : s.id === "secim" ? s.baslik || SLAYT.secim : soz(C2[0]) || SLAYT[s.id], tur = s.id === "kapsam" && (s.icerikler || []).some((i) => adres2(i, G)) ? s.satirlar.filter((x) => x.yayin).map((x) => `${x.yayin} ${TIP[x.tip].toLocaleLowerCase("tr")}`).join("  ·  ") : "";
-    const acik2 = (id) => r.slaytlar.find((x) => x.id === id && !x.gizli), iyi = acik2("iyiler"), is_ = s.id === "ozet" && !s.egri && iyi?.uc?.length ? iyi.icerikler.find((i) => i.id === iyi.uc[0].id && adres2(i, G)) : s.id === "reklam" && !s.satirlar.length ? (s.icerikler || []).find((i) => adres2(i, G)) : null, once = [...(acik2("secim")?.icerikler || []).map((i) => i.id), ...(iyi?.uc || []).map((x) => x.id)];
-    return html`<section class="rp-s rp-y rp-t-${s.id} ${is_ ? "resimli" : ""}" data-s="${s.id}">${is_ ? html`<div class="rp-resim n1" aria-hidden="true">${gorselKutu(is_, G, true)}</div>` : ""}<div class="rp-ic"><p class="rp-ust"><span>${s.id === "secim" || s.id === "gelecek" ? "" : SLAYT[s.id]}</span><span>${r.markaAd} · ${ayAdi(r.ay)}</span></p><div class="rp-bas"><h2 class="${h.length > 60 ? "uzun" : ""}">${tut(h)}</h2>${tur ? html`<p class="rp-kanit">${tur}</p>` : ""}${yorum(s)}</div><div class="rp-govde">${YENI[s.id]({ ...s, ay: s.ay || r.ay, hepsi: C2, alt: [], once }, G)}</div></div></section>`;
+    const acik2 = (id) => r.slaytlar.find((x) => x.id === id && !x.gizli), iyi = acik2("iyiler"), is_ = s.id === "reklam" && !s.satirlar.length ? (s.icerikler || []).find((i) => adres2(i, G)) : null, once = [...(acik2("secim")?.icerikler || []).map((i) => i.id), ...(iyi?.uc || []).map((x) => x.id)];
+    return html`<section class="rp-s rp-y rp-t-${s.id} ${is_ ? "resimli" : ""} ${s.id === "ozet" && !s.egri ? "dev" : ""}" data-s="${s.id}">${is_ ? html`<div class="rp-resim n1" aria-hidden="true">${gorselKutu(is_, G, true)}</div>` : ""}<div class="rp-ic">${kunyeSatiri(r, s.id === "secim" ? "Sayıdan bağımsız" : SLAYT[s.id], no2)}<div class="rp-bas"><h2 class="${h.length > 60 ? "uzun" : ""}">${tut(h)}</h2>${tur ? html`<p class="rp-kanit">${tur}</p>` : ""}${yorum(s)}</div><div class="rp-govde">${YENI[s.id]({ ...s, ay: s.ay || r.ay, hepsi: C2, alt: [], once }, G)}</div></div></section>`;
   }
   const C = s.cumleler || [], ilk = C[0], g = s.id === "gelecek", v = { ...s, ay: s.ay || r.ay, alt: C.slice(1), hepsi: C }, b = g ? s.baslik || `${ayAdi(s.ay)} için ${C.length > 1 ? "önerilerimiz" : C.length || !(s.takvim.length || s.odak) ? "önerimiz" : "takvim"}` : ilk?.metin || SLAYT[s.id];
   const bas_ = s.id === "iyiler" ? s.icerikler[0] : s.id === "ogrendik" && ilk?.ic ? s.icerikler?.find((i) => i.id === ilk.ic && adres2(i, G)) : null, ay = s.id === "kapsam" && (s.icerikler || []).some((i) => adres2(i, G));
   const resim = bas_ ? html`<div class="rp-resim n1 ${adres2(bas_, G) ? "" : "rakam"}">${adres2(bas_, G) ? gorselKutu(bas_, G, true) : html`<strong>${kisa(bas_.m[s.olcu])}</strong><span>${s.olcuAd.toLocaleLowerCase("tr")}</span>`}</div>` : "";
   const bas = html`<div class="rp-bas"><h2 class="${b.length > 95 ? "uzun" : ""}">${tut(b)}</h2>${g ? "" : kanit(dayanagi(s, ilk, bas_ && adres2(bas_, G)))}${s.id === "iyiler" ? html`<p class="rp-kanit">${kunye(bas_)}</p>` : ""}${YAN.has(s.id) ? kartlar(v.alt.slice(0, 3)) : s.id === "iyiler" ? kartlar(v.alt.slice(0, 1)) : ""}${ay ? html`<dl class="rp-turler">${s.satirlar.map((x) => html`<div><dt>${x.ad}</dt><dd>${x.yayin}${x.hedef ? html`<i> / ${x.hedef}</i>` : ""}</dd></div>`)}</dl>` : ""}${yorum(s)}</div>`;
   const yuk = (s.yorum || "").length + Math.max(0, b.length - 110);
-  return html`<section class="rp-s rp-t-${s.id} ${YAN.has(s.id) ? "yan" : ""} ${bas_ ? "resimli" : ""} ${yuk > 480 ? "cok-sik" : yuk > 260 ? "sik" : ""}" data-s="${s.id}">${resim}<div class="rp-ic"><p class="rp-ust"><span class="rp-etiket">${SLAYT[s.id]}</span><span>${r.markaAd} · ${ayAdi(r.ay)}</span></p>${bas}<div class="rp-govde">${GOVDE[s.id](v, G)}</div></div></section>`;
+  return html`<section class="rp-s rp-t-${s.id} ${YAN.has(s.id) ? "yan" : ""} ${bas_ ? "resimli" : ""} ${yuk > 480 ? "cok-sik" : yuk > 260 ? "sik" : ""}" data-s="${s.id}">${resim}<div class="rp-ic">${kunyeSatiri(r, SLAYT[s.id], no2)}${bas}<div class="rp-govde">${GOVDE[s.id](v, G)}</div></div></section>`;
 }
 function sigdir(L) {
   const dar = matchMedia("(max-width:720px)").matches;
@@ -2368,7 +2369,7 @@ function sigdir(L) {
     for (let k = 1; k > 0.5 && tasar(x); k -= 0.03) x.style.setProperty("--k", (k - 0.03).toFixed(2));
   }
 }
-var slaytHtml = (r, G) => r.slaytlar.map((x) => slayt(x, r, G));
+var slaytHtml = (r, G) => r.slaytlar.map((x, n) => slayt(x, r, G, n + 1));
 function goruntu(s, r) {
   const S = r.slaytlar || uygula(r.sonuc, r.duzen);
   return { ay: r.ay, markaAd: S.find((x) => x.id === "kapak")?.marka || s.marka.ad, slaytlar: S, tablo: r.tablo || r.sonuc?.tablo, kismi: r.kismi ?? r.sonuc?.kismi };
@@ -2390,7 +2391,7 @@ function raporEkrani(s, id) {
   }, 0);
   const gizliDugme = html`<button hidden data-is="rpYukle" data-id="${r?.id || ""}"></button>`;
   const sol = s.ekip ? ekipPaneli(s, r, ay) : musteriPaneli(s, r, v);
-  const sag = v ? html`<div class="rp-liste">${v.slaytlar.map((x, n) => html`<div class="rp-levha" id="rp-${x.id}">${s.ekip ? html`<div class="levha-ad"><b>${n + 1} · ${SLAYT[x.id]}</b>${slaytEylem(r, x, n, v.slaytlar.length)}</div>` : ""}${slayt(x, v, G)}</div>`)}</div>` : html`<div class="kuyu-bos"><div><p>${s.ekip ? `${ayAdi(ay)} raporu henüz hazırlanmadı.` : "Yayımlanan raporlar burada açılır."}</p></div></div>`;
+  const sag = v ? html`<div class="rp-liste">${v.slaytlar.map((x, n) => html`<div class="rp-levha" id="rp-${x.id}">${s.ekip ? html`<div class="levha-ad"><b>${n + 1} · ${SLAYT[x.id]}</b>${slaytEylem(r, x, n, v.slaytlar.length)}</div>` : ""}${slayt(x, v, G, n + 1)}</div>`)}</div>` : html`<div class="kuyu-bos"><div><p>${s.ekip ? `${ayAdi(ay)} raporu henüz hazırlanmadı.` : "Yayımlanan raporlar burada açılır."}</p></div></div>`;
   return html`<div class="iki acik rp">${gizliDugme}${sol}<section class="kuyu" aria-label="Rapor slaytları">${sag}</section></div>`;
 }
 var slaytEylem = (r, x, n, son) => {

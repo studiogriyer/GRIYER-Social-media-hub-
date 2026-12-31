@@ -105,3 +105,7 @@ Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate token)
 Raporlar → **Reklam → Reklam ekle**: Instagram’daki “Reklamları yönet” ekranından harcama ve sonuçlar yazılır. Reklam sürerken **Güncelle** denirse o günün okuması eklenir; üç okumadan sonra slaytta gelişim grafiği çizilir. Birim maliyet ve geçen ay kıyası kendiliğinden hesaplanır. Farklı para birimleri toplanmaz.
 
 Reklam sonuçları otomatik alınmaz: Meta reklam verisi için Instagram girişinden ayrı bir izin (`ads_read`) ve reklam hesabı erişimi gerekir.
+
+## Görünüm
+
+Slaytlar GRIYER sunum dilini izler: siyah (#1d1d1f), beyaz ve lime (#cdff35) sayfaların ritmi, üstte ince künye satırı, kapakta ve kapanışta alta oturan dev yazı, köşesiz görseller. Lime yalnız ay özetinde zemin, siyah sayfada vurgu olur. Kurallar `src/arayuz/rapor.css` sonundaki “GRIYER sunum dili” bölümündedir.
