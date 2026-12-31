@@ -180,6 +180,7 @@ function acilanAylar(marka, donemler, bugun) {
 function dongu(p, { marka, donem, bugun }) {
   const t = tarihler(marka, p.ay, donem), d = donem || {}, y = (adim, kimde, son) => {
     const S = ["not", "hazirlik", "onay", "yayin"], simdi = { not: 0, kilit: 0, hazirlik: 1, onay: 2, revizyon: 2, yayin: 3, tamam: 4 }[adim];
+    const ilk = p.siradaki || p.yayinIlk || p.ay + "-01", bitis = simdi < 3 && (["onay", "revizyon"].includes(adim) ? son : t && donusSonu(marka, t.teslim)), yayin = bitis && ilk <= bitis ? isGunuEkle(bitis, 1) : ilk;
     return {
       adim,
       kimde,
@@ -187,7 +188,7 @@ function dongu(p, { marka, donem, bugun }) {
       kalan: son ? fark(bugun, son) : null,
       gecikti: !!son && son < bugun,
       t,
-      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? "bitti" : n === simdi ? "simdi" : "sonra", tarih: k === "not" ? t?.kilit : k === "hazirlik" ? t?.teslim : k === "onay" ? p.hal === "onay" && p.bas ? donusSonu(marka, p.bas) : p.hal === "revizyon" && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim) : p.siradaki || p.ay + "-01" }))
+      adimlar: S.map((k, n) => ({ k, hal: n < simdi ? "bitti" : n === simdi ? "simdi" : "sonra", tarih: k === "not" ? t?.kilit : k === "hazirlik" ? t?.teslim : k === "onay" ? p.hal === "onay" && p.bas ? donusSonu(marka, p.bas) : p.hal === "revizyon" && p.bas ? revizyonSonu(p.bas) : t && donusSonu(marka, t.teslim) : yayin }))
     };
   };
   if (p.hal === "onay") return y("onay", "musteri", p.bas && donusSonu(marka, p.bas));
@@ -331,6 +332,7 @@ function paketler({ icerikler, donemler = [], hazirlanan = [] }, bugun) {
       gun: bas2 ? Math.max(0, Math.round((Date.parse(bugun) - Date.parse(gunu(bas2))) / 864e5)) : 0,
       kullanilan: donemler.find((d) => d.ay === ay)?.revizyon || 0,
       ilkYayin: enAz(O.map((i) => i.tarih)),
+      yayinIlk: enAz([...T, ...O, ...R].map((i) => i.tarih)),
       siradaki: enAz(A.map((i) => i.tarih).filter((t) => t >= bugun)),
       geciken: A.filter((i) => i.tarih && i.tarih < bugun).length,
       tarihsiz: A.filter((i) => !i.tarih).length

@@ -69,7 +69,8 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
   // Tarayıcının geri tuşu önce pencereyi kapatır, sayfadan çıkarmaz.
   d.addEventListener('gerigel', e => { e.preventDefault(); if (!dur()) kapat(); });
   d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) birak(); });
-  d.showModal(); geriYeri(); acildi?.(d, kapat); (d.querySelector('input:not([type=checkbox]),textarea,select') || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
+  d.showModal(); geriYeri(); acildi?.(d, kapat); // Telefonda klavye kendiliğinden açılmaz: asıl düğme görünür kalır.
+  ((!matchMedia('(pointer:coarse)').matches && d.querySelector('input:not([type=checkbox]),textarea,select')) || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }
 
 /** Tekrarlanan satırlar: her satır birkaç kutu; son satıra yazınca yenisi açılır. */
@@ -86,7 +87,7 @@ export function form({ baslik, alanlar, dugme = 'Kaydet', not, kaydet, sil, degi
     return html`<div class="alan ${a.yarim ? 'yarim' : ''}">${a.tip === 'satirlar' ? html`<b class="etiket">${a.etiket}</b>` : html`<label for="${o.id}">${a.etiket}</label>`}${g}${a.ipucu ? html`<small>${a.ipucu}</small>` : ''}<div data-ek="${a.ad}"></div></div>`;
   };
   return pencere(html`<form method="dialog" class="form"><header><h2>${baslik}</h2><button type="button" class="simge" data-kapat aria-label="Kapat">×</button></header>
-    ${not ? html`<p class="soluk">${not}</p>` : ''}<div class="alanlar">${alanlar.map(alan)}</div><p class="form-hata" role="alert"></p>
+    ${not ? html`<p class="soluk">${not}</p>` : ''}<div class="alanlar">${alanlar.filter(a => !a.devam).map(alan)}</div>${alanlar.some(a => a.devam) ? html`<details class="form-devam"><summary>Diğer ayarlar</summary><div class="alanlar">${alanlar.filter(a => a.devam).map(alan)}</div></details>` : ''}<p class="form-hata" role="alert"></p>
     <footer>${sil ? html`<button type="button" class="dugme sil">${sil.etiket || 'Sil'}</button>` : ''}<span class="bosluk"></span><button type="button" class="dugme" data-kapat>Vazgeç</button><button class="dugme ana">${dugme}</button></footer></form>`, {
     acildi(d, kapat) {
       const f = d.querySelector('form'), al = () => Object.fromEntries(new FormData(f)), h = d.querySelector('.form-hata'), ana = d.querySelector('.ana'), ilk = al(), yer = 'hub.form.' + sakla;

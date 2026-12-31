@@ -96,7 +96,7 @@ export function paketler({ icerikler, donemler = [], hazirlanan = [] }, bugun) {
     const son = O.flatMap(i => [i.isaret?.tur && i.isaret, ...notlari(i)]).filter(Boolean).sort((a, c) => a.zaman.localeCompare(c.zaman)).pop();
     const bas = hal === 'onay' ? enAz(O.map(i => i.gonderim)) : hal === 'revizyon' ? enCok(R.map(i => i.karar)) : hal === 'onayli' ? enCok(A.map(i => i.karar)) : null;
     return { ay, hal, toplam: I.length, acik, onayda: O.length, bakilan: is.length, degisiklik: is.filter(x => x.tur === 'revizyon').length, revizyon: R.length, hazir: R.filter(revizyonHazir).length, onayli: A.length, yayinda: Y.length, taslak: T.length,
-      son: son ? { kim: son.adina || son.kim, zaman: son.zaman } : null, bas, gun: bas ? Math.max(0, Math.round((Date.parse(bugun) - Date.parse(gunu(bas))) / 864e5)) : 0, kullanilan: donemler.find(d => d.ay === ay)?.revizyon || 0, ilkYayin: enAz(O.map(i => i.tarih)), siradaki: enAz(A.map(i => i.tarih).filter(t => t >= bugun)), geciken: A.filter(i => i.tarih && i.tarih < bugun).length, tarihsiz: A.filter(i => !i.tarih).length };
+      son: son ? { kim: son.adina || son.kim, zaman: son.zaman } : null, bas, gun: bas ? Math.max(0, Math.round((Date.parse(bugun) - Date.parse(gunu(bas))) / 864e5)) : 0, kullanilan: donemler.find(d => d.ay === ay)?.revizyon || 0, ilkYayin: enAz(O.map(i => i.tarih)), yayinIlk: enAz([...T, ...O, ...R].map(i => i.tarih)), siradaki: enAz(A.map(i => i.tarih).filter(t => t >= bugun)), geciken: A.filter(i => i.tarih && i.tarih < bugun).length, tarihsiz: A.filter(i => !i.tarih).length };
   });
 }
 /** En son ne zaman yazdık? Hatırlatma ya da not isteme mesajı. */

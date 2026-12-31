@@ -235,6 +235,14 @@ dialog.plan-pencere{width:min(860px,calc(100vw - 20px))}.plan-durum{color:var(--
 .gun-liste{margin:0;padding:0;list-style:none}.gun-liste li{display:grid;grid-template-columns:minmax(0,1fr) 84px 132px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--cizgi-ic)}.gun-liste b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .toplanti-genel{margin:6px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.55;color:var(--metin2)}button.son-gun{width:100%;border-width:0 0 0 2px;border-style:solid;border-radius:0;background:none;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
 .satir>.deger:has(.yazi+.dugme){flex-direction:row;align-items:center;gap:14px;max-width:none}.dosya-yon{padding:14px 22px;font-size:14px;color:var(--metin2)}
+@media(max-width:960px){.toplanti-liste{display:none}.detay .panel-ad h1,.detay .panel-ad+.soluk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:720px){.sayfa-sag{flex-wrap:wrap;width:100%}.sayfa-sag>*,.simge{flex:none}
+.kuyu>.levha-ad:has(>.araclar){flex-wrap:wrap}.tek-ust .araclar+.araclar{flex-wrap:wrap;overflow:visible}
+.adim-yol{grid-template-columns:1fr 1fr 1fr auto}.ev-dugmeler{grid-template-columns:1fr}
+.diz-ayar .parcali{display:grid;grid-template-columns:repeat(7,1fr);width:100%}.diz-ayar .parcali label{justify-content:center;min-height:44px;padding:0}.diz-ayar>label{display:grid;gap:6px;flex:1}.diz-ayar input:is([type=date],[type=time]){width:100%}.diz-liste .kutu{min-height:44px}
+.moduller a,.parcali button,.dugme,select{min-height:44px}.yazi,.gundem-ay,.levha-ad>a,.ev-nasil summary,.kontrol summary{display:inline-flex;align-items:center;min-height:44px}.satir>.ic{min-height:44px}}
+.adim-yol{grid-template-columns:1fr 1fr 1fr auto}.form-devam{margin-top:6px}.form-devam summary{min-height:40px;font-size:14px;font-weight:500;cursor:pointer}.form-devam .alanlar{margin-top:8px}.gundem-kime{font-size:14px}
+@media(max-width:720px){.son-gun,.gun-no{min-height:44px}.son-gun{display:flex;align-items:center}}
 
 /* Aylık rapor. Slayt ölçüleri slayt genişliğinin yüzdesidir (--u); telefonda slayt dikey akar ve yazılar sabit boydadır. */
 .rp-liste{display:grid;gap:30px;max-width:1080px;margin:auto}.rp-levha{scroll-margin-top:12px}.rp .levha-ad{margin:0 0 9px}

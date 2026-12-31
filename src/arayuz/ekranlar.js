@@ -82,6 +82,7 @@ const halRozeti = h => html`<span class="durum d-${h.sinif}">${h.ad}</span>`;
 /** Müşterinin pakette kaldığı yer. */
 const paketeGir = (s, p) => { const k = bakilmayan(s, p.ay); return html`<a class="dugme ana" href="${git(s, 'karar', k.length ? k[0].id : p.ay)}">${!k.length ? (p.degisiklik ? 'Paketi gönder' : 'Yayın için onayla') : p.bakilan ? 'Devam et' : 'İncele'}</a>`; };
 const paketEylemi = (s, p, ayda) => {
+  if (!s.ekip && ['not', 'kilit'].includes(p.d?.adim) && s.marka.muhatap) return html`<span class="gundem-kime">${muhatap(s.marka)}</span>`;
   if (!s.ekip) return p.hal === 'onay' && s.ben.rol !== 'izle' ? paketeGir(s, p) : '';
   const d = (is, ad, ana) => html`<button class="dugme ${ana ? 'ana' : ''}" data-is="${is}" data-id="${s.marka.id}" data-ay="${p.ay}">${ad}</button>`, ac = ad => html`<a class="dugme" href="${git(s, 'icerik', p.ay)}">${ad}</a>`;
   if (p.d?.adim === 'not' && p.d.kalan <= 0) return d('notIste', 'Not iste', true); if (p.d?.adim === 'kilit') return d('notIste', 'Hatırlat');
@@ -129,7 +130,7 @@ export const yayinDuzeni = m => ({ gunler: (m.yayinGun?.length ? m.yayinGun : [1
 function nasil(s) {
   const m = s.marka, y = yayinDuzeni(m), hak = m.revizyonHakki ?? 2, gun = +m.donusGun || DUZEN.donus, tg = +m.teslimGunu;
   const L = [['Notlar', `Paketten iki hafta önce ayın gündemini sorarız. ${DUZEN.bekle + DUZEN.ek} iş günü içinde yazdıklarınız o aya girer; sonrakiler bir sonraki aya yazılır.`], ['Hazırlık', tg ? `Paket her ayın ${tg}. günü onayınıza gelir. Tarih değişirse burada yeni günü görürsünüz.` : 'Paket hazır olunca onayınıza gelir.'],
-    ['Onay', `${gun} iş günü içinde hepsine bakıp paketi bir kez gönderirsiniz. Değişiklikler ${DUZEN.revizyon} iş gününde döner; ayda ${hak} revizyon paketi vardır.`], ['Yayın', `Yalnız onayladığınız içerik yayımlanır: ${GUN_UZUN(y.gunler)}, saat ${y.saat.replace(':', '.')}.`]];
+    ['Onay', `${gun} iş günü içinde hepsine bakıp paketi bir kez gönderirsiniz. Değişiklikler ${DUZEN.revizyon} iş gününde döner; ayda ${hak} revizyon paketi vardır.`], ['Yayın', `${GUN_UZUN(y.gunler)}, saat ${y.saat.replace(':', '.')}. Yalnız onayladığınız içerik yayımlanır; dönüş gecikirse yayın günü kayar.`]];
   return html`<details class="ev-nasil" ${!s.ekip && !s.icerikler.some(i => i.durum !== 'onayda') ? ham('open') : ''}><summary>Nasıl çalışıyoruz</summary><ol>${L.map(([ad, t]) => html`<li><b>${ad}</b><p>${t}</p></li>`)}</ol>
     <p class="ev-nasil-alt">${m.muhatap ? html`<span>Muhatabınız ${muhatap(m)}</span>` : ''}<button class="yazi" data-is="takvimLinki">Tarihleri takvimime ekle</button></p></details>`;
 }
@@ -186,7 +187,7 @@ export function detay(s, i, sira) {
         : html`<button class="dugme ${iste ? 'ana' : ''}" data-is="revizyon" data-id="${i.id}" aria-pressed="${String(isr?.tur === 'revizyon')}">${isr?.tur === 'revizyon' ? '✓ Değişiklik istediniz' : `Değişiklik iste${revIste ? ` (${revIste} işaret)` : ''}`}</button><button class="dugme ${notlu || isr ? '' : 'ana'}" data-is="onayla" data-id="${i.id}" aria-disabled="${String(!!notlu)}" aria-pressed="${String(isr?.tur === 'onay')}">${isr?.tur === 'onay' ? '✓ Onayladınız' : 'Yayın için onayla'}</button>`}</div>` : kilit ? html`<div class="karar-bar"><p class="onay-im">✓ Onaylandı, yayına girecek</p>${(k => html`<a class="dugme" href="${git(s, 'karar', k ? k.id : i.ay)}">${k ? 'Sıradakine bak' : 'Pakete dön'}</a>`)(bakilmayan(s, i.ay)[0])}</div>` : !s.ekip && i.durum === 'revizyon' ? html`<p class="paket-notu soluk">Bu içerik revizyonda. Ayın bütün değişiklikleri birlikte tamamlanıp tek paket olarak onayınıza gelecek.</p>` : ''}
     </aside>
     <section class="kuyu detay-sol" aria-label="Önizleme">
-      <div class="detay-bar">${(([ad, ...y]) => html`<a class="dugme" href="${git(s, ...y)}" aria-label="${ad}, geri dön">←<span class="geri-ad"> ${ad}</span></a>`)(sira ? [`${ayAdi(i.ay)} paketi`, 'karar', i.ay] : GELDI[s.geldi?.[0]] ? [GELDI[s.geldi[0]], ...s.geldi] : [ayAdi(i.ay), 'icerik', i.ay])}
+      <div class="detay-bar">${(([ad, ...y]) => html`<a class="dugme" href="${['markalar', 'toplanti'].includes(y[0]) ? '#' + y[0] : git(s, ...y)}" aria-label="${ad}, geri dön">←<span class="geri-ad"> ${ad}</span></a>`)(sira ? [`${ayAdi(i.ay)} paketi`, 'karar', i.ay] : GELDI[s.geldi?.[0]] ? [GELDI[s.geldi[0]], ...s.geldi] : [ayAdi(i.ay), 'icerik', i.ay])}
         ${v.son > 1 ? html`<span class="parcali">${Array.from({ length: v.son }, (_, k) => html`<button data-is="surum" data-v="${k + 1}" aria-pressed="${String(k + 1 === secili)}">v${k + 1}</button>`)}</span>` : ''}
         ${v.son ? html`<span class="parcali gorunumler"><button data-is="gorunum" data-v="dosya" aria-pressed="${String(s.gorunum !== 'telefon')}">Dosya</button><button data-is="gorunum" data-v="telefon" aria-pressed="${String(s.gorunum === 'telefon')}">Akışta</button></span>` : ''}
         <span class="bosluk"></span>${n >= 0 && sira.length > 1 ? html`<span class="soluk">İçerik ${n + 1} / ${sira.length}</span><a class="dugme simge" aria-label="Önceki içerik" href="${git(s, 'karar', sira[(n - 1 + sira.length) % sira.length].id)}">←</a><a class="dugme simge" aria-label="Sonraki içerik" href="${git(s, 'karar', sira[(n + 1) % sira.length].id)}">→</a>` : ''}</div>
@@ -198,7 +199,7 @@ export function detay(s, i, sira) {
 }
 
 /** İçerik başka bir ekrandan açıldıysa geri düğmesi oraya döner. */
-const GELDI = { simdi: 'Ana sayfa', takvim: 'Takvim', raporlar: 'Rapor' };
+const GELDI = { simdi: 'Ana sayfa', takvim: 'Takvim', raporlar: 'Rapor', markalar: 'Bütün markalar', toplanti: 'Aylık toplantı' };
 
 /* ---- 01 İçerik ---- */
 export function icerik(s) {
@@ -344,6 +345,7 @@ export function pano(s) {
     if (p.tarihsiz) is.push({ o: 0, m, t: `${p.tarihsiz} onaylı içeriğin yayın günü yok`, alt: ayi(p), g: yol(m, 'icerik', p.ay) });
     const g = p.d; if (!g?.t && !['onay', 'revizyon'].includes(p.hal)) { if (p.hal === 'hazirlik' && p.toplam && p.ay <= b.slice(0, 7)) is.push({ o: 0, m, t: `${ayi(p)} içerikleri hâlâ taslak`, alt: `${p.toplam} içerik`, g: yol(m, 'icerik', p.ay) }); continue; } const a = ayi(p), y = yol(m, 'icerik', p.ay);
     if (p.hal === 'revizyon' && p.kullanilan > 2) is.push({ o: -1, m, t: `${a} paketi ${p.kullanilan}. turda`, alt: 'iki tur aşıldı; ne istendiğini birlikte netleştirin', g: y });
+    if (['onay', 'revizyon'].includes(p.hal) && g.son && p.yayinIlk && p.yayinIlk <= g.son) is.push({ o: 1, m, t: `${kisaTarih(p.yayinIlk)} yayını yetişmeyebilir`, alt: `${a} ${p.hal === 'onay' ? 'dönüşünün' : 'revizyonunun'} son günü ${kisaTarih(g.son)}`, g: y });
     if (g.adim === 'not' && g.kalan <= 0) is.push({ o: 0, m, t: `${a} notlarını isteyin`, alt: `teslim ${kisaTarih(g.t.teslim)}`, g: y, is: 'notIste', ay: p.ay, ad: 'Not iste' });
     else if (g.adim === 'kilit' && b >= g.t.hatirlat) !sustu(p) && is.push({ o: 0, m, t: `${a} notlarını hatırlatın`, alt: `${kisaTarih(g.t.kilit)} günü kapanıyor`, g: y, is: 'notIste', ay: p.ay, ad: 'Hatırlat' });
     else if (g.adim === 'hazirlik' && g.t && b >= gunEkle(g.t.ic, -2)) is.push({ o: g.t.teslim < b ? -1 : 0, m, t: b > g.t.teslim ? `${a} teslimi ${-g.kalan} gün gecikti` : b > g.t.ic ? `${a} teslimi ${yakin(g.t.teslim, b)}` : `${a} iç bitiş ${yakin(g.t.ic, b)}`, alt: p.toplam ? `${p.toplam} içerik taslak` : 'henüz içerik yok', g: y, gec: b > g.t.teslim });
