@@ -332,3 +332,38 @@ test('Unified login: yapılandırma numarasıyla bağlanır, hesap kimliğiyle o
   await a.rejects(kos({ gizli: 1 }), /App secret yanlış/); await a.rejects(kos({ gizli: 101 }), /App ID yanlış/); a.equal((await kos({ gizli: 2 })).s.tamam, true, 'Meta yanıt vermezse kayıt engellenmez');
   a.equal((await kos({ marka: { hesap: '@MarkaA' }, hesaplar: [{ id: '2', username: 'iki' }, { id: '17841400000000001', username: 'markaa' }] })).s.tamam, true);
 });
+
+test('reklam ağırlıklı ay: başlık reklamı söyler, farklı yoldan ölçülen geçen ay sayısı verilmez, tek tıklama yüzdeye çevrilmez', () => {
+  const v = veri('2026-11', { erisim: 50000, goruntulenme: 100000, gorReklam: 60000, disGor: 70000, kaydetme: 80, paylasim: 20, profil: 2400, linkTik: 1, takipci: 5000 }, [ic(1, 3, 'post', { erisim: 900, kaydetme: 5, paylasim: 1 }), ic(2, 9, 'post', { erisim: 800, kaydetme: 4, paylasim: 2 }), ic(3, 19, 'reel', { erisim: 700, kaydetme: 3, paylasim: 1 })]);
+  const o = { ...veri('2026-10', {}, [ic(8, 3, 'post', { kaydetme: 60, paylasim: 7 })]) }, r = hazir(v, { gecmis: [o] }), s = slayt(r, 'ozet'), k = s.uc.find(x => x.ad === 'kayit');
+  a.match(s.cumleler[0].oz, /^Reklamla birlikte 50\.000/); a.match(s.not, /%60.* reklamdan/); a.equal(k.once, undefined); a.equal(k.o, undefined); a.match(slayt(r, 'kaynak').cumleler[0].metin, /reklamdan/); a.ok(r.uyarilar.some(x => /reklam hesabını/.test(x)));
+  a.match(metin(r), /2\.400 profil ziyaretinden 1 link tıklaması geldi/); a.match(slayt(r, 'kapsam').cumleler[0].oz, /3 gönderi yayımlandı/);
+});
+test('90 gün sınırına birkaç gün takılan ay notuyla alınır, oranla kıyaslanmaz, tamken alınmış sayıyı ezmez', async () => {
+  const P = [], al = async (y, p) => { if (p.since) P.push(p.since); return { data: String(p.metric).split(',').map(name => ({ name, total_value: { value: 50 } })) }; };
+  const y = await hesapCek(al, '2026-10', '2026-12-31T09:00:00Z'); a.match(y.hesap.erisim.not, /ilk günleri eksik, 3\. günden/); a.ok(P.every(x => x * 1000 >= Date.parse('2026-12-31T09:00:00Z') - 90 * 864e5)); a.deepEqual((await hesapCek(al, '2026-10', '2027-01-04T09:00:00Z')).hesap, {});
+  const r = hazir(veri('2026-11', { erisim: 100, kaydetme: 9, paylasim: 9 }), { gecmis: [{ ...veri('2026-10', {}), hesap: hesapTemizle(y.hesap, 'meta', Z) }] }), s = slayt(r, 'ozet'); a.ok(s.uc.every(x => x.o === undefined && x.once === undefined));
+  const S = '2026-12-31T09:00:00.000Z', k = kur(sahteInstagram({ hesap: 'markaa', simdi: () => new Date(S) }), S); await k.cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'a', anahtar: JETON });
+  await k.depo.yaz('raporveri', { ...veri('2026-10', { erisim: 777 }), id: 'a:2026-10', marka: 'a' }); await k.cagir(ekipK, 'POST', 'rapor/cek', { marka: 'a', ay: '2026-10' }); a.equal((await k.depo.al('raporveri', 'a:2026-10')).hesap.erisim.d, 777);
+  // Eski kuralla boş kapanmış ay kendiliğinden sıraya girer, yeni denemeden sonra çıkar.
+  await k.depo.yaz('raporveri', { ...veri('2026-10', { takipci: 5 }), id: 'a:2026-10', marka: 'a', cekim: { basla: Z, zaman: Z, bitti: true } }); const b = await k.depo.al('iganahtar', 'a'); await k.depo.yaz('iganahtar', { ...b, gecmis: [] });
+  a.deepEqual((await k.cagir(ekipK, 'GET', 'rapor/kaynak/a')).bag.gecmis, ['2026-10']); const z = await zamanli(env, { depo: k.depo, getir: k.G, simdi: S }); a.deepEqual(z.hata, []); a.ok((await k.depo.al('raporveri', 'a:2026-10')).hesap.erisim.d); a.deepEqual((await k.cagir(ekipK, 'GET', 'rapor/kaynak/a')).bag.gecmis, []);
+});
+test('Meta reklamları: yalnız bu hesabın reklamı alınır, elle girilen ezilmez, ekibin eklediği sonuç korunur; hesap seçilmediyse bağlantı bozulmaz', async () => {
+  const UZUN = 'EAAuydurma0123456789anahtar', IG = '17841400000000001', ig = sahteInstagram({ hesap: 'markaa', simdi: () => new Date(SIMDI) }), D = { hesap: [{ id: 'act_9', currency: 'TRY' }], harcama: '1200.50', izin: true };
+  const getir = async (u, o) => { const q = new URL(u), y = q.pathname.replace(/^\/v[\d.]+\//, '');
+    if (y === 'me/permissions') return Response.json({ data: ['instagram_basic', 'instagram_manage_insights'].map(permission => ({ permission, status: 'granted' })) }); if (y === 'me/assigned_instagram_accounts') return Response.json({ data: [{ id: IG, username: 'markaa' }] });
+    if (/adaccounts|assigned_ad/.test(y)) return D.hesap ? Response.json({ data: D.hesap }) : Response.json({ error: { code: 200 } }, { status: 400 });
+    if (y === 'act_9/insights') { a.deepEqual(JSON.parse(q.searchParams.get('time_range')), { since: '2026-11-01', until: '2026-11-30' }); if (!D.izin) return Response.json({ error: { code: 200 } }, { status: 400 }); return Response.json({ data: [{ ad_id: '1', ad_name: 'Bizim', spend: D.harcama, reach: '900', impressions: '4000', inline_link_clicks: '30', account_currency: 'TRY', actions: [{ action_type: 'onsite_conversion.messaging_conversation_started_7d', value: '4' }] }, { ad_id: '2', ad_name: 'Başka marka', spend: '50', account_currency: 'TRY' }] }); }
+    if (q.searchParams.get('ids')) return Response.json({ 1: { created_time: '2026-11-05T10:00:00+0000', creative: { instagram_user_id: IG } }, 2: { created_time: '2026-10-05T10:00:00+0000', creative: { instagram_user_id: '555' } } });
+    q.pathname = q.pathname.replace(IG, 'me'); return ig(q.href, o); };
+  const k = kur(getir), al = async () => { await k.cagir(ekipK, 'POST', 'rapor/cek', { marka: 'a', ay: '2026-11' }); return k.depo.al('raporveri', 'a:2026-11'); }; a.equal((await k.cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'a', anahtar: UZUN })).reklam, true);
+  let v = await al(); a.equal(v.reklamlar.length, 1); let r = v.reklamlar[0]; a.equal(r.harcama, 1200.5); a.equal(r.bas, '2026-11-05'); a.deepEqual(r.m, { mesaj: 4, tik: 30, erisim: 900, goruntulenme: 4000 }); a.equal(r.para, 'TRY');
+  await k.cagir(ekipK, 'POST', 'rapor/reklam', { marka: 'a', ay: '2026-11', reklam: { ...r, m: { ...r.m, takip: 12 } } }); D.harcama = '1300'; v = await al(); r = v.reklamlar[0]; a.equal(v.reklamlar.length, 1); a.equal(r.harcama, 1300); a.equal(r.m.takip, 12);
+  D.izin = false; v = await al(); a.equal(v.cekim.bitti, true); a.ok(v.uyarilar.some(x => /ads_read/.test(x)));
+  D.hesap = null; a.equal((await k.cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'b', anahtar: UZUN })).reklam, false);
+});
+test('küçültülen görsel yalnız var olan ve daha büyük kaydın yerine geçer', async () => {
+  const k = kur(), g = n => 'data:image/jpeg;base64,' + 'A'.repeat(n), yolla = (gid, x, kim = ekipK) => k.cagir(kim, 'POST', 'rapor/gorsel', { marka: 'a', gid, g: x }); await k.depo.yaz('raporgorsel', { id: 'a:1', marka: 'a', gid: '1', g: g(4000) });
+  await yolla('1', g(400)); a.equal((await k.depo.al('raporgorsel', 'a:1')).g, g(400)); await a.rejects(yolla('1', g(800)), { kod: 400 }); await a.rejects(yolla('2', g(4)), { kod: 400 }); await a.rejects(yolla('1', 'data:image/svg+xml;base64,AAAA'), { kod: 400 }); await a.rejects(yolla('1', g(4), { rol: 'onay', ad: 'M', marka: 'a' }), { kod: 404 });
+});

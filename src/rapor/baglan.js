@@ -1,5 +1,5 @@
 // “Instagram ile bağlan”. Meta, Ekim 2026 sonundan beri açılan uygulamalarda yalnız “Unified login”i veriyor: izinler adreste değil, Meta'daki yapılandırmada (config_id) durur.
-// Yapılandırma numarası girilmediyse eski Instagram Login akışı çalışır. İkisi de gerçek uygulamayla denenmedi. Ayrıntı: docs/RAPOR.md
+// Yapılandırma numarası girilmediyse eski Instagram Login akışı çalışır. Unified login gerçek uygulamayla çalışıyor; eski yol yalnız testlerde. Ayrıntı: docs/RAPOR.md
 import { MetaHata } from './meta.js';
 import { sifreCoz } from './sifre.js';
 

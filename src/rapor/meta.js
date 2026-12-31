@@ -1,5 +1,5 @@
-// Instagram API. İki yol: “Unified login” (yeni Meta uygulamaları, graph.facebook.com, hesap kimliğiyle) ve eski Instagram Login (graph.instagram.com, “me” ile). Gerçek hesapla denenmedi. Ayrıntı: docs/RAPOR.md
-import { HESAP, ayEkle, aySiniri, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
+// Instagram API. İki yol: “Unified login” (yeni Meta uygulamaları, graph.facebook.com, hesap kimliğiyle) ve eski Instagram Login (graph.instagram.com, “me” ile). Unified login gerçek hesapla çalışıyor; eski yol yalnız testlerde. Ayrıntı: docs/RAPOR.md
+import { EKSIK_AY, HESAP, PARA, ayEkle, aySiniri, aySonu, gunSayisi, hesapTemizle, icerikTemizle, igKodu, istanbul } from './sema.js';
 
 const KOK = 'https://graph.instagram.com/', KOK_FB = 'https://graph.facebook.com/', GUN30 = 30 * 86400;
 const HESAP_M = { reach: 'erisim', views: 'goruntulenme', accounts_engaged: 'etkilesen', total_interactions: 'etkilesim', likes: 'begeni', comments: 'yorum', saves: 'kaydetme', shares: 'paylasim', profile_links_taps: 'linkTik' };
@@ -28,7 +28,7 @@ export function metaIstemcisi({ jeton, hesapId = null, fb = !!hesapId, getir = (
 /** Bu hatalarda tek tek denemenin anlamı yoktur. */
 const ciddi = e => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
 
-export const hesapBilgisi = al => al('me', { fields: 'username,followers_count' });
+export const hesapBilgisi = al => al('me', { fields: 'username,followers_count,profile_picture_url' });
 /** Unified login anahtarının gördüğü Instagram hesapları. İstatistik izni ve hesap ataması burada denetlenir; eksiği ekip Meta'daki yapılandırmada giderir. */
 export async function fbHesaplari(al) {
   const izin = (await al('me/permissions')).data || [], var_ = ad => izin.some(x => x.permission === ad && x.status === 'granted');
@@ -37,6 +37,23 @@ export async function fbHesaplari(al) {
   let L; const NOT = 'Meta hangi Instagram hesabının seçildiğini vermedi. Yapılandırmaya business_management iznini ekleyip yeniden bağlanın ve izin ekranında hesabı işaretleyin.';
   try { L = (await al('me/assigned_instagram_accounts', { fields: 'id,username', limit: 100 })).data || []; } catch (e) { if (!(e instanceof MetaHata) || ![10, 100].includes(e.kod) && !(e.kod >= 200 && e.kod < 300)) throw e; throw new MetaHata(`${NOT} (kod ${e.kod})`, e.kod); }
   if (!L.length) throw new MetaHata(NOT, 100); return L;
+}
+/** Bağlanırken seçilen reklam hesapları. Seçmek isteğe bağlıdır; izin ya da hesap yoksa boş döner. */
+export async function reklamHesaplari(al) { for (const y of ['me/assigned_ad_accounts', 'me/adaccounts']) try { const L = (await al(y, { fields: 'id,currency', limit: 10 })).data || []; if (L.length) return L.slice(0, 3).map(x => ({ id: String(x.id), para: x.currency || null })); } catch { /* reklam olmadan da bağlanılır */ } return []; }
+/** Bir ayda para harcanan reklamlar, en çok harcanandan aza. Yalnız bu Instagram hesabının reklamları; ajans hesabındaki başka marka karışmaz. */
+export async function reklamCek(al, hesaplar, igId, ay, simdi) {
+  const L = [], uyari = [], bugun = istanbul(simdi).tarih, son = aySonu(ay) < bugun ? aySonu(ay) : bugun;
+  for (const h of hesaplar) try {
+    const R = (await al(h.id + '/insights', { level: 'ad', fields: 'ad_id,ad_name,spend,reach,impressions,inline_link_clicks,actions,account_currency', time_range: JSON.stringify({ since: ay + '-01', until: son }), sort: 'spend_descending', limit: 50 })).data || []; if (!R.length) continue;
+    const kim = await al('', { ids: R.map(r => r.ad_id).join(','), fields: 'created_time,creative{instagram_user_id}' });
+    for (const r of R) {
+      const a = kim[r.ad_id], ig = a?.creative?.instagram_user_id, para = r.account_currency || h.para; if (!(+r.spend > 0) || (ig && String(ig) !== String(igId))) continue;
+      if (!PARA[para]) { uyari.push(`${para} ile ödenen reklamlar alınmadı; elle ekleyin.`); continue; }
+      const acildi = a?.created_time ? istanbul(a.created_time).tarih : null, n = x => x == null ? undefined : Number(x), mesaj = r.actions?.find(x => x.action_type === 'onsite_conversion.messaging_conversation_started_7d')?.value;
+      L.push({ id: 'm' + r.ad_id, k: 'meta', ad: r.ad_name, para, harcama: +r.spend, bas: acildi > ay + '-01' && acildi <= son ? acildi : ay + '-01', bit: son, m: { erisim: n(r.reach), goruntulenme: n(r.impressions), tik: n(r.inline_link_clicks), mesaj: n(mesaj) } });
+    }
+  } catch (e) { if (!(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod)) throw e; uyari.push(`Reklam verisi alınamadı (kod ${e.kod}). Meta’daki yapılandırmada ads_read izni ve reklam hesabı seçimi gerekir.`); }
+  return { reklamlar: L.sort((a, b) => b.harcama - a.harcama).slice(0, 20), uyari: [...new Set(uyari)] };
 }
 export async function jetonYenile(al, simdi) { const y = await al('refresh_access_token', { grant_type: 'ig_refresh_token' }, false); return y.access_token ? { jeton: y.access_token, bitis: new Date(Date.parse(simdi) + (y.expires_in || 60 * 86400) * 1000).toISOString() } : null; }
 
@@ -49,12 +66,16 @@ async function metrikler(al, yol, adlar, p, uyari) {
 }
 
 /** Hesap toplamları. Tek istek en çok 30 gün kapsar; 31 günlük ayda toplanabilenler eklenir, tekil olanlar ilk 30 günden okunur. */
+/** Instagram'ın 90 günlük sınırına takılıp artık sorulamayan ilk günlerin sayısı. */
+export const dusenGun = (ay, simdi) => Math.max(0, Math.ceil((Date.parse(simdi) / 1000 - 90 * 86400 - aySiniri(ay)[0]) / 86400));
 export async function hesapCek(al, ay, simdi) {
-  const [bas, son] = aySiniri(ay), bit = Math.min(son, Math.floor(Date.parse(simdi) / 1000)), uyari = [], h = {}, p = { period: 'day', metric_type: 'total_value' };
+  let [bas, son] = aySiniri(ay); const bit = Math.min(son, Math.floor(Date.parse(simdi) / 1000)), uyari = [], h = {}, p = { period: 'day', metric_type: 'total_value' };
   // Hesap toplamları 90 gün saklanır. Daha eskisi yarım ay gibi görüneceği için hiç sorulmaz; gönderiler yine gelir.
-  if (bas * 1000 < Date.parse(simdi) - 90 * 864e5) return { hesap: {}, uyari: ['Bu ayın hesap toplamları Instagram’da artık durmuyor; yalnız gönderiler alındı.'] };
+  // En çok üç günü düşmüş ay yine alınır: ilk aylarda grafik boş kalmasın. Notu taşır, oranla kıyaslanmaz.
+  const dusen = dusenGun(ay, simdi); bas += dusen * 86400;
+  if (dusen > 3) return { hesap: {}, uyari: ['Bu ayın hesap toplamları Instagram’da artık durmuyor; yalnız gönderiler alındı.'] };
   const ilk = { ...p, since: bas, until: Math.min(bit, bas + GUN30) }, ek = bit > bas + GUN30;
-  const not = ek && gunSayisi(ay) > 30 ? 'Ayın ilk 30 günü' : null, koy = (ad, d, n) => { if (d != null) h[ad] = { d, ...(n ? { not: n } : {}) }; };
+  const eksik = dusen ? `${EKSIK_AY}, ${dusen + 1}. günden sayıldı` : null, not = ek && gunSayisi(ay) > 30 ? 'Ayın ilk 30 günü' : null, koy = (ad, d, n) => { if (d != null) h[ad] = { d, ...(eksik || n ? { not: eksik || n } : {}) }; };
   for (const d of await metrikler(al, 'me/insights', Object.keys(HESAP_M), ilk, uyari)) if (HESAP_M[d.name]) koy(HESAP_M[d.name], toplam(d), TEKIL.includes(d.name) && not);
   if (ek) {
     const g = Object.fromEntries((await metrikler(al, 'me/insights', Object.keys(HESAP_M).filter(m => !TEKIL.includes(m)), { ...p, since: bas + GUN30, until: bit }, uyari)).map(d => [HESAP_M[d.name], toplam(d)]));
@@ -68,7 +89,7 @@ export async function hesapCek(al, ay, simdi) {
   if (h.goruntulenme) {
     const kim = await dene({ metric: 'views', breakdown: 'follow_type' }), tur = await dene({ metric: 'views', breakdown: 'media_product_type' }), yer = { gorReklam: /^AD/, gorReel: /REEL/, gorHikaye: /STORY/, gorGonderi: /FEED|POST|CAROUSEL/ };
     if (kim.NON_FOLLOWER != null && kim.FOLLOWER != null) koy('disGor', kim.NON_FOLLOWER);
-    for (const [ad, d] of Object.entries(tur)) { const k = Object.keys(yer).find(y => yer[y].test(ad)); if (k) h[k] = { d: (h[k]?.d || 0) + d }; }
+    for (const [ad, d] of Object.entries(tur)) { const k = Object.keys(yer).find(y => yer[y].test(ad)); if (k) h[k] = { d: (h[k]?.d || 0) + d, ...(eksik ? { not: eksik } : {}) }; }
   }
   if (!h.profil) koy('profil', (await dene({ metric: 'profile_views' })).hepsi);
   return { hesap: h, uyari };
@@ -119,13 +140,15 @@ export async function hikayeCek(al, simdi) {
 }
 export const hesapSemasi = (h, z) => hesapTemizle(h, 'meta', z);
 
+/** Veritabanında bir kayıt en çok 2 MB; metne çevrilen görsel üçte bir büyür. Ekip raporu açınca tarayıcı büyükleri küçültüp geri yazar. */
+const GORSEL_BOY = 14e5;
 const GORSEL = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
 /** Instagram görsel adresleri birkaç günde kapanır; rapora girecek olanların küçük kopyası saklanır. */
 export async function gorselAl(url, getir, butce) {
   let u; try { u = new URL(url); } catch { return null; } if (u.protocol !== 'https:' || !GORSEL.test(u.hostname) || butce.ag < 1) return null; butce.ag--;
   try {
-    const y = await getir(u.href, { redirect: 'manual', signal: AbortSignal.timeout(10000) }), t = (y.headers.get('content-type') || '').split(';')[0]; if (!y.ok || !/^image\/(jpeg|png|webp)$/.test(t) || Number(y.headers.get('content-length') || 0) > 9e5) { await y.body?.cancel().catch(() => {}); return null; }
-    const b = new Uint8Array(await y.arrayBuffer()); if (b.length > 9e5) return null;
+    const y = await getir(u.href, { redirect: 'manual', signal: AbortSignal.timeout(10000) }), t = (y.headers.get('content-type') || '').split(';')[0]; if (!y.ok || !/^image\/(jpeg|png|webp)$/.test(t) || Number(y.headers.get('content-length') || 0) > GORSEL_BOY) { await y.body?.cancel().catch(() => {}); return null; }
+    const b = new Uint8Array(await y.arrayBuffer()); if (b.length > GORSEL_BOY) return null; if (b.toBase64) return `data:${t};base64,${b.toBase64()}`;
     let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return `data:${t};base64,${btoa(s)}`;
   } catch { return null; }

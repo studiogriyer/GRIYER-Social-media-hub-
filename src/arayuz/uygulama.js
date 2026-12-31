@@ -24,7 +24,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
 
   async function yonlendir() {
     let p; try { p = decodeURIComponent(location.hash.slice(1)).split('.').filter(Boolean); } catch { p = []; }
-    kok.classList.add('bekliyor');
+    kok.classList.add('bekliyor'); const onceYol = s.marka ? s.yol : null;
     try {
       if (s.ekip) {
         if (!p[0] || p[0] === 'markalar') { s.hedef = null; const y = await cagir('GET', 'markalar'); if (s.hedef !== null) return; s.marka = null; Object.assign(s, y); s.yol = []; return ciz(true); }
@@ -32,6 +32,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         if (s.marka?.id !== p[0]) { s.ay = null; s.surum = null; await yukle(p[0]); if (!s.markalar) s.markalar = (await cagir('GET', 'markalar')).markalar; }
         s.yol = p.slice(1);
       } else { if (!s.marka) { await yukle(ben.marka); } s.yol = p; }
+      // İçeriğin açıldığı ekran; içerikten içeriğe geçince değişmez.
+      const icte = y => ['icerik', 'karar'].includes(y?.[0]) && y[1] && !/^\d{4}-\d\d$/.test(y[1]); if (icte(s.yol)) { if (!icte(onceYol)) s.geldi = onceYol && (onceYol.length ? onceYol : ['simdi']); } else s.geldi = null; if (s.geldi?.[0] === 'takvim' && s.ay) s.geldi = ['takvim', s.ay];
       s.surum = null; s.gorunum = 'dosya';
       const ic = (s.yol[0] === 'icerik') && s.yol[1] && bul('icerikler', s.yol[1]); if (ic) s.ay = ic.ay; else if (/^\d{4}-\d\d$/.test(s.yol[1] || '') && ['icerik', 'takvim'].includes(s.yol[0])) s.ay = s.yol[1];
       ciz(true);

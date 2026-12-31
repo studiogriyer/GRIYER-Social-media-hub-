@@ -23,6 +23,8 @@ export const REKLAM = {
   mesaj: { ad: 'Mesaj', soz: 'mesaj', birim: 'mesaj başına' }, takip: { ad: 'Yeni takipçi', soz: 'yeni takipçi', birim: 'takipçi başına' }, profil: { ad: 'Profil ziyareti', soz: 'profil ziyareti', birim: 'ziyaret başına' },
   tik: { ad: 'Link tıklaması', soz: 'link tıklaması', birim: 'tıklama başına' }, erisim: { ad: 'Erişim', soz: 'hesaba ulaştı', birim: 'bin hesap başına', bin: 1 }, goruntulenme: { ad: 'Görüntülenme', soz: 'görüntülenme', birim: 'bin görüntülenme başına', bin: 1 }
 };
+/** Instagram'ın artık vermediği ilk günleri eksik ay: sayı gösterilir, oran kurulmaz. */
+export const EKSIK_AY = 'Ayın ilk günleri eksik';
 export const PARA = { USD: 'Dolar', TRY: 'Türk lirası', EUR: 'Euro' };
 export const ICERIK = { erisim: 'Erişim', goruntulenme: 'Görüntülenme', etkilesim: 'Etkileşim', begeni: 'Beğeni', yorum: 'Yorum', kaydetme: 'Kaydetme', paylasim: 'Paylaşım', izlemeOrt: 'Ortalama izleme (sn)' };
 export const KAYNAK = { meta: 'Meta', csv: 'CSV', elle: 'Elle girildi', icerik: 'İçeriklerin toplamı' };
@@ -63,7 +65,7 @@ const gunMu = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') && !isNaN(Date.parse(t)),
 export function reklamTemizle(r) {
   if (!gunMu(r?.bas) || !sayiMi(r.harcama) || !r.harcama) return null;
   const okumalar = (Array.isArray(r.okumalar) ? r.okumalar : []).filter(o => gunMu(o?.tarih)).map(o => ({ tarih: o.tarih, m: olculer(o.m) })).sort((a, b) => a.tarih.localeCompare(b.tarih)).slice(-31);
-  return { id: String(r.id).slice(0, 40), ad: String(r.ad || 'Reklam').trim().slice(0, 80), bas: r.bas, bit: gunMu(r.bit) && r.bit >= r.bas ? r.bit : null, para: PARA[r.para] ? r.para : 'USD', harcama: r.harcama, ...(sayiMi(r.butce) && r.butce ? { butce: r.butce } : {}), ...(r.icerik ? { icerik: String(r.icerik).slice(0, 80) } : {}), m: olculer(r.m), okumalar };
+  return { id: String(r.id).slice(0, 40), ad: String(r.ad || 'Reklam').trim().slice(0, 80), bas: r.bas, bit: gunMu(r.bit) && r.bit >= r.bas ? r.bit : null, para: PARA[r.para] ? r.para : 'USD', harcama: r.harcama, ...(sayiMi(r.butce) && r.butce ? { butce: r.butce } : {}), ...(r.icerik ? { icerik: String(r.icerik).slice(0, 80) } : {}), m: olculer(r.m), okumalar, ...(r.k === 'meta' ? { k: 'meta' } : {}) };
 }
 const guvenli = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
 export function icerikTemizle(i, k, z) {

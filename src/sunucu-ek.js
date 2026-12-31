@@ -1,9 +1,9 @@
 // Rapor motorunun sunucu uçları ve günlük işi. Demo aynı kodu sahte Instagram yanıtlarıyla çalıştırır.
 import { Hata, gunu } from './cekirdek.js';
 import { d1Depo } from './depo.js';
-import { AY, HESAP, ayEkle, birlestirVeri, cekimKesin, hesapTemizle, icerikTemizle, igKodu, istanbul, kesinlesir, reklamTemizle } from './rapor/sema.js';
+import { AY, EKSIK_AY, HESAP, ayEkle, birlestirVeri, cekimKesin, hesapTemizle, icerikTemizle, igKodu, istanbul, kesinlesir, reklamTemizle } from './rapor/sema.js';
 import { raporHazirla, yayinKopyasi } from './rapor/analiz.js';
-import { ButceBitti, fbHesaplari, gorselAl, hesapBilgisi, hesapCek, hesapSemasi, hikayeCek, icerikCek, jetonYenile, kitleCek, metaIstemcisi } from './rapor/meta.js';
+import { ButceBitti, fbHesaplari, gorselAl, hesapBilgisi, hesapCek, hesapSemasi, hikayeCek, icerikCek, jetonYenile, kitleCek, metaIstemcisi, reklamCek, reklamHesaplari, dusenGun } from './rapor/meta.js';
 import { sifreCoz, sifreHazir, sifrele } from './rapor/sifre.js';
 import { DONUS, UYGULAMA, imzaCoz, imzala, izinAdresi, koduCevir, gizliDene, uygulamaAl } from './rapor/baglan.js';
 
@@ -22,23 +22,23 @@ async function veriYaz(depo, marka, ay, degistir, eski) {
 /** Bağlantı kaydı yalnız okunduğu hâlin üstüne yazılır: kaldırılan geri gelmez, yeni bağlananın üstüne eskisi yazılmaz. Olmadıysa null. */
 async function bagYaz(depo, b, ek) { const v = { ...b, ...ek, rv: (b.rv || 0) + 1 }; return await depo.yazKosullu('iganahtar', v, b.rv) ? v : null; }
 /** Anahtarın kendisi hiçbir yanıtta yer almaz. */
-const acikBag = b => (b ? { hesap: b.hesap, bitis: b.bitis, zaman: b.zaman, gunluk: b.gunluk || null, hata: b.hata || null, gecmis: b.gecmis || [] } : null);
+const acikBag = b => (b ? { hesap: b.hesap, bitis: b.bitis, zaman: b.zaman, gunluk: b.gunluk || null, hata: b.hata || null, gecmis: b.gecmis || [], reklam: b.igId ? !!b.rek?.length : null } : null);
 
 const KURULU = 'Instagram bağlantısının kurulumu eksik (IG_SIFRE). Kurulum belgesindeki rapor adımını tamamlayın.';
 /** Anahtarı doğrular, şifreler, kaydeder; son üç ayı alınacaklara yazar. Hem anahtar yapıştırma hem “Instagram ile bağlan” buradan geçer. */
 async function bagla({ env, depo, m, jeton, bitis, fb = jeton.startsWith('EAA'), baglayan, simdi, getir, butce, yine }) {
-  const surum = env.IG_SURUM || undefined, marka = m.hesap?.replace(/^@/, '').toLowerCase(); let b, igId = null;
+  const surum = env.IG_SURUM || undefined, marka = m.hesap?.replace(/^@/, '').toLowerCase(); let b, igId = null, rek = [];
   try {
     if (fb) {
       const L = await fbHesaplari(metaIstemcisi({ jeton, fb: true, getir, butce, surum })), h = L.length === 1 ? L[0] : L.find(x => x.username?.toLowerCase() === marka);
-      yok(h, `Bu izin birden çok hesabı kapsıyor (${L.slice(0, 8).map(x => '@' + x.username).join(', ')}). ${marka ? `Markada @${marka} yazıyor.` : ''} Marka ayarına doğru hesap adını yazıp yeniden bağlanın.`, 409); igId = String(h.id);
+      yok(h, `Bu izin birden çok hesabı kapsıyor (${L.slice(0, 8).map(x => '@' + x.username).join(', ')}). ${marka ? `Markada @${marka} yazıyor.` : ''} Marka ayarına doğru hesap adını yazıp yeniden bağlanın.`, 409); igId = String(h.id); rek = await reklamHesaplari(metaIstemcisi({ jeton, fb: true, getir, butce, surum }));
     }
     b = await hesapBilgisi(metaIstemcisi({ jeton, hesapId: igId, getir, butce, surum }));
   } catch (e) { if (e instanceof Hata) throw e; throw new Hata(400, e.message); }
   yok(b.username, 'Instagram hesap adını vermedi. Hesabın profesyonel (işletme ya da içerik üretici) olduğunu kontrol edin.');
   const ad = marka; yok(!ad || ad === b.username.toLowerCase() || yine, `Instagram’da açık olan hesap @${b.username}; markada @${ad} yazıyor. Doğru hesaba geçip tekrar deneyin ya da marka ayarındaki hesap adını düzeltin.`, 409);
   // Yapıştırılan anahtarda bitiş gelmez; 60 gün sayılır ve zamanı gelince kendiliğinden yenilenir.
-  const buAy = istanbul(simdi).ay, kayit = { id: m.id, marka: m.id, sifreli: await sifrele(env, jeton, m.id), hesap: b.username, ...(igId ? { igId } : {}), bitis: igId ? bitis || null : bitis || new Date(Date.parse(simdi) + 60 * 864e5).toISOString(), zaman: simdi, yenilendi: simdi, baglayan, gecmis: [-1, -2, -3].map(n => ayEkle(buAy, n)), rv: 1 + Math.floor(Math.random() * 2 ** 40) };
+  const buAy = istanbul(simdi).ay, kayit = { id: m.id, marka: m.id, sifreli: await sifrele(env, jeton, m.id), hesap: b.username, ...(igId ? { igId, rek } : {}), bitis: igId ? bitis || null : bitis || new Date(Date.parse(simdi) + 60 * 864e5).toISOString(), zaman: simdi, yenilendi: simdi, baglayan, gecmis: [-1, -2, -3].map(n => ayEkle(buAy, n)), rv: 1 + Math.floor(Math.random() * 2 ** 40) };
   await depo.yaz('iganahtar', kayit);
   // Instagram yanıtı beklenirken yazılan strateji ezilmez.
   const g = m.hesap ? null : await depo.al('marka', m.id); if (g && !g.hesap) await depo.yazKosullu('marka', { ...g, hesap: b.username, rv: (g.rv || 0) + 1 }, g.rv); return acikBag(kayit);
@@ -60,7 +60,7 @@ export async function igYolu({ env, depo, url, cerez, simdi = new Date().toISOSt
   if (url.pathname !== DONUS) { const n = crypto.randomUUID(); return { git: izinAdresi(u, donus, await imzala(env, { ...d, tur: 'donus', son: t + 36e5, n }), env.IG_SURUM || undefined), cerez: n }; }
   if (!cerez || cerez !== d.n) return olmadi('Bağlantıyı açtığınız tarayıcıda tamamlamanız gerekiyor. Aynı linki yeniden açıp deneyin.', d);
   if (!q.get('code')) return olmadi('İzin verilmedi, hesap bağlanmadı. İsterseniz aynı linkle yeniden deneyebilirsiniz.', d);
-  try { const y = await koduCevir({ ...u, kod: q.get('code'), donus, simdi, getir, surum: env.IG_SURUM || undefined }), b = await bagla({ env, depo, m, ...y, baglayan: d.e || 'Davet', simdi, getir, butce: { ag: 5 } }); return { tamam: true, mesaj: `@${b.hesap} bağlandı.`, marka: d.m, ekip: d.e }; }
+  try { const y = await koduCevir({ ...u, kod: q.get('code'), donus, simdi, getir, surum: env.IG_SURUM || undefined }), b = await bagla({ env, depo, m, ...y, baglayan: d.e || 'Davet', simdi, getir, butce: { ag: 7 } }); return { tamam: true, mesaj: `@${b.hesap} bağlandı.`, marka: d.m, ekip: d.e }; }
   catch (e) { if (!(e instanceof Hata) && e.kod === undefined) { console.error(e.name); return olmadi('Bağlantı tamamlanamadı. Biraz sonra tekrar deneyin.', d); } return olmadi(e.message, d); }
 }
 
@@ -92,26 +92,39 @@ async function uret({ depo, marka, ay, simdi, veri, getir, butce, gorselSinir = 
 async function istemci({ env, bag, getir, butce }) {
   yok(bag, 'Önce Instagram hesabını bağlayın.'); yok(sifreHazir(env), KURULU);
   const jeton = await sifreCoz(env, bag.sifreli, bag.marka); yok(jeton, 'Kayıtlı Instagram anahtarı okunamadı. Hesabı yeniden bağlayın.', 409);
-  return metaIstemcisi({ jeton, hesapId: bag.igId, getir, butce, surum: env.IG_SURUM || undefined });
+  const al = metaIstemcisi({ jeton, hesapId: bag.igId, getir, butce, surum: env.IG_SURUM || undefined }); if (bag.igId && bag.rek?.length) al.reklam = (ay, simdi) => reklamCek(al, bag.rek, bag.igId, ay, simdi); al.resim = u => gorselAl(u, getir, butce); return al;
 }
+/** Meta'dan gelen reklam eskisinin yerine geçer; ekibin eklediği sonuç (takip gibi) korunur. Ayda elle girilmiş reklam varsa iki kez sayılmasın diye Meta'dan geleni yazılmaz. */
+function reklamKat(eski, yeni, bugun) {
+  if (eski.some(r => r.k !== 'meta')) return eski;
+  return yeni.map(r => { const e = eski.find(x => x.id === r.id), m = { ...e?.m, ...Object.fromEntries(Object.entries(r.m).filter(x => x[1] != null)) }; return reklamTemizle({ ...r, m, okumalar: [...(e?.okumalar || []).filter(o => o.tarih !== bugun), { tarih: bugun, m }] }); }).filter(Boolean);
+}
+/** Profil fotoğrafı ana sayfadaki logo yerinde durur; ekip logo linki girdiyse o görünür. */
+async function logoYaz(depo, marka, g) { if (!g || g.length > 12e4) return; const m = await depo.al('marka', marka); if (m && !m.logo && m.profilFoto !== g) await depo.yazKosullu('marka', { ...m, profilFoto: g, rv: (m.rv || 0) + 1 }, m.rv); }
+/** Hesap toplamı alınamadan kapanmış ama Instagram'da hâlâ duran ay bir kez daha sorulur. */
+const eksikAy = (v, simdi) => !!v?.cekim?.bitti && v.cekim.v !== 2 && !v.hesap.erisim && [1, 2, 3].includes(dusenGun(v.ay, simdi));
 async function ayCek({ depo, al, marka, ay, simdi }) {
   const ilk = await depo.al('raporveri', kimlikli(marka, ay)), veri = ilk || bosVeri(marka, ay), buAy = istanbul(simdi).ay, eski = veri.cekim, gelen = [];
   // Ay kapanmadan başlamış çekim, ay kapandıktan sonra sürdürülmez; baştan alınır.
   const devam = eski && !eski.bitti && Date.parse(simdi) - Date.parse(eski.basla) < 36e5 * 20 && (Date.parse(eski.basla) >= kesinlesir(ay) || Date.parse(simdi) < kesinlesir(ay));
-  const cekim = { basla: devam ? eski.basla : simdi, zaman: simdi, bitti: false, hesap: devam && eski.hesap, kalan: 0 }, uyari = new Set(devam ? veri.uyarilar : []);
+  const cekim = { v: 2, basla: devam ? eski.basla : simdi, zaman: simdi, bitti: false, hesap: devam && eski.hesap, kalan: 0 }; let reklam = null; const uyari = new Set(devam ? veri.uyarilar : []);
   try {
     if (!cekim.hesap) {
       const h = await hesapCek(al, ay, simdi); h.uyari.forEach(x => uyari.add(x));
+      // İlk günleri düşmüş yeni okuma, ay tamken alınmış sayının üstüne yazılmaz.
+      for (const k of Object.keys(h.hesap)) if (h.hesap[k].not?.startsWith(EKSIK_AY) && veri.hesap[k]) delete h.hesap[k];
       const b = await hesapBilgisi(al), ek = {};
+      if (b.profile_picture_url) await logoYaz(depo, marka, await al.resim(b.profile_picture_url));
       // Takipçi sayısının geçmişi sorulamaz: günlük iş kaydetmediyse yalnız yeni biten ay için bugünkü sayı, tarihiyle yazılır.
       if (typeof b.followers_count === 'number' && (ay === buAy || (ay === ayEkle(buAy, -1) && !veri.hesap.takipci))) h.hesap.takipci = { d: b.followers_count, ...(ay === buAy ? {} : { not: istanbul(simdi).tarih.split('-').reverse().join('.') + ' sayısı' }) };
       if (ay >= ayEkle(buAy, -1)) { const k = await kitleCek(al, simdi); if (k) ek.kitle = k; }
       gelen.push({ hesap: hesapSemasi(h.hesap, simdi), ...ek }); cekim.hesap = true;
     }
     const atla = new Set(devam ? veri.icerikler.filter(i => i.z >= cekim.basla).flatMap(i => [i.id, igKodu(i.url)]).filter(Boolean) : []), y = await icerikCek(al, ay, simdi, atla);
-    gelen.push({ icerikler: y.icerikler }); y.uyari.forEach(x => uyari.add(x)); cekim.kalan = y.kalan; cekim.bitti = !y.kalan;
+    gelen.push({ icerikler: y.icerikler }); y.uyari.forEach(x => uyari.add(x)); cekim.kalan = y.kalan;
+    if (!y.kalan && al.reklam) { const r = await al.reklam(ay, simdi); r.uyari.forEach(x => uyari.add(x)); reklam = r.reklamlar; } cekim.bitti = !y.kalan;
   } catch (e) { if (!(e instanceof ButceBitti)) throw e; }
-  return veriYaz(depo, marka, ay, v => ({ ...gelen.reduce(birlestirVeri, v), cekim, uyarilar: [...uyari] }), ilk);
+  return veriYaz(depo, marka, ay, v => ({ ...gelen.reduce(birlestirVeri, v), ...(reklam ? { reklamlar: reklamKat(v.reklamlar || [], reklam, istanbul(simdi).tarih) } : {}), cekim, uyarilar: [...uyari] }), ilk);
 }
 
 /** @param ek {getir?} demo ve testler dış isteği buradan değiştirir */
@@ -125,11 +138,16 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
     const l = await Promise.all(idler.map(id => depo.al('raporgorsel', r.marka + ':' + id))); let top = 0; return Object.fromEntries(l.filter(x => x && (top += x.g.length) <= GORSEL_TOPLAM).map(x => [x.gid, x.g]));
   }
   yok(ekip, 'Aradığınız kayıt bulunamadı. Sayfayı yenileyin.', 404);
+  // Tarayıcıda küçültülen görsel eskisinin yerine geçer; yalnız var olan ve daha büyük bir kaydın.
+  if (yontem === 'POST' && p[1] === 'gorsel') {
+    const m = await markaDenetle(govde.marka), e = await depo.al('raporgorsel', m.id + ':' + govde.gid), g = String(govde.g || ''); yok(e && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(g) && g.length < e.g.length, 'Görsel küçültülemedi.');
+    await depo.yaz('raporgorsel', { ...e, g }); return { tamam: true };
+  }
   const ayiDenetle = () => { yok(AY.test(govde.ay || ''), 'Ayı 2026-11 gibi yazın'); yok(govde.ay <= istanbul(simdi).ay, 'Gelecek ay için veri alınamaz'); return govde.ay; };
 
   if (yontem === 'GET' && p[1] === 'kaynak' && p[2]) {
     await markaDenetle(p[2]); const [b, V, u] = await Promise.all([depo.al('iganahtar', p[2]), depo.liste('raporveri', { marka: p[2] }), sifreHazir(env) && uygulamaAl(env, depo)]);
-    return { sifreHazir: sifreHazir(env), uygulama: !!u, bag: acikBag(b), aylar: V.filter(dolu).map(v => ({ ay: v.ay, hesap: v.hesap, icerik: v.icerikler.length, kaynaklar: [...new Set([...Object.values(v.hesap).map(x => x.k), ...v.icerikler.flatMap(i => Object.values(i.m).map(x => x[1]))])], cekim: v.cekim || null, reklamlar: v.reklamlar || [] })).sort((a, c) => c.ay.localeCompare(a.ay)) };
+    return { sifreHazir: sifreHazir(env), uygulama: !!u, bag: b && { ...acikBag(b), gecmis: [...new Set([...(b.gecmis || []), ...V.filter(v => eksikAy(v, simdi)).map(v => v.ay)])] }, aylar: V.filter(dolu).map(v => ({ ay: v.ay, hesap: v.hesap, icerik: v.icerikler.length, kaynaklar: [...new Set([...Object.values(v.hesap).map(x => x.k), ...v.icerikler.flatMap(i => Object.values(i.m).map(x => x[1]))])], cekim: v.cekim || null, reklamlar: v.reklamlar || [] })).sort((a, c) => c.ay.localeCompare(a.ay)) };
   }
   if (yontem === 'POST' && p[1] === 'bagla') {
     const m = await markaDenetle(govde.marka), jeton = String(govde.anahtar || '').trim(); yok(sifreHazir(env), KURULU); yok(/^[\w-]{20,600}$/.test(jeton), 'Anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.');
@@ -170,7 +188,7 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
     if (govde.sil) { const v = await veriYaz(depo, m.id, ay, v => ({ ...v, reklamlar: (v.reklamlar || []).filter(r => r.id !== String(govde.sil)) })); return { reklamlar: v.reklamlar }; }
     yok(reklamTemizle({ ...g, id }), 'Başlangıç gününü ve harcanan tutarı yazın.'); if (g.icerik) { const i = await depo.al('icerik', String(g.icerik)); yok(i && i.marka === m.id, 'Seçilen içerik bulunamadı.'); }
     const v = await veriYaz(depo, m.id, ay, v => {
-      const L = v.reklamlar || [], e = L.find(r => r.id === id), bugun = gunu(simdi), r = reklamTemizle({ ...g, id, okumalar: g.okumalar || [...(e?.okumalar || []).filter(o => o.tarih !== bugun), { tarih: bugun, m: g.m }] });
+      const L = v.reklamlar || [], e = L.find(r => r.id === id), bugun = gunu(simdi), r = reklamTemizle({ ...g, id, k: e?.k, okumalar: g.okumalar || [...(e?.okumalar || []).filter(o => o.tarih !== bugun), { tarih: bugun, m: g.m }] });
       yok(e || L.length < 20, 'Bir aya en çok 20 reklam girilir.'); return { ...v, reklamlar: e ? L.map(x => x.id === id ? r : x) : [...L, r] };
     });
     return { reklamlar: v.reklamlar };
@@ -247,6 +265,11 @@ export async function zamanli(env, ek = {}) {
       const r = await depo.al('rapor', kimlikli(b.marka, onceki)); if (r?.durum !== 'yayinda' && dolu(y)) { await uret({ depo, marka: M.get(b.marka), ay: onceki, simdi, getir, butce, gorselSinir: Math.max(0, Math.min(GORSEL, butce.ag - 12, butce.db - 14)) }); sonuc.rapor.push(b.marka); }
       await veriYaz(depo, b.marka, onceki, v => ({ ...v, cekim: { ...v.cekim, taslak: true } })); await bagYaz(depo, b, { rapor: onceki, denendi: null });
     } catch (e) { sonuc.hata.push({ marka: b.marka, hata: e.message }); if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message, denendi: simdi }); }
+  }
+  // Üç aya kadar geriye: ilk günleri düşmekte olan ay, bütünüyle silinmeden alınır.
+  for (const { b } of hazir) for (const ay of [-2, -3].map(n => ayEkle(buAy, n)).filter(a => [1, 2, 3].includes(dusenGun(a, simdi)))) {
+    if (butce.ag < 16 || butce.db < 16) continue;
+    try { if (eksikAy(await depo.al('raporveri', kimlikli(b.marka, ay)), simdi)) await ayCek({ depo, al: await istemci({ env, bag: b, getir, butce }), marka: b.marka, ay, simdi }); } catch (e) { if (!(e instanceof ButceBitti)) sonuc.hata.push({ marka: b.marka, hata: e.message }); }
   }
   // Yeni bağlanan markanın geçmişi: rapor işi bitince, çalışma başına sığdığı kadar.
   for (const { b } of hazir) {

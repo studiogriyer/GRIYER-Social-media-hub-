@@ -186,3 +186,10 @@ T('ekrandaki her düğmenin çalışacak işlevi vardır', async () => {
   const adlar = new Set([...kod.matchAll(/data-is="(\w+)"/g)].map(m => m[1])); a.ok(adlar.size > 30);
   a.deepEqual([...adlar].filter(x => !new RegExp(`(^|[\\s,{.])(async )?${x}\\s*(\\(|:|=)`, 'm').test(govde)), []);
 });
+T('geri yolu: her iç sayfadan ana sayfaya, takvimden açılan içerikten takvime dönülür; boş ay çıkmaz sokak değildir', async () => {
+  const m = await marka(), k = m.baglantilar.find(k => k.rol === 'onay').anahtar, p = await sayfa('/m/' + k, false), git = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(150); };
+  for (const y of ['icerik', 'takvim', 'strateji', 'dosyalar', 'dosyalar.materyal', 'raporlar']) { await git('#' + y); await p.locator('main .geri').click(); await p.waitForSelector('.ev'); a.equal(await p.evaluate(() => location.hash), '#simdi'); }
+  const i = m.icerikler.find(x => x.tarih && !['taslak', 'onayda'].includes(x.durum)); await git('#takvim.' + i.tarih.slice(0, 7)); await p.click(`.takvim [data-tasi="${i.id}"]`); await p.locator('.detay-bar .dugme', { hasText: 'Takvim' }).click(); await p.waitForSelector('.takvim'); a.equal(await p.evaluate(() => location.hash), '#takvim.' + i.tarih.slice(0, 7));
+  await git('#icerik.2020-01'); a.ok(await p.locator('[data-is=ay][data-n="-1"]').isDisabled()); await p.locator('.bosluk-kart a.dugme').click(); await p.waitForSelector('.levha'); await p.context().close();
+  const e = await sayfa('/ekip#nova'); await e.getByRole('link', { name: 'Bütün markalar' }).click(); await e.waitForSelector('.modul-adi'); await e.context().close();
+});

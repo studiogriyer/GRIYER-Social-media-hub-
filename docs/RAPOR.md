@@ -40,11 +40,13 @@ Instagram anahtarları veritabanında bununla şifreli durur (AES-GCM); ekranda,
 Meta, Ekim 2026 sonundan beri açılan uygulamalarda eski “Instagram login”i vermiyor; yerine **Unified login** geldi. Hub ikisini de destekler, seçimi **Configuration ID** alanı belirler.
 
 1. developers.facebook.com → **My Apps → Create App** → *Manage messaging & content on Instagram*. Uygulama GRIYER işletme portföyüne bağlı olmalı.
-2. **Use cases → Instagram → API setup with Unified login → Create new configuration.** Gerekli izinler: `instagram_basic`, `instagram_manage_insights`, `business_management`. Son ikisi bu ekranda çıkmazsa: **Facebook Login for Business → Configurations** → aynı yapılandırmayı düzenleyin.
+2. **Use cases → Instagram → API setup with Unified login → Create new configuration.** Gerekli izinler: `instagram_basic`, `instagram_manage_insights`, `business_management`; reklam sonuçları da gelsin isteniyorsa `ads_read` ve varlık türlerinde **Ad accounts**. İzinler bu ekranda çıkmazsa: **Facebook Login for Business → Configurations** → aynı yapılandırmayı düzenleyin.
 3. **Redirect URL**: hub'ın gösterdiği adres (`https://<hub adresi>/ig/donus`), birebir aynı.
 4. Hub: herhangi bir marka → Raporlar → **Instagram’ı kur** → App ID ve App secret (App settings → Basic) ile Configuration ID. Şifreli saklanır, geri gösterilmez. (İstenirse Worker secret'ı: `IG_APP_ID`, `IG_APP_SECRET`, `IG_CONFIG_ID`.)
 
-Hub yalnız okur. Yapılandırmadan mesaj, yorum, paylaşım ve reklam yönetimi izinleri çıkarılabiliyorsa çıkarın.
+Hub yalnız okur. Şu izinleri kullanmaz, yapılandırmadan çıkarın: `ads_management`, `instagram_content_publish`, `instagram_manage_messages`, `instagram_manage_comments`.
+
+Hub kaydederken App ID ile App secret'ı Meta'ya sorar; yanlışsa kaydetmez. Bağlanırken çıkan **kod 1**, App secret'ın yanlış olduğunu gösterir (“Error validating client secret”).
 
 ### 3. Her marka için
 1. Hesap **profesyonel** olmalı. Uygulama incelemeden geçmediyse App roles → **Instagram Testers**'a eklenmeli ve hesap daveti kabul etmeli.
@@ -89,20 +91,23 @@ Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate access
 | Bir istek en çok 30 gün kapsar | Üçüncü taraf araçların hata kaydı |
 | `total_interactions` sayımı 14.12.2026'da değişti; öncesiyle kıyaslanmaz | Üçüncü taraf iki takip sitesi. Kod bu tarihin iki yanını kıyaslamaz |
 
-**Doğrulanmadı, ilk gerçek hesapta bakılacak:**
-- Bütün bağlantı akışı (Instagram ile bağlan dahil); hiçbir gerçek hesapla denenmedi.
-- Gönderi metriklerinin listeyle tek istekte gelmesi. Gelmezse kod gönderi başına sorar, birkaç turda biter.
+**Gerçek hesapla doğrulandı (Aralık 2026):** Unified login ile bağlanma, son ayların çekilmesi, hesap toplamları, reklam payı, kitle, gönderi sayıları ve görseller.
+
+**Doğrulanmadı:**
+- Reklamların kendiliğinden gelmesi: kod ve testler hazır, gerçek reklam hesabıyla denenmedi.
+- Eski “Instagram login” akışı (Configuration ID'siz).
 - `graph.instagram.com` için kullanılan sürüm (`v26.0`). `IG_SURUM` değişkeniyle değişir.
 - `since` / `until` değerinin İstanbul gece yarısına göre mi, Meta'nın kendi gün sınırına göre mi kesildiği.
 - Business Suite CSV sütun adları. Tanınmayan sütun yükleme penceresinde elle eşlenir ve marka için hatırlanır.
 
 ## Bilinen sınırlar
-- Hub'da görseli olmayan gönderinin Instagram görselinden kopya saklanır: raporda en çok 15 görsel, görsel başına en çok 900 KB. API küçük boy vermiyor (yalnız videoda kapak var). Görseller yedeğe girmez; yoksa slayt sayıyla açılır.
+- Hub'da görseli olmayan gönderinin Instagram görselinden kopya saklanır: raporda en çok 15 görsel, görsel başına en çok 1,4 MB. Büyük görseli, raporu açan ekibin tarayıcısı arka planda 1080 piksele küçültür. API küçük boy vermiyor (yalnız videoda kapak var). Görseller yedeğe girmez; yoksa slayt sayıyla açılır.
 - Bir CSV yüklemesinde ay başına en çok 500 gönderi.
 - 31 günlük ayda erişim ayın ilk 30 gününden okunur ve kartta öyle yazar. Toplanabilen sayılar 31 günü kapsar.
 - Takipçi sayısının geçmişi sorulamaz. Bağlantıdan önceki aylar için elle girin.
-- 90 günden eski aylar Instagram'dan alınamaz; CSV kullanın.
-- Hesap toplamları reklamı içerebilir, gönderi sayıları içermez. Reklam verilen markada Rapor ayarı → Reklam seçeneğini açın.
+- 90 günden eski aylar Instagram'dan alınamaz; CSV kullanın. En çok ilk üç günü düşmüş ay alınır, eksik günü yazılır ve oranla kıyaslanmaz.
+- Hesap toplamları reklamı içerir, gönderi sayıları içermez. Görüntülenmelerin en az %5'i reklamdansa rapor bunu kendiliğinden söyler; yarısını geçerse başlıkta da yazar.
+- Yayımlanmamış taslak, hesap kuralı ya da verisi değiştiyse ekip açınca bir kez yeniden hesaplanır; düzenlemeler korunur. Yayımlanan rapor kendiliğinden değişmez.
 - Bağlanmadan önceki hikâyeler geri getirilemez.
 - Yalnız Instagram. LinkedIn ve diğerleri kapsam dışı.
 
@@ -110,7 +115,7 @@ Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate access
 
 Raporlar → **Reklam → Reklam ekle**: Instagram’daki “Reklamları yönet” ekranından harcama ve sonuçlar yazılır. Reklam sürerken **Güncelle** denirse o günün okuması eklenir; üç okumadan sonra slaytta gelişim grafiği çizilir. Birim maliyet ve geçen ay kıyası kendiliğinden hesaplanır. Farklı para birimleri toplanmaz.
 
-Reklam sonuçları otomatik alınmaz: Meta reklam verisi için Instagram girişinden ayrı bir izin (`ads_read`) ve reklam hesabı erişimi gerekir.
+**Kendiliğinden:** Hesap bağlanırken izin ekranında reklam hesabı da seçilirse (`ads_read`), ay verisiyle birlikte o ay harcanan, görüntülenme, erişim, link tıklaması ve başlayan mesajlaşma gelir. Yalnız bu Instagram hesabının reklamları alınır; ajans hesabındaki başka markalar karışmaz. Meta'nın vermediği sonuç (takip gibi) **Güncelle** ile eklenir ve sonraki okumada korunur. O ay elle eklenmiş reklam varsa Meta'dan gelen yazılmaz, çift sayılmaz.
 
 ## Görünüm
 
