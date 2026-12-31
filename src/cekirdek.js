@@ -500,13 +500,13 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const e = p[1] && await depo.al(tur, p[1]); yok(e, 'Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.', 404);
     // Müşterinin bu dosyayı açıp açamadığına yeniden bakar.
     if (yontem === 'POST' && tur === 'teslim' && p[2] === 'denetle') {
-      const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: 'bilinmiyor' }, son = await depo.al(tur, e.id);
+      const { erisim, onKapak, oran, cins, sure, kod, hiz } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url), e) : { erisim: 'bilinmiyor' }, son = await depo.al(tur, e.id);
       // Yoklama sürerken link değiştiyse sonuç eskidir; kayda dokunulmaz.
       yok(son, 'Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.', 404); if (son.url !== e.url) return son;
-      return depo.yaz(tur, { ...son, erisim, ...(onKapak ? { onKapak } : {}), ...(oran ? { oran } : {}), ...(erisim === 'acik' ? { kirik: null } : {}) });
+      return depo.yaz(tur, { ...son, erisim, ...(onKapak ? { onKapak } : {}), ...(oran ? { oran } : {}), ...(cins ? { cins, sure, kod, hiz } : {}), ...(erisim === 'acik' ? { kirik: null } : {}) });
     }
     if (yontem === 'PUT') {
-      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Linki yapıştırın'); v.kirik = null; if (v.url !== e.url) { v.onKapak = null; v.oran = null; } } }
+      const v = temizle(tur, govde); if (tur === 'teslim') { delete v.icerik; delete v.surum; if ('url' in v) { yok(v.url, 'Linki yapıştırın'); v.kirik = null; if (v.url !== e.url) { Object.assign(v, { onKapak: null, oran: null, cins: null, sure: null, kod: null, hiz: null, olcum: null }); if (!('video' in v)) v.video = null; } } }
       if (tur === 'icerik') {
         yok(cakismaz(e, v), 'Siz düzenlerken bu içerik değişti. Pencereyi kapatıp son hâlini açın; yazdıklarınızı önce kopyalayın.', 409);
         yok(!('baslik' in v) || v.baslik, 'Başlığı yazın'); yok(!('ay' in v) || v.ay, 'Ayı seçin');

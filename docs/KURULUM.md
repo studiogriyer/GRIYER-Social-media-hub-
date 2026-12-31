@@ -58,6 +58,7 @@ Aylar markada saklanır, bir daha link istenmez. Paylaşım "Bağlantıya sahip 
 | `x`, `eski`, `arşiv`, `alternatif` klasörleri | Bakılmaz |
 | Numarasız dosya | Adı tek bir metinde geçiyorsa önerilir, yoksa "Eşleşmeyen dosyalar"da siz seçersiniz |
 
+- Video: H.264 (mp4), AAC ses, 10-15 Mbps. Her orandaki video kendi oranında açılır; boyut seçmeniz gerekmez. HEVC bazı bilgisayarlarda Drive oynatıcısıyla açılır, hub yükleyince uyarır.
 - PDF'te her içerik bir sayfa, başlık `01_İçerik Metni` biçiminde olmalı. Videolu kaydırmalıda karenin üstüne "video" yazın; video o sıraya oturur.
 - PDF'i Figma'dan **doğrudan** dışa aktarın. Önizleme'de küçültülen ya da yeniden yazdırılan PDF resme döner; hub onu da okur ama bir iki harf hatası olabilir. "PDF'teki yazıyla karşılaştır" bunun için.
 - Yeni sürüm gelince (v3) aynı işlemi tekrarlayın: değişmeyene dokunulmaz, değişen "yeni sürüm" olarak gelir, hub'da elle düzelttiğiniz metin için uyarır.

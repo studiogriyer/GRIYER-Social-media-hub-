@@ -26,16 +26,16 @@ function baglantiCoz(ham) {
   const u = guvenliUrl(ham);
   if (!u) return null;
   const ev = u.hostname.replace(/^www\./, ""), yol = u.pathname, url = u.href, p = yol.split("/").filter(Boolean);
-  const ait = (d) => ev === d || ev.endsWith("." + d), al2 = (k, r = ANAHTAR) => {
+  const ait = (d) => ev === d || ev.endsWith("." + d), al3 = (k, r = ANAHTAR) => {
     const v = u.searchParams.get(k) || "";
     return r.test(v) ? v : "";
   };
   let m;
   if (ev === "drive.google.com" || ev === "drive.usercontent.google.com") {
-    const rk = al2("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
-    const klasor2 = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al2("id");
+    const rk = al3("resourcekey"), r = rk ? "&resourcekey=" + rk : "";
+    const klasor2 = (yol.match(/\/folders\/([\w-]+)/) || [])[1] || /folderview$/.test(yol) && al3("id");
     if (klasor2) return { tur: "drive-klasor", ad: "Drive klasörü", id: klasor2, url, kaydirir: true, cerceve: `https://drive.google.com/embeddedfolderview?id=${klasor2}${r}#grid` };
-    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al2("id");
+    const id = (yol.match(/\/d\/([\w-]+)/) || [])[1] || al3("id");
     if (id) return {
       tur: "drive",
       ad: "Drive",
@@ -48,7 +48,7 @@ function baglantiCoz(ham) {
     };
   }
   if (ev === "docs.google.com" && (m = yol.match(/^\/(document|presentation|spreadsheets)(?:\/u\/\d+)?\/d\/(e\/)?([\w-]+)/)) && m[3] !== "e") {
-    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ""}${id}/`, rk = al2("resourcekey"), sunum = tip === "presentation";
+    const [, tip, yayinli, id] = m, kok = `https://docs.google.com/${tip}/d/${yayinli || ""}${id}/`, rk = al3("resourcekey"), sunum = tip === "presentation";
     return {
       tur: "google-" + tip,
       ad: { document: "Google Docs", presentation: "Google Slides", spreadsheets: "Google Sheets" }[tip],
@@ -78,7 +78,7 @@ function baglantiCoz(ham) {
   }
   const yt = ev === "youtu.be" ? p[0] : ait("youtube.com") || ait("youtube-nocookie.com") ? u.searchParams.get("v") || (yol.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1] : null;
   if (yt && /^[\w-]{6,}$/.test(yt)) {
-    const b = al2("t", /^\d+s?$/) || al2("start", SAYI);
+    const b = al3("t", /^\d+s?$/) || al3("start", SAYI);
     return {
       tur: "youtube",
       ad: "YouTube",
@@ -92,7 +92,7 @@ function baglantiCoz(ham) {
   if (ait("vimeo.com")) {
     const v = p.lastIndexOf("video") >= 0 ? p.lastIndexOf("video") : p.lastIndexOf("videos"), i = v >= 0 && SAYI.test(p[v + 1] || "") ? v + 1 : /^(showcase|album|event|user\d*|folder)$/.test(p[0] || "") || p.includes("review") ? -1 : p.findIndex((x) => SAYI.test(x));
     if (i >= 0) {
-      const h = al2("h", /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
+      const h = al3("h", /^[\da-z]+$/i) || (/^[\da-f]{6,}$/.test(p[i + 1] || "") ? p[i + 1] : "");
       return { tur: "vimeo", ad: "Vimeo", id: p[i], url, oran: "16/9", cerceve: `https://player.vimeo.com/video/${p[i]}?${h ? "h=" + h + "&" : ""}title=0&byline=0&portrait=0` };
     }
     return { tur: "baglanti", ad: "Vimeo", url, neden: "Bu Vimeo sayfası ayrı sekmede açılıyor.", not: "Bu bir vitrin, etkinlik ya da inceleme sayfası. Burada oynaması için videonun kendi linkini yapıştırın." };
@@ -828,10 +828,10 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     const e = p[1] && await depo.al(tur, p[1]);
     yok(e, "Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
     if (yontem === "POST" && tur === "teslim" && p[2] === "denetle") {
-      const { erisim, onKapak, oran } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url)) : { erisim: "bilinmiyor" }, son = await depo.al(tur, e.id);
+      const { erisim, onKapak, oran, cins, sure, kod, hiz } = ek.erisimDene ? await ek.erisimDene(baglantiCoz(e.url), e) : { erisim: "bilinmiyor" }, son = await depo.al(tur, e.id);
       yok(son, "Kayıt bulunamadı; silinmiş olabilir. Sayfayı yenileyin.", 404);
       if (son.url !== e.url) return son;
-      return depo.yaz(tur, { ...son, erisim, ...onKapak ? { onKapak } : {}, ...oran ? { oran } : {}, ...erisim === "acik" ? { kirik: null } : {} });
+      return depo.yaz(tur, { ...son, erisim, ...onKapak ? { onKapak } : {}, ...oran ? { oran } : {}, ...cins ? { cins, sure, kod, hiz } : {}, ...erisim === "acik" ? { kirik: null } : {} });
     }
     if (yontem === "PUT") {
       const v = temizle(tur, govde);
@@ -842,8 +842,8 @@ async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
           yok(v.url, "Linki yapıştırın");
           v.kirik = null;
           if (v.url !== e.url) {
-            v.onKapak = null;
-            v.oran = null;
+            Object.assign(v, { onKapak: null, oran: null, cins: null, sure: null, kod: null, hiz: null, olcum: null });
+            if (!("video" in v)) v.video = null;
           }
         }
       }
@@ -897,16 +897,16 @@ async function icerikDegisti(depo, icerikYaz, olayYaz, i, simdi, surum) {
 
 // src/depo.js
 function d1Depo(db) {
-  const coz2 = (r) => r ? JSON.parse(r.veri) : null;
+  const coz3 = (r) => r ? JSON.parse(r.veri) : null;
   const ekle = (tur, veri) => db.prepare(`INSERT INTO kayit(tur,id,marka,veri,guncel) VALUES(?,?,?,?,?)
         ON CONFLICT(tur,id) DO UPDATE SET marka=excluded.marka, veri=excluded.veri, guncel=excluded.guncel`).bind(tur, veri.id, veri.marka || null, JSON.stringify(veri), (/* @__PURE__ */ new Date()).toISOString());
   return {
     async al(tur, id) {
-      return coz2(await db.prepare("SELECT veri FROM kayit WHERE tur=? AND id=?").bind(tur, id).first());
+      return coz3(await db.prepare("SELECT veri FROM kayit WHERE tur=? AND id=?").bind(tur, id).first());
     },
     async liste(tur, { marka } = {}) {
       const s = marka ? db.prepare("SELECT veri FROM kayit WHERE tur=? AND marka=?").bind(tur, marka) : db.prepare("SELECT veri FROM kayit WHERE tur=?").bind(tur);
-      return (await s.all()).results.map(coz2);
+      return (await s.all()).results.map(coz3);
     },
     async yaz(tur, veri) {
       await ekle(tur, veri).run();
@@ -1658,7 +1658,7 @@ var MetaHata = class extends Error {
 var ButceBitti = class extends Error {
 };
 function metaIstemcisi({ jeton, hesapId = null, fb = !!hesapId, getir = (...a) => fetch(...a), butce = { ag: 45 }, surum = "v26.0" }) {
-  return async function al2(yol, p = {}, surumlu = true) {
+  return async function al3(yol, p = {}, surumlu = true) {
     if (butce.ag < 1) throw new ButceBitti("İstek hakkı doldu");
     butce.ag--;
     let y, v;
@@ -1675,15 +1675,15 @@ function metaIstemcisi({ jeton, hesapId = null, fb = !!hesapId, getir = (...a) =
   };
 }
 var ciddi = (e) => e instanceof ButceBitti || !(e instanceof MetaHata) || [0, 4, 17, 32, 190, 613].includes(e.kod);
-var hesapBilgisi = (al2) => al2("me", { fields: "username,followers_count,profile_picture_url" });
-async function fbHesaplari(al2) {
-  const izin = (await al2("me/permissions")).data || [], var_ = (ad) => izin.some((x) => x.permission === ad && x.status === "granted");
+var hesapBilgisi = (al3) => al3("me", { fields: "username,followers_count,profile_picture_url" });
+async function fbHesaplari(al3) {
+  const izin = (await al3("me/permissions")).data || [], var_ = (ad) => izin.some((x) => x.permission === ad && x.status === "granted");
   const eksik = izin.length ? ["instagram_basic", "instagram_manage_insights"].filter((x) => !var_(x)) : [];
   if (eksik.length) throw new MetaHata(`Meta’daki yapılandırmada şu izin eksik ya da verilmedi: ${eksik.join(", ")}. Ekleyip yeniden bağlanın.`, 10);
   let L;
   const NOT = "Meta hangi Instagram hesabının seçildiğini vermedi. Yapılandırmaya business_management iznini ekleyip yeniden bağlanın ve izin ekranında hesabı işaretleyin.";
   try {
-    L = (await al2("me/assigned_instagram_accounts", { fields: "id,username", limit: 100 })).data || [];
+    L = (await al3("me/assigned_instagram_accounts", { fields: "id,username", limit: 100 })).data || [];
   } catch (e) {
     if (!(e instanceof MetaHata) || ![10, 100].includes(e.kod) && !(e.kod >= 200 && e.kod < 300)) throw e;
     throw new MetaHata(`${NOT} (kod ${e.kod})`, e.kod);
@@ -1691,20 +1691,20 @@ async function fbHesaplari(al2) {
   if (!L.length) throw new MetaHata(NOT, 100);
   return L;
 }
-async function reklamHesaplari(al2) {
+async function reklamHesaplari(al3) {
   for (const y of ["me/assigned_ad_accounts", "me/adaccounts"]) try {
-    const L = (await al2(y, { fields: "id,currency", limit: 10 })).data || [];
+    const L = (await al3(y, { fields: "id,currency", limit: 10 })).data || [];
     if (L.length) return L.slice(0, 3).map((x) => ({ id: String(x.id), para: x.currency || null }));
   } catch {
   }
   return [];
 }
-async function reklamCek(al2, hesaplar, igId, ay, simdi) {
+async function reklamCek(al3, hesaplar, igId, ay, simdi) {
   const L = [], uyari = [], bugun = istanbul(simdi).tarih, son = aySonu(ay) < bugun ? aySonu(ay) : bugun;
   for (const h of hesaplar) try {
-    const R = (await al2(h.id + "/insights", { level: "ad", fields: "ad_id,ad_name,spend,reach,impressions,inline_link_clicks,actions,account_currency", time_range: JSON.stringify({ since: ay + "-01", until: son }), sort: "spend_descending", limit: 50 })).data || [];
+    const R = (await al3(h.id + "/insights", { level: "ad", fields: "ad_id,ad_name,spend,reach,impressions,inline_link_clicks,actions,account_currency", time_range: JSON.stringify({ since: ay + "-01", until: son }), sort: "spend_descending", limit: 50 })).data || [];
     if (!R.length) continue;
-    const kim = await al2("", { ids: R.map((r) => r.ad_id).join(","), fields: "created_time,creative{instagram_user_id}" });
+    const kim = await al3("", { ids: R.map((r) => r.ad_id).join(","), fields: "created_time,creative{instagram_user_id}" });
     for (const r of R) {
       const a = kim[r.ad_id], ig = a?.creative?.instagram_user_id, para2 = r.account_currency || h.para;
       if (!(+r.spend > 0) || ig && String(ig) !== String(igId)) continue;
@@ -1721,15 +1721,15 @@ async function reklamCek(al2, hesaplar, igId, ay, simdi) {
   }
   return { reklamlar: L.sort((a, b) => b.harcama - a.harcama).slice(0, 20), uyari: [...new Set(uyari)] };
 }
-async function jetonYenile(al2, simdi) {
-  const y = await al2("refresh_access_token", { grant_type: "ig_refresh_token" }, false);
+async function jetonYenile(al3, simdi) {
+  const y = await al3("refresh_access_token", { grant_type: "ig_refresh_token" }, false);
   return y.access_token ? { jeton: y.access_token, bitis: new Date(Date.parse(simdi) + (y.expires_in || 60 * 86400) * 1e3).toISOString() } : null;
 }
 var toplam = (d) => d?.total_value?.value ?? null;
 var kirilim = (d) => Object.fromEntries((d?.total_value?.breakdowns?.[0]?.results || []).map((r) => [r.dimension_values?.[0], r.value]));
-async function metrikler(al2, yol, adlar, p, uyari) {
+async function metrikler(al3, yol, adlar, p, uyari) {
   try {
-    return (await al2(yol, { ...p, metric: adlar.join(",") })).data || [];
+    return (await al3(yol, { ...p, metric: adlar.join(",") })).data || [];
   } catch (e) {
     if (ciddi(e)) throw e;
     if (adlar.length === 1) {
@@ -1737,11 +1737,11 @@ async function metrikler(al2, yol, adlar, p, uyari) {
       return [];
     }
     const n = adlar.length >> 1;
-    return [...await metrikler(al2, yol, adlar.slice(0, n), p, uyari), ...await metrikler(al2, yol, adlar.slice(n), p, uyari)];
+    return [...await metrikler(al3, yol, adlar.slice(0, n), p, uyari), ...await metrikler(al3, yol, adlar.slice(n), p, uyari)];
   }
 }
 var dusenGun = (ay, simdi) => Math.max(0, Math.ceil((Date.parse(simdi) / 1e3 - 90 * 86400 - aySiniri(ay)[0]) / 86400));
-async function hesapCek(al2, ay, simdi) {
+async function hesapCek(al3, ay, simdi) {
   let [bas2, son] = aySiniri(ay);
   const bit = Math.min(son, Math.floor(Date.parse(simdi) / 1e3)), uyari = [], h = {}, p = { period: "day", metric_type: "total_value" };
   const dusen = dusenGun(ay, simdi);
@@ -1751,27 +1751,27 @@ async function hesapCek(al2, ay, simdi) {
   const eksik = dusen ? `${EKSIK_AY}, ${dusen + 1}. günden sayıldı` : null, not = ek && gunSayisi(ay) > 30 ? "Ayın ilk 30 günü" : null, koy = (ad, d, n) => {
     if (d != null) h[ad] = { d, ...eksik || n ? { not: eksik || n } : {} };
   };
-  for (const d of await metrikler(al2, "me/insights", Object.keys(HESAP_M), ilk, uyari)) if (HESAP_M[d.name]) koy(HESAP_M[d.name], toplam(d), TEKIL.includes(d.name) && not);
+  for (const d of await metrikler(al3, "me/insights", Object.keys(HESAP_M), ilk, uyari)) if (HESAP_M[d.name]) koy(HESAP_M[d.name], toplam(d), TEKIL.includes(d.name) && not);
   if (ek) {
-    const g = Object.fromEntries((await metrikler(al2, "me/insights", Object.keys(HESAP_M).filter((m) => !TEKIL.includes(m)), { ...p, since: bas2 + GUN30, until: bit }, uyari)).map((d) => [HESAP_M[d.name], toplam(d)]));
+    const g = Object.fromEntries((await metrikler(al3, "me/insights", Object.keys(HESAP_M).filter((m) => !TEKIL.includes(m)), { ...p, since: bas2 + GUN30, until: bit }, uyari)).map((d) => [HESAP_M[d.name], toplam(d)]));
     for (const [m, ad] of Object.entries(HESAP_M)) if (h[ad] && !TEKIL.includes(m)) {
       if (g[ad] != null) h[ad].d += g[ad];
       else h[ad].not = "Ayın ilk 30 günü";
     }
   }
-  const dis = await metrikler(al2, "me/insights", ["reach"], { ...ilk, breakdown: "follow_type" }, uyari);
+  const dis = await metrikler(al3, "me/insights", ["reach"], { ...ilk, breakdown: "follow_type" }, uyari);
   koy("disErisim", kirilim(dis[0]).NON_FOLLOWER, not);
-  const parca = async (q) => {
+  const parca2 = async (q) => {
     const T = {};
     for (const a of ek ? [{ since: bas2, until: bas2 + GUN30 }, { since: bas2 + GUN30, until: bit }] : [{ since: bas2, until: ilk.until }]) {
-      const y = await al2("me/insights", { ...p, ...a, ...q }), k = q.breakdown ? kirilim(y.data?.[0]) : { hepsi: toplam(y.data?.[0] || {}) };
+      const y = await al3("me/insights", { ...p, ...a, ...q }), k = q.breakdown ? kirilim(y.data?.[0]) : { hepsi: toplam(y.data?.[0] || {}) };
       for (const [ad, d] of Object.entries(k)) if (typeof d === "number") T[ad] = (T[ad] || 0) + d;
     }
     return T;
   };
   const dene = async (q) => {
     try {
-      return await parca(q);
+      return await parca2(q);
     } catch (e) {
       if (ciddi(e)) throw e;
       return {};
@@ -1788,11 +1788,11 @@ async function hesapCek(al2, ay, simdi) {
   if (!h.profil) koy("profil", (await dene({ metric: "profile_views" })).hepsi);
   return { hesap: h, uyari };
 }
-async function kitleCek(al2, simdi) {
+async function kitleCek(al3, simdi) {
   const o = {};
   for (const [b, ad] of [["age", "yas"], ["city", "sehir"]]) {
     try {
-      const y = await al2("me/insights", { metric: "follower_demographics", period: "lifetime", timeframe: "this_month", metric_type: "total_value", breakdown: b }), l = Object.entries(kirilim(y.data?.[0])).map(([a, d]) => ({ ad: a.split(",")[0], d })).filter((x) => x.d > 0);
+      const y = await al3("me/insights", { metric: "follower_demographics", period: "lifetime", timeframe: "this_month", metric_type: "total_value", breakdown: b }), l = Object.entries(kirilim(y.data?.[0])).map(([a, d]) => ({ ad: a.split(",")[0], d })).filter((x) => x.d > 0);
       if (l.length) o[ad] = b === "age" ? l.sort((a, c) => a.ad.localeCompare(c.ad)) : l.sort((a, c) => c.d - a.d).slice(0, 10);
     } catch (e) {
       if (ciddi(e)) throw e;
@@ -1813,14 +1813,14 @@ var satir = (g, m, tip, z) => {
   const t = istanbul(g.timestamp);
   return { ay: t.ay, i: icerikTemizle({ id: g.id, url: g.permalink, tarih: t.tarih, saat: t.saat, tip: tip || tipi(g), metin: g.caption, gorsel: g.thumbnail_url || (g.media_type === "VIDEO" ? null : g.media_url), m }, "meta", z) };
 };
-async function icerikCek(al2, ay, simdi, atla = /* @__PURE__ */ new Set()) {
+async function icerikCek(al3, ay, simdi, atla = /* @__PURE__ */ new Set()) {
   const L = [], uyari = [], sinir = aySiniri(ay)[0] * 1e3, m = Object.keys(ICERIK_M).join(",");
   let ic = true, sonra, sayfa = 0;
   do {
     const p = { limit: ic ? 25 : 50, ...sonra ? { after: sonra } : {} };
     let y;
     try {
-      y = await al2("me/media", { ...p, fields: ALAN + (ic ? `,insights.metric(${m})` : "") });
+      y = await al3("me/media", { ...p, fields: ALAN + (ic ? `,insights.metric(${m})` : "") });
     } catch (e) {
       if (ciddi(e) || !ic) throw e;
       ic = false;
@@ -1837,7 +1837,7 @@ async function icerikCek(al2, ay, simdi, atla = /* @__PURE__ */ new Set()) {
     if (!Object.keys(v).length) {
       if (atla.has(g.id) || atla.has(igKodu(g.permalink))) continue;
       try {
-        v = degerler(await metrikler(al2, g.id + "/insights", Object.keys(ICERIK_M), {}, uyari), ICERIK_M);
+        v = degerler(await metrikler(al3, g.id + "/insights", Object.keys(ICERIK_M), {}, uyari), ICERIK_M);
       } catch (e) {
         if (e instanceof ButceBitti) {
           kalan++;
@@ -1851,12 +1851,12 @@ async function icerikCek(al2, ay, simdi, atla = /* @__PURE__ */ new Set()) {
   }
   return { icerikler, kalan, uyari: [...new Set(uyari)] };
 }
-async function hikayeCek(al2, simdi) {
+async function hikayeCek(al3, simdi) {
   const O = {};
-  for (const g of (await al2("me/stories", { fields: ALAN })).data || []) {
+  for (const g of (await al3("me/stories", { fields: ALAN })).data || []) {
     let v = {};
     try {
-      v = degerler((await al2(g.id + "/insights", { metric: Object.keys(HIKAYE_M).join(",") })).data, HIKAYE_M);
+      v = degerler((await al3(g.id + "/insights", { metric: Object.keys(HIKAYE_M).join(",") })).data, HIKAYE_M);
     } catch (e) {
       if (e instanceof ButceBitti) break;
       if (ciddi(e)) throw e;
@@ -1953,10 +1953,10 @@ async function gizliDene({ kimlik: kimlik2, gizli, getir, surum = FB_SURUM }) {
   }
 }
 async function koduCevir({ kimlik: kimlik2, gizli, ayar, kod, donus, simdi, getir, surum = FB_SURUM }) {
-  const al2 = async (adres, o) => {
+  const al3 = async (adres2, o) => {
     let y, v;
     try {
-      y = await getir(adres, { ...o, signal: AbortSignal.timeout(2e4) });
+      y = await getir(adres2, { ...o, signal: AbortSignal.timeout(2e4) });
       v = await y.json();
     } catch {
       throw new MetaHata("Instagram yanıt vermedi. Biraz sonra tekrar deneyin.", 0);
@@ -1969,13 +1969,13 @@ async function koduCevir({ kimlik: kimlik2, gizli, ayar, kod, donus, simdi, geti
     return v;
   };
   if (ayar) {
-    const f = await al2(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik2, client_secret: gizli, redirect_uri: donus, code: String(kod).replace(/#_$/, "") }));
+    const f = await al3(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik2, client_secret: gizli, redirect_uri: donus, code: String(kod).replace(/#_$/, "") }));
     if (!f.access_token) throw new MetaHata("Instagram bağlantıyı tamamlamadı. Tekrar deneyin.", 0);
     return { jeton: f.access_token, fb: true, bitis: f.expires_in ? new Date(Date.parse(simdi) + f.expires_in * 1e3).toISOString() : null };
   }
-  const k = await al2("https://api.instagram.com/oauth/access_token", { method: "POST", body: new URLSearchParams({ client_id: kimlik2, client_secret: gizli, grant_type: "authorization_code", redirect_uri: donus, code: String(kod).replace(/#_$/, "") }) }), b = Array.isArray(k.data) ? k.data[0] : k, izin = b?.permissions && [].concat(b.permissions).join(",");
+  const k = await al3("https://api.instagram.com/oauth/access_token", { method: "POST", body: new URLSearchParams({ client_id: kimlik2, client_secret: gizli, grant_type: "authorization_code", redirect_uri: donus, code: String(kod).replace(/#_$/, "") }) }), b = Array.isArray(k.data) ? k.data[0] : k, izin = b?.permissions && [].concat(b.permissions).join(",");
   if (izin && !IZIN.every((x) => izin.includes(x))) throw new MetaHata("İstatistik izni verilmedi. Yeniden bağlanıp bütün izinleri açık bırakın.", 10);
-  const u = await al2("https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: gizli, access_token: b?.access_token || "" }));
+  const u = await al3("https://graph.instagram.com/access_token?" + new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: gizli, access_token: b?.access_token || "" }));
   if (!u.access_token) throw new MetaHata("Instagram bağlantıyı tamamlamadı. Tekrar deneyin.", 0);
   return { jeton: u.access_token, bitis: new Date(Date.parse(simdi) + (u.expires_in || 60 * 86400) * 1e3).toISOString() };
 }
@@ -2104,10 +2104,10 @@ async function istemci({ env, bag, getir, butce }) {
   yok2(sifreHazir(env), KURULU);
   const jeton = await sifreCoz(env, bag.sifreli, bag.marka);
   yok2(jeton, "Kayıtlı Instagram anahtarı okunamadı. Hesabı yeniden bağlayın.", 409);
-  const al2 = metaIstemcisi({ jeton, hesapId: bag.igId, getir, butce, surum: env.IG_SURUM || void 0 });
-  if (bag.igId && bag.rek?.length) al2.reklam = (ay, simdi) => reklamCek(al2, bag.rek, bag.igId, ay, simdi);
-  al2.resim = (u) => gorselAl(u, getir, butce);
-  return al2;
+  const al3 = metaIstemcisi({ jeton, hesapId: bag.igId, getir, butce, surum: env.IG_SURUM || void 0 });
+  if (bag.igId && bag.rek?.length) al3.reklam = (ay, simdi) => reklamCek(al3, bag.rek, bag.igId, ay, simdi);
+  al3.resim = (u) => gorselAl(u, getir, butce);
+  return al3;
 }
 function reklamKat(eski, yeni, bugun) {
   if (eski.some((r) => r.k !== "meta")) return eski;
@@ -2122,7 +2122,7 @@ async function logoYaz(depo, marka, g) {
   if (m && !m.logo && m.profilFoto !== g) await depo.yazKosullu("marka", { ...m, profilFoto: g, rv: (m.rv || 0) + 1 }, m.rv);
 }
 var eksikAy = (v, simdi) => !!v?.cekim?.bitti && v.cekim.v !== 2 && !v.hesap.erisim && [1, 2, 3].includes(dusenGun(v.ay, simdi));
-async function ayCek({ depo, al: al2, marka, ay, simdi }) {
+async function ayCek({ depo, al: al3, marka, ay, simdi }) {
   const ilk = await depo.al("raporveri", kimlikli(marka, ay)), veri = ilk || bosVeri(marka, ay), buAy = istanbul(simdi).ay, eski = veri.cekim, gelen = [];
   const devam = eski && !eski.bitti && Date.parse(simdi) - Date.parse(eski.basla) < 36e5 * 20 && (Date.parse(eski.basla) >= kesinlesir(ay) || Date.parse(simdi) < kesinlesir(ay));
   const cekim = { v: 2, basla: devam ? eski.basla : simdi, zaman: simdi, bitti: false, hesap: devam && eski.hesap, kalan: 0 };
@@ -2130,25 +2130,25 @@ async function ayCek({ depo, al: al2, marka, ay, simdi }) {
   const uyari = new Set(devam ? veri.uyarilar : []);
   try {
     if (!cekim.hesap) {
-      const h = await hesapCek(al2, ay, simdi);
+      const h = await hesapCek(al3, ay, simdi);
       h.uyari.forEach((x) => uyari.add(x));
       for (const k of Object.keys(h.hesap)) if (h.hesap[k].not?.startsWith(EKSIK_AY) && veri.hesap[k]) delete h.hesap[k];
-      const b = await hesapBilgisi(al2), ek = {};
-      if (b.profile_picture_url) await logoYaz(depo, marka, await al2.resim(b.profile_picture_url));
+      const b = await hesapBilgisi(al3), ek = {};
+      if (b.profile_picture_url) await logoYaz(depo, marka, await al3.resim(b.profile_picture_url));
       if (typeof b.followers_count === "number" && (ay === buAy || ay === ayEkle2(buAy, -1) && !veri.hesap.takipci)) h.hesap.takipci = { d: b.followers_count, ...ay === buAy ? {} : { not: istanbul(simdi).tarih.split("-").reverse().join(".") + " sayısı" } };
       if (ay >= ayEkle2(buAy, -1)) {
-        const k = await kitleCek(al2, simdi);
+        const k = await kitleCek(al3, simdi);
         if (k) ek.kitle = k;
       }
       gelen.push({ hesap: hesapSemasi(h.hesap, simdi), ...ek });
       cekim.hesap = true;
     }
-    const atla = new Set(devam ? veri.icerikler.filter((i) => i.z >= cekim.basla).flatMap((i) => [i.id, igKodu(i.url)]).filter(Boolean) : []), y = await icerikCek(al2, ay, simdi, atla);
+    const atla = new Set(devam ? veri.icerikler.filter((i) => i.z >= cekim.basla).flatMap((i) => [i.id, igKodu(i.url)]).filter(Boolean) : []), y = await icerikCek(al3, ay, simdi, atla);
     gelen.push({ icerikler: y.icerikler });
     y.uyari.forEach((x) => uyari.add(x));
     cekim.kalan = y.kalan;
-    if (!y.kalan && al2.reklam) {
-      const r = await al2.reklam(ay, simdi);
+    if (!y.kalan && al3.reklam) {
+      const r = await al3.reklam(ay, simdi);
       r.uyari.forEach((x) => uyari.add(x));
       reklam = r.reklamlar;
     }
@@ -2216,9 +2216,9 @@ var uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, govde, si
     return { tamam: true };
   }
   if (yontem === "POST" && p[1] === "cek") {
-    const m = await markaDenetle(govde.marka), ay = ayiDenetle(), bag = await depo.al("iganahtar", m.id), al2 = await istemci({ env, bag, getir, butce });
+    const m = await markaDenetle(govde.marka), ay = ayiDenetle(), bag = await depo.al("iganahtar", m.id), al3 = await istemci({ env, bag, getir, butce });
     try {
-      const v = await ayCek({ depo, al: al2, marka: m.id, ay, simdi });
+      const v = await ayCek({ depo, al: al3, marka: m.id, ay, simdi });
       if (bag.hata) await bagYaz(depo, bag, { hata: null });
       if (v.cekim.bitti) await gecmistenDus(depo, m.id, ay);
       return { bitti: v.cekim.bitti, kalan: v.cekim.kalan, icerik: v.icerikler.length };
@@ -2232,15 +2232,15 @@ var uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, govde, si
   if (yontem === "POST" && p[1] === "veri") {
     const m = await markaDenetle(govde.marka), ay = ayiDenetle(), k = govde.k === "csv" ? "csv" : "elle";
     yok2(!govde.icerikler || Array.isArray(govde.icerikler) && govde.icerikler.length <= 2e3, "Dosyada 2.000’den çok satır var. Bölerek yükleyin.");
-    const V = new Map((await depo.liste("raporveri", { marka: m.id })).map((v) => [v.ay, v])), OKUNAN = new Map(V), al2 = (a) => V.get(a) || bosVeri(m.id, a), degisen = /* @__PURE__ */ new Map();
+    const V = new Map((await depo.liste("raporveri", { marka: m.id })).map((v) => [v.ay, v])), OKUNAN = new Map(V), al3 = (a) => V.get(a) || bosVeri(m.id, a), degisen = /* @__PURE__ */ new Map();
     const koy = (a, f) => {
-      V.set(a, f(al2(a)));
+      V.set(a, f(al3(a)));
       degisen.set(a, [...degisen.get(a) || [], f]);
     };
     const h = hesapTemizle(govde.hesap, k, simdi);
     if (Object.keys(h).length) koy(ay, (v) => birlestirVeri(v, { hesap: h }));
     if (k === "elle") {
-      for (const ad of Object.keys(HESAP)) if (govde.hesap?.[ad] === null && al2(ay).hesap[ad]?.k === "elle") koy(ay, (v) => {
+      for (const ad of Object.keys(HESAP)) if (govde.hesap?.[ad] === null && al3(ay).hesap[ad]?.k === "elle") koy(ay, (v) => {
         const { [ad]: _, ...hesap } = v.hesap;
         return _?.k === "elle" ? { ...v, hesap } : v;
       });
@@ -2353,23 +2353,23 @@ async function zamanli(env, ek = {}) {
       continue;
     }
     try {
-      let al2 = await istemci({ env, bag: b, getir, butce });
+      let al3 = await istemci({ env, bag: b, getir, butce });
       if (Date.parse(simdi) - Date.parse(b.gunluk || 0) > 5 * 36e5) {
         if (butce.ag < 6 + pay.ag || butce.db < 8 + pay.db) {
           sonuc.kaldi.push(b.marka);
-          if (pay.ag) hazir.push({ b, al: al2 });
+          if (pay.ag) hazir.push({ b, al: al3 });
           continue;
         }
         if (!b.igId && Date.parse(b.bitis) - Date.parse(simdi) < 25 * 864e5 && Date.parse(simdi) - Date.parse(b.yenilendi) > 25 * 36e5) {
-          const j = await jetonYenile(al2, simdi);
+          const j = await jetonYenile(al3, simdi);
           if (j) {
             const y2 = await bagYaz(depo, b, { sifreli: await sifrele(env, j.jeton, b.marka), bitis: j.bitis, yenilendi: simdi });
             if (!y2) continue;
             b = y2;
-            al2 = await istemci({ env, bag: b, getir, butce });
+            al3 = await istemci({ env, bag: b, getir, butce });
           }
         }
-        const h = await hesapBilgisi(al2), H = await hikayeCek(al2, simdi), D = {};
+        const h = await hesapBilgisi(al3), H = await hikayeCek(al3, simdi), D = {};
         if (typeof h.followers_count === "number") {
           D[buAy] = { hesap: hesapSemasi({ takipci: h.followers_count }, simdi) };
           if (gun === 1) D[onceki] = D[buAy];
@@ -2381,13 +2381,13 @@ async function zamanli(env, ek = {}) {
         b = y;
         sonuc.gunluk.push(b.marka);
       }
-      hazir.push({ b, al: al2 });
+      hazir.push({ b, al: al3 });
     } catch (e) {
       sonuc.hata.push({ marka: b.marka, hata: e.message });
       if (butce.db > 0 && !(e instanceof ButceBitti)) await bagYaz(depo, b, { hata: e.message, denendi: simdi });
     }
   }
-  if (pencere) for (const { b, al: al2 } of hazir.filter((x) => x.b.rapor !== onceki).sort((a, c) => (a.b.denendi || "").localeCompare(c.b.denendi || ""))) {
+  if (pencere) for (const { b, al: al3 } of hazir.filter((x) => x.b.rapor !== onceki).sort((a, c) => (a.b.denendi || "").localeCompare(c.b.denendi || ""))) {
     if (butce.ag < 12 || butce.db < 22) {
       sonuc.kaldi.push(b.marka);
       continue;
@@ -2399,7 +2399,7 @@ async function zamanli(env, ek = {}) {
         await bagYaz(depo, b, { rapor: onceki });
         continue;
       }
-      const y = tam ? v : await ayCek({ depo, al: al2, marka: b.marka, ay: onceki, simdi });
+      const y = tam ? v : await ayCek({ depo, al: al3, marka: b.marka, ay: onceki, simdi });
       if (!y.cekim.bitti) {
         sonuc.kaldi.push(b.marka);
         continue;
@@ -2536,10 +2536,10 @@ var utf8 = (s) => {
     return s;
   }
 };
-async function pdf(id, parca) {
+async function pdf(id, parca2) {
   let y;
   try {
-    y = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: /^bytes=\d+-\d*$/.test(parca || "") ? { range: parca } : {}, signal: AbortSignal.timeout(9e4) });
+    y = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: /^bytes=\d+-\d*$/.test(parca2 || "") ? { range: parca2 } : {}, signal: AbortSignal.timeout(9e4) });
   } catch {
     throw new Hata(502, "Plan dosyası Drive’dan indirilemedi. Tekrar deneyin.");
   }
@@ -2555,7 +2555,7 @@ async function pdf(id, parca) {
   const gec = Object.fromEntries(["content-length", "content-range", "accept-ranges"].filter((k) => y.headers.get(k)).map((k) => [k, y.headers.get(k)]));
   return new Response(y.body, { status: y.status === 206 ? 206 : 200, headers: { ...gec, "content-type": "application/octet-stream", "content-disposition": "attachment", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-ad": encodeURIComponent(utf8((ad.match(/filename="([^"]+)"/) || [])[1] || "")) } });
 }
-async function planApi(env, kim, yontem, yol, govde, url, depo, parca) {
+async function planApi(env, kim, yontem, yol, govde, url, depo, parca2) {
   if (!/^(plan\/(klasor|pdf)|gorsel)$/.test(yol)) return null;
   if (kim.rol !== "ekip") throw new Hata(404, "Aradığınız kayıt bulunamadı. Sayfayı yenileyin.");
   if (yol === "gorsel") {
@@ -2570,7 +2570,7 @@ async function planApi(env, kim, yontem, yol, govde, url, depo, parca) {
   }
   const id = url.searchParams.get("id") || "";
   if (yontem !== "GET" || !ID.test(id)) throw new Hata(400, "Drive linki okunamadı.");
-  return yol === "plan/klasor" ? klasor(id) : pdf(id, parca);
+  return yol === "plan/klasor" ? klasor(id) : pdf(id, parca2);
 }
 var coz = (v) => {
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(v);
@@ -2585,10 +2585,255 @@ async function gorselVer(env, id) {
   return new Response(b, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "content-security-policy": "default-src 'none'" } });
 }
 
+// src/video.js
+var ILK = 262144;
+var SON2 = 4e6;
+var BAS_SINIR = 13e5;
+var yazi = new TextDecoder("latin1");
+var adres = (id, rk) => `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t${rk ? "&resourcekey=" + rk : ""}`;
+var b642 = (b) => {
+  if (b.toBase64) return b.toBase64();
+  let s = "";
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+  return btoa(s);
+};
+var coz2 = (v) => Uint8Array.fromBase64 ? Uint8Array.fromBase64(v) : Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+var goru = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+function* kutular(b, p, son, toplam2 = son) {
+  const g = goru(b);
+  while (p + 8 <= Math.min(son, b.length)) {
+    let n = g.getUint32(p), ic = p + 8;
+    if (n === 1) {
+      if (p + 16 > b.length) return;
+      n = Number(g.getBigUint64(p + 8));
+      ic = p + 16;
+    } else if (n === 0) n = toplam2 - p;
+    if (n < ic - p) return;
+    yield { tur: yazi.decode(b.subarray(p + 4, p + 8)), bas: p, ic, son: p + n };
+    p += n;
+  }
+}
+var bul = (b, k, ...yol) => yol.reduce((x, t) => {
+  if (x) {
+    for (const y of kutular(b, x.ic, x.son)) if (y.tur === t) return y;
+  }
+  return null;
+}, k);
+function moovOku(m) {
+  const g = goru(m), kok = [...kutular(m, 0, m.length)][0], y = {};
+  if (kok?.tur !== "moov") return y;
+  let gk = "", sk = "";
+  for (const k of kutular(m, kok.ic, kok.son)) {
+    if (k.tur === "mvhd") {
+      const v = m[k.ic], o = g.getUint32(k.ic + (v ? 20 : 12)), s = v ? Number(g.getBigUint64(k.ic + 24)) : g.getUint32(k.ic + 16);
+      if (o && s) y.sure = Math.round(s / o * 10) / 10;
+    }
+    if (k.tur !== "trak") continue;
+    const h = bul(m, k, "mdia", "hdlr"), t = bul(m, k, "tkhd"), d = bul(m, k, "mdia", "minf", "stbl", "stsd");
+    if (!h || !d) continue;
+    const cins = yazi.decode(m.subarray(h.ic + 8, h.ic + 12)), kod = yazi.decode(m.subarray(d.ic + 12, d.ic + 16));
+    if (cins === "soun") sk ||= kod;
+    if (cins === "vide" && t && !gk) {
+      gk = kod;
+      const q = t.ic + (m[t.ic] ? 52 : 40), w = g.getUint32(q + 36) >>> 16, b = g.getUint32(q + 40) >>> 16, yan = g.getInt32(q) === 0 && g.getInt32(q + 4) !== 0;
+      if (w && b) y.oran = yan ? `${b}/${w}` : `${w}/${b}`;
+    }
+  }
+  y.kod = [/^(avc[13]|av01|vp0[89])$/.test(gk) ? "" : /^(hvc1|hev1)$/.test(gk) ? "hevc" : "yok", !sk || /^(mp4a|\.mp3|Opus)$/.test(sk) ? "" : "pcm"].filter(Boolean).join("+");
+  return y;
+}
+function moovKaydir(m, bas2, son, kay) {
+  const y = m.slice(), g = goru(y), gez = (k) => {
+    for (const x of kutular(y, k.ic, k.son)) {
+      if (["trak", "mdia", "minf", "stbl"].includes(x.tur)) gez(x);
+      else if (x.tur === "stco" || x.tur === "co64") {
+        const uz = x.tur === "co64", n = g.getUint32(x.ic + 4);
+        for (let i = 0, p = x.ic + 8; i < n; i++, p += uz ? 8 : 4) {
+          const v = uz ? Number(g.getBigUint64(p)) : g.getUint32(p);
+          if (v >= bas2 && v < son) uz ? g.setBigUint64(p, BigInt(v + kay)) : g.setUint32(p, v + kay);
+        }
+      }
+    }
+  };
+  gez([...kutular(y, 0, y.length)][0]);
+  return y;
+}
+async function parca(getir, id, rk, a, b) {
+  const y = await getir(adres(id, rk), { headers: { range: `bytes=${a}-${b ?? ""}` }, redirect: "follow" }), ad = y.headers.get("content-disposition") || "", boy = +(y.headers.get("content-range")?.split("/")[1] || 0);
+  if (!y.ok || !ad) {
+    await y.body?.cancel();
+    return null;
+  }
+  return { y, boy, ad, tip: y.headers.get("content-type") || "", son: y.headers.get("last-modified") || "" };
+}
+async function kunyeCikar(getir, id, rk) {
+  const p = await parca(getir, id, rk, 0, ILK - 1);
+  if (!p) return null;
+  const uz = (p.ad.match(/\.(\w{2,5})"?\s*(?:;|$)/) || [])[1]?.toLowerCase() || "", k = { id, boy: p.boy, son: p.son };
+  k.cins = /^video\//.test(p.tip) || /^(mp4|mov|m4v|webm)$/.test(uz) ? "video" : /^image\//.test(p.tip) || /^(jpe?g|png|webp|gif|heic)$/.test(uz) ? "gorsel" : "diger";
+  if (k.cins !== "video" || p.y.status !== 206 || !p.boy) {
+    await p.y.body?.cancel();
+    return k;
+  }
+  let b = new Uint8Array(await p.y.arrayBuffer()), taban = 0, x = null, ftyp = 0, yer = 0;
+  if (yazi.decode(b.subarray(4, 8)) !== "ftyp") return { ...k, kod: uz === "webm" ? "" : "yok" };
+  for (let n2 = 0; n2 < 2 && !x; n2++) {
+    for (const q of kutular(b, 0, p.boy - taban)) {
+      if (q.tur === "ftyp") ftyp = q.son;
+      yer = taban + q.son;
+      if (q.tur === "moov") {
+        x = q;
+        break;
+      }
+    }
+    if (x || yer >= p.boy) break;
+    const s = await parca(getir, id, rk, yer, Math.min(p.boy, yer + SON2) - 1);
+    if (!s) return k;
+    b = new Uint8Array(await s.y.arrayBuffer());
+    taban = yer;
+  }
+  if (!x) return k;
+  const bas2 = taban + x.bas, n = x.son - x.bas;
+  let m = b.subarray(x.bas, x.son);
+  if (m.length < n) {
+    if (n > BAS_SINIR) return { ...k, ...moovOku(m) };
+    const s = await parca(getir, id, rk, bas2, bas2 + n - 1);
+    if (!s) return k;
+    m = new Uint8Array(await s.y.arrayBuffer());
+    if (m.length !== n) return k;
+  }
+  Object.assign(k, moovOku(m));
+  if (n > BAS_SINIR || ftyp > ILK) return k;
+  if (taban) {
+    const f = new Uint8Array(await (await parca(getir, id, rk, 0, ftyp - 1)).y.arrayBuffer()), y = new Uint8Array(ftyp + n);
+    y.set(f);
+    y.set(moovKaydir(m, ftyp, bas2, n), ftyp);
+    return { ...k, kay: [ftyp, bas2, n], bas: b642(y) };
+  }
+  return { ...k, bas: b642(b.subarray(0, x.son)) };
+}
+function parcala(k, H, a, b) {
+  const [f, m, n] = k.kay || [H, k.boy, 0], y = [], ekle = (x, s, t, fark2) => {
+    const p = Math.max(a, s), q = Math.min(b, t - 1);
+    if (p <= q) y.push({ [x]: [p - fark2, q - fark2] });
+  };
+  ekle("bas", 0, H, 0);
+  ekle("uzak", H, m + n, n);
+  if (n) ekle("uzak", m + n, k.boy, 0);
+  return y;
+}
+function aralik(h, boy) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h || "");
+  if (!m || !m[1] && !m[2]) return null;
+  const a = m[1] ? +m[1] : Math.max(0, boy - m[2]), b = m[1] && m[2] ? Math.min(+m[2], boy - 1) : boy - 1;
+  return a > b || a >= boy ? false : [a, b];
+}
+var bellek = /* @__PURE__ */ new Map();
+var DK = 6e5;
+var sakla = (k, v) => {
+  bellek.delete(k);
+  bellek.set(k, { v, t: Date.now() });
+  if (bellek.size > 60) bellek.delete(bellek.keys().next().value);
+  return v;
+};
+var al2 = (k) => {
+  const x = bellek.get(k);
+  return x && Date.now() - x.t < DK ? x.v : null;
+};
+var alanlar = (k) => ({ cins: k.cins, oran: k.oran || null, sure: k.sure || null, kod: k.kod || null, hiz: k.sure ? Math.round(k.boy * 8e-6 / k.sure) || 1 : null });
+async function olc(env, depo, getir, url, marka) {
+  const c = baglantiCoz(url);
+  if (c?.tur !== "drive") return null;
+  const k = await kunyeCikar(getir, c.id, rkOf(url)).catch(() => null), a = k && alanlar(k);
+  if (k?.cins === "video") await depo.yaz("video", { ...k, marka });
+  await env.DB.prepare("UPDATE kayit SET veri=json_patch(veri,?) WHERE tur='teslim' AND json_extract(veri,'$.url')=?").bind(JSON.stringify(a ? { ...a, olcum: null } : { olcum: (/* @__PURE__ */ new Date()).toISOString() }), url).run();
+  bellek.clear();
+  return k;
+}
+var rkOf = (u) => {
+  try {
+    const v = new URL(u).searchParams.get("resourcekey") || "";
+    return /^[\w-]+$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+};
+async function hazirla(env, depo, getir, marka) {
+  const dun = new Date(Date.now() - 864e5).toISOString(), T = (await depo.liste("teslim", { marka })).filter((t) => !t.cins && !(t.olcum > dun) && baglantiCoz(t.url)?.tur === "drive"), U = [...new Set(T.map((t) => t.url))], S = U.slice(0, 4);
+  const K = new Map(await Promise.all(S.map(async (u) => [u, await olc(env, depo, getir, u, marka)])));
+  return { kalan: U.length - S.length, teslimler: T.filter((t) => K.get(t.url)).map((t) => ({ id: t.id, ...alanlar(K.get(t.url)) })) };
+}
+async function videoVer(env, depo, r, ctx, teslim, dosya, getir = (...a) => fetch(...a)) {
+  const ek = { "cache-control": "no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex" }, red = (kod, s) => new Response(s, { status: kod, headers: ek });
+  if (!env.DB || !["GET", "HEAD"].includes(r.method)) return red(405, "Desteklenmiyor");
+  const uyar = (x) => x && baglantiCoz(x.url)?.id === dosya;
+  let t = al2("t" + teslim);
+  if (!uyar(t)) t = sakla("t" + teslim, await depo.al("teslim", teslim));
+  if (!uyar(t)) {
+    bellek.delete("t" + teslim);
+    return red(404, "Video bulunamadı");
+  }
+  const yukle = (v) => v && sakla("v" + dosya, { ...v, bas: v.bas ? coz2(v.bas) : new Uint8Array() });
+  let k = al2("v" + dosya) || yukle(await depo.al("video", dosya));
+  if (!k) {
+    const y = await olc(env, depo, getir, t.url, t.marka);
+    if (!y) return red(502, "Drive videoyu vermedi");
+    if (y.cins !== "video" || !y.boy) return red(415, "Bu dosya video değil");
+    k = yukle(y);
+  }
+  const surum = `"${dosya.slice(0, 12)}-${k.boy}-${Date.parse(k.son) || 0}"`, ist = r.headers.get("if-range") && r.headers.get("if-range") !== surum ? null : aralik(r.headers.get("range"), k.boy);
+  const bas2 = { "content-type": "video/mp4", "accept-ranges": "bytes", etag: surum, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "cross-origin-resource-policy": "same-origin", "content-security-policy": "default-src 'none'" };
+  if (ist === false) return new Response(null, { status: 416, headers: { ...ek, "content-range": `bytes */${k.boy}` } });
+  if (!ist && r.headers.get("if-none-match") === surum) return new Response(null, { status: 304, headers: bas2 });
+  const [a, b] = ist || [0, k.boy - 1], n = b - a + 1, durum = { status: ist ? 206 : 200, headers: { ...bas2, "content-length": String(n), ...ist ? { "content-range": `bytes ${a}-${b}/${k.boy}` } : {} } };
+  if (r.method === "HEAD") return new Response(null, durum);
+  const P = parcala(k, k.bas.length, a, b), uzak = async ([x, y]) => {
+    const p = await parca(getir, dosya, rkOf(t.url), x, y);
+    if (p && p.y.status === 206 && p.boy === k.boy && p.son === k.son) return p.y.body;
+    await p?.y.body?.cancel();
+    if (p) {
+      await depo.sil("video", dosya);
+      bellek.delete("v" + dosya);
+    }
+    return null;
+  };
+  if (P.length === 1) {
+    if (P[0].bas) return new Response(k.bas.slice(P[0].bas[0], P[0].bas[1] + 1), durum);
+    const g = await uzak(P[0].uzak);
+    return g ? new Response(g, durum) : red(502, "Drive videoyu vermedi");
+  }
+  const { readable, writable } = globalThis.FixedLengthStream ? new FixedLengthStream(n) : new TransformStream(), ilk = P.find((x) => x.uzak), govde = uzak(ilk.uzak);
+  govde.catch(() => {
+  });
+  const akit = (async () => {
+    try {
+      for (const x of P) {
+        if (x.bas) {
+          const w = writable.getWriter();
+          await w.write(k.bas.slice(x.bas[0], x.bas[1] + 1));
+          w.releaseLock();
+          continue;
+        }
+        const g = await (x === ilk ? govde : uzak(x.uzak));
+        if (!g) throw new Error("Drive");
+        await g.pipeTo(writable, { preventClose: true, preventAbort: true });
+      }
+      await writable.close();
+    } catch (e) {
+      govde.then((g) => g && !g.locked && g.cancel()).catch(() => {
+      });
+      await writable.abort(e).catch(() => {
+      });
+    }
+  })();
+  ctx?.waitUntil?.(akit);
+  return new Response(readable, durum);
+}
+
 // src/worker.js
 var json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...ek } });
 var enc3 = new TextEncoder();
-var b642 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+var b643 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 var b64y2 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 var cerez = (r, ad) => (r.headers.get("cookie") || "").split(/;\s*/).map((x) => x.split("=")).find((x) => x[0] === ad)?.[1];
 var jwks = { zaman: 0, takim: "", keys: [] };
@@ -2604,13 +2849,13 @@ async function accessKimligi(r, env) {
   const jeton = r.headers.get("cf-access-jwt-assertion") || cerez(r, "CF_Authorization");
   if (!jeton || !env.ACCESS_TAKIM || !env.ACCESS_AUD) return null;
   try {
-    const [h, g, i] = jeton.split("."), baslik = JSON.parse(new TextDecoder().decode(b642(h))), veri = JSON.parse(new TextDecoder().decode(b642(g)));
+    const [h, g, i] = jeton.split("."), baslik = JSON.parse(new TextDecoder().decode(b643(h))), veri = JSON.parse(new TextDecoder().decode(b643(g)));
     const kok = `https://${env.ACCESS_TAKIM}.cloudflareaccess.com`;
     if (baslik.alg !== "RS256" || veri.iss !== kok || ![].concat(veri.aud).includes(env.ACCESS_AUD) || !(veri.exp * 1e3 > Date.now())) return null;
     const k = (await anahtarlar(kok, baslik.kid)).find((x) => x.kid === baslik.kid);
     if (!k) return null;
     const anahtar3 = await crypto.subtle.importKey("jwk", k, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", anahtar3, b642(i), enc3.encode(h + "." + g))) return null;
+    if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", anahtar3, b643(i), enc3.encode(h + "." + g))) return null;
     const ad = String(veri.email || "Ekip").split("@")[0];
     return { rol: "ekip", ad: ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1) };
   } catch {
@@ -2627,8 +2872,8 @@ async function oturumOku(r, env) {
   if (!c || !sifreVar(env)) return null;
   try {
     const [g, i] = c.split(".");
-    if (!await crypto.subtle.verify("HMAC", await hmac(env, "verify"), b642(i), enc3.encode(g))) return null;
-    const v = JSON.parse(new TextDecoder().decode(b642(g)));
+    if (!await crypto.subtle.verify("HMAC", await hmac(env, "verify"), b643(i), enc3.encode(g))) return null;
+    const v = JSON.parse(new TextDecoder().decode(b643(g)));
     return v.son > Date.now() ? { rol: "ekip", ad: v.ad } : null;
   } catch {
     return null;
@@ -2665,7 +2910,7 @@ async function erisimDene(c) {
 }
 var CERCEVE = "https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com";
 var GUVENLIK = {
-  "content-security-policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  "content-security-policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-content-type-options": "nosniff",
   "x-robots-tag": "noindex, nofollow",
@@ -2709,7 +2954,15 @@ async function api(r, env, url, ctx) {
   try {
     const p = await planApi(env, kim, r.method, yol, govde, url, depo, r.headers.get("range"));
     if (p) return p instanceof Response ? p : json(p);
-    return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
+    const getir = (...a) => fetch(...a);
+    if (yol === "video/hazirla" && r.method === "POST" && kim.rol === "ekip") return json(await hazirla(env, depo, getir, String(govde.marka || "")));
+    const dene = async (c, t) => {
+      const y = await erisimDene(c);
+      if (!t?.url || c.tur !== "drive" || y.erisim !== "acik") return y;
+      const k = await olc(env, depo, getir, t.url, t.marka);
+      return k ? { ...y, ...alanlar(k) } : y;
+    };
+    return json(await istek(depo, kim, r.method, yol, govde, { erisimDene: dene, uzantilar: uzantilar(env, ctx) }));
   } catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);
     console.error(e);
@@ -2724,8 +2977,8 @@ async function takvimVer(env, anahtar3, url) {
   if (!s) return yok3();
   const ekip = s.tur === "ayar", k = JSON.parse(s.veri), M = (ekip ? await depo.liste("marka") : [await depo.al("marka", k.marka)]).filter((m) => m && !m.arsiv);
   if (!M.length && !ekip) return yok3();
-  const V = await Promise.all(T.map((t) => depo.liste(t, ekip ? {} : { marka: k.marka }))), al2 = (n, m) => V[n].filter((x) => x.marka === m.id);
-  const L = M.flatMap((m) => sonTarihler({ marka: m, icerikler: al2(0, m), donemler: al2(1, m), bulusmalar: al2(2, m), etkinlikler: al2(3, m) }, bugun, ekip));
+  const V = await Promise.all(T.map((t) => depo.liste(t, ekip ? {} : { marka: k.marka }))), al3 = (n, m) => V[n].filter((x) => x.marka === m.id);
+  const L = M.flatMap((m) => sonTarihler({ marka: m, icerikler: al3(0, m), donemler: al3(1, m), bulusmalar: al3(2, m), etkinlikler: al3(3, m) }, bugun, ekip));
   if (ekip) for (let n = 0, t = bugun; n < 3; n++) {
     const tarih = toplantiGunu(t);
     L.push({ id: "aylik-" + tarih, tarih, ad: "Aylık toplantı: bütün markalar", not: url + "/ekip#toplanti" });
@@ -2751,10 +3004,12 @@ var worker_default = {
     if (tk) return takvimVer(env, tk[1], url.origin);
     const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/);
     if (g) return gorselVer(env, g[1]);
+    const v = url.pathname.match(/^\/v\/([\w-]{1,40})\/([\w-]{15,100})$/);
+    if (v) return videoVer(env, env.DB && d1Depo(env.DB), r, ctx, v[1], v[2]);
     let y = await env.ASSETS.fetch(r);
     if (y.status === 404 && ["GET", "HEAD"].includes(r.method) && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL("/", url), { method: r.method, headers: r.headers }));
     y = new Response(y.body, y);
-    for (const [k, v] of Object.entries(GUVENLIK)) y.headers.set(k, v);
+    for (const [k, v2] of Object.entries(GUVENLIK)) y.headers.set(k, v2);
     return y;
   },
   async scheduled(olay, env, ctx) {

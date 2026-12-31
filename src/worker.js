@@ -7,6 +7,7 @@ import { gunEkle, toplantiGunu } from './dongu.js';
 import { sonTarihler, icsYaz } from './ics.js';
 import { gunu } from './cekirdek.js';
 import { planApi, gorselVer } from './plan-sunucu.js';
+import { videoVer, hazirla, olc, alanlar } from './video.js';
 
 const json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...ek } });
 const enc = new TextEncoder();
@@ -81,7 +82,7 @@ export async function erisimDene(c) {
 
 const CERCEVE = 'https://drive.google.com https://docs.google.com https://embed.figma.com https://www.figma.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com';
 const GUVENLIK = {
-  'content-security-policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+  'content-security-policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; font-src 'self'; connect-src 'self'; frame-src ${CERCEVE}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   'referrer-policy': 'strict-origin-when-cross-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY'
 };
 
@@ -111,7 +112,11 @@ async function api(r, env, url, ctx) {
   if (!kim) return json({ hata: linkli ? 'Bu link artık geçerli değil. GRIYER’den yeni link isteyin.' : 'Bu sayfa GRIYER ekibi içindir. Müşteriyseniz size gönderilen linki açın.', sifreyle: sifreVar(env), access: !!(env.ACCESS_TAKIM && env.ACCESS_AUD) }, 401);
   try {
     const p = await planApi(env, kim, r.method, yol, govde, url, depo, r.headers.get('range')); if (p) return p instanceof Response ? p : json(p);
-    return json(await istek(depo, kim, r.method, yol, govde, { erisimDene, uzantilar: uzantilar(env, ctx) }));
+    const getir = (...a) => fetch(...a);
+    if (yol === 'video/hazirla' && r.method === 'POST' && kim.rol === 'ekip') return json(await hazirla(env, depo, getir, String(govde.marka || '')));
+    // Yeni eklenen Drive dosyasının oranı ve kodeği, paylaşım denetimiyle birlikte okunur.
+    const dene = async (c, t) => { const y = await erisimDene(c); if (!t?.url || c.tur !== 'drive' || y.erisim !== 'acik') return y; const k = await olc(env, depo, getir, t.url, t.marka); return k ? { ...y, ...alanlar(k) } : y; };
+    return json(await istek(depo, kim, r.method, yol, govde, { erisimDene: dene, uzantilar: uzantilar(env, ctx) }));
   } catch (e) {
     if (e instanceof Hata) return json({ hata: e.message }, e.kod);
     console.error(e); return json({ hata: 'Beklenmeyen bir sorun oldu. Tekrar deneyin.' }, 500);
@@ -145,6 +150,7 @@ export default {
     if (r.method === 'GET' && (url.pathname === '/ig/bagla' || url.pathname === '/ig/donus')) return instagram(r, env, url);
     const tk = r.method === 'GET' && url.pathname.match(/^\/takvim\/([\w-]{32})\.ics$/); if (tk) return takvimVer(env, tk[1], url.origin);
     const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/); if (g) return gorselVer(env, g[1]);
+    const v = url.pathname.match(/^\/v\/([\w-]{1,40})\/([\w-]{15,100})$/); if (v) return videoVer(env, env.DB && d1Depo(env.DB), r, ctx, v[1], v[2]);
     let y = await env.ASSETS.fetch(r);
     // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.
     if (y.status === 404 && ['GET', 'HEAD'].includes(r.method) && !/\.\w+$/.test(url.pathname)) y = await env.ASSETS.fetch(new Request(new URL('/', url), { method: r.method, headers: r.headers }));

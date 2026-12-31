@@ -3,7 +3,7 @@ import { topluCoz, baglantiCoz } from '../baglanti.js';
 import { eksikler, gunu, gunuKacti, revizyonHazir, notlari } from '../cekirdek.js';
 import { gunEkle, isGunuMu, tarihler } from '../dongu.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, GUNLER, haftaGunu, kisaTarih, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
-import { kucuk, gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
+import { kucuk, gorselHatasi, gorselGeldi, buyuk, izle, baslatCerceve, acik, oynat, hafif, videoOlayi, VIDEO_OLAY, videoSakla, videoSurdur } from './onizleme.js';
 import * as E from './ekranlar.js';
 import { raporEkrani, raporEylem } from './rapor.js';
 
@@ -21,7 +21,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const koy = (l, x) => { if (!x || (x.marka && x.marka !== s.marka?.id)) return; const n = s[l].findIndex(y => y.id === x.id); n < 0 ? s[l].push(x) : s[l][n] = x; };
   const link = k => `${kokAdres || location.origin}/m/${k.anahtar}`;
 
-  async function yukle(id, uygun) { const y = await cagir('GET', 'marka/' + encodeURIComponent(id)); if ((s.hedef !== undefined && s.hedef !== id) || (uygun && !uygun())) throw Object.assign(new Error('eski yanıt'), { iptal: true }); Object.assign(s, y); s.ay = s.ay || varsayilanAy(); const once = s.imza; s.imza = JSON.stringify(y); return s.imza !== once; }
+  async function yukle(id, uygun) { const y = await cagir('GET', 'marka/' + encodeURIComponent(id)); if ((s.hedef !== undefined && s.hedef !== id) || (uygun && !uygun())) throw Object.assign(new Error('eski yanıt'), { iptal: true }); Object.assign(s, y); s.ay = s.ay || varsayilanAy(); const once = s.imza; s.imza = JSON.stringify(y); if (s.ekip && !demo) videoHazirla(id); return s.imza !== once; }
+  // Ölçülmemiş Drive dosyalarının oranı ve kodeği arkada, küçük kümelerle okunur; ekip bir şey yapmaz.
+  const olculen = new Set(); async function videoHazirla(id) { if (olculen.has(id) || !s.teslimler.some(t => !t.cins && /drive\.google/.test(t.url))) return; olculen.add(id); try { for (let kalan = 1, n = 0; kalan && n < 200 && s.marka?.id === id; n++) { const y = await cagir('POST', 'video/hazirla', { marka: id }); kalan = y.kalan; if (s.marka?.id === id) for (const t of y.teslimler) { const x = bul('teslimler', t.id); if (x) Object.assign(x, t); } } } catch {} olculen.delete(id); }
   // Açılışta bulunduğumuz ay; müşteri bekleyen işin olduğu aya gelir. Boş markada ayın son on gününde ekip gelecek ayı planlar.
   function varsayilanAy() { const b = s.bugun.slice(0, 7), a = E.bekleyenler(s)[0]?.ay; return a || (s.icerikler.some(i => i.ay === b) ? b : s.icerikler.map(i => i.ay).filter(x => x >= b).sort()[0] || (s.ekip && +s.bugun.slice(8) > 20 ? ayKay(b, 1) : b)); }
 
@@ -63,13 +65,14 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     // Açık önizleme yerinde kalır: not yazmak ya da onaylamak videoyu başa sarmaz, Figma'yı yeniden yüklemez.
     // Yarım notun yazıldığı yer ve “Müşteri görmesin” seçimi de kalır; seçim düşerse iç not müşteriye giderdi.
     const yf = kok.querySelector('[data-form=yorum]'), yk = yf?.querySelector('#yorum'), not = yf && { id: yf.dataset.id, ic: yf.querySelector('[name=ic]')?.checked, yer: document.activeElement === yk && [yk.selectionStart, yk.selectionEnd] };
-    const canli = document.body.moveBefore && kok.querySelector('.kuyu .sahne:has(iframe[src])'); if (canli) document.body.moveBefore(canli, null);
+    const canli = document.body.moveBefore && kok.querySelector('.kuyu .sahne:has(iframe[src],video[src])'); if (canli) document.body.moveBefore(canli, null);
+    const videolar = canli || yeni ? [] : videoSakla(kok);
     kok.innerHTML = html`<header class="ust"><a class="marka" href="#${s.ekip ? 'markalar' : 'simdi'}" aria-label="Ana sayfa">GRIYER</a>
       ${pano ? html`<span class="modul-adi"><span>04</span> Sosyal Medya</span>` : html`<nav class="moduller" aria-label="Bölümler">${EKRAN.filter(([k]) => s.ekip || k === aktif || !E.bosBolum(s, k)).map(([k, ad], n) => html`<a href="#${bas}${k}" ${aktif === k ? ham('aria-current="page"') : ''}><span>0${n}</span> ${ad}${k === 'simdi' && bek ? html`<em>${bek}</em>` : ''}</a>`)}</nav>`}
       <span class="bosluk"></span>${s.ekip && s.marka ? html`<label class="gizli" for="marka-sec">Marka</label><select id="marka-sec" data-degis="marka">${(s.markalar || []).filter(m => !m.arsiv || m.id === s.marka.id).map(m => html`<option value="${m.id}" ${m.id === s.marka.id ? ham('selected') : ''}>${m.ad}</option>`)}</select>` : pano ? '' : html`<span class="musteri-adi">${s.marka.ad}</span>`}
       ${demo || ''}${s.ekip && pano && cikis ? html`<button class="dugme" data-is="yedek">Yedek al</button><button class="dugme" data-is="cikis">Çıkış</button>` : ''}</header>${ben.onizleme ? html`<p class="serit-onizleme">Müşteri gözüyle önizleme. Ekip oturumunuz açık; işlem yapılmaz, giriş sayılmaz.</p>` : ''}<main class="e-${e} ${s.ekip ? 'ekip' : ''}">${ekran}</main>`.s;
     if (canli) { const y = [...kok.querySelectorAll('.sahne')].find(x => x.dataset.imza === canli.dataset.imza); canli.classList.remove('isaret-kip'); if (y) { y.parentNode.moveBefore(canli, y); y.remove(); } else canli.remove(); }
-    izle(kok); document.body.classList.toggle('kararli', !!kok.querySelector('.karar-bar'));
+    izle(kok); videoSurdur(kok, videolar); document.body.classList.toggle('kararli', !!kok.querySelector('.karar-bar'));
     const n = document.querySelector('.moduller'); if (n) { n.scrollLeft = kay; if (yeni) { const a = n.querySelector('[aria-current]'); if (a) n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2; } }
     yer.forEach((y, k) => { const x = document.querySelector(['.panel', '.kuyu'][k]); if (x) x.scrollTop = y; });
     if (kaydi) { const x = kok.querySelector('.detay-sol .serit'); if (x) { x.scrollTo({ left: kaydi, behavior: 'instant' }); requestAnimationFrame(() => sayacGuncelle(x)); } }
@@ -170,7 +173,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const anahtar = u => { const c = baglantiCoz(u); return c ? c.id ? c.tur + c.id : c.url : u; };
   function tekrar(L) { const h = new Map(s.teslimler.map(t => [anahtar(t.url), t])); return L.filter(Boolean).map(u => h.get(anahtar(u))).filter(Boolean).map(t => `Bu dosya zaten var: ${(t.icerik && bul('icerikler', t.icerik)?.baslik) || t.baslik || 'başka bir içerik'}`); }
   // Kayıttan sonra her linke müşteri gözüyle bakılır; sonuç dosyanın yanına yazılır.
-  async function denetle(l) { let n = 0; for (const t of l) { const y = await cagir('POST', `teslim/${t.id}/denetle`, {}).catch(() => null); if (y) { koy('teslimler', y); if (y.erisim === 'kapali') n++; } } if (n) bildir(`${n} dosyayı müşteri açamıyor. Paylaşım ayarını kontrol edin.`, true); if (!document.querySelector('dialog[open]') && !hucrede()) ciz(); }
+  async function denetle(l) { let n = 0, agir = 0, hevc = 0; for (const t of l) { const y = await cagir('POST', `teslim/${t.id}/denetle`, {}).catch(() => null); if (y) { koy('teslimler', y); if (y.erisim === 'kapali') n++; else if (/hevc|yok/.test(y.kod || '')) hevc++; else if (y.hiz > 25) agir++; } } if (n) bildir(`${n} dosyayı müşteri açamıyor. Paylaşım ayarını kontrol edin.`, true); else if (hevc) bildir(`${hevc} video her bilgisayarda açılmaz. H.264 olarak dışa aktarıp yükleyin.`, true); else if (agir) bildir(`${agir} video telefonda geç açılabilir. 10-15 Mbps ile dışa aktarırsanız hızlanır.`, true); if (!document.querySelector('dialog[open]') && !hucrede()) ciz(); }
   function teslimFormu({ t, icerik, yeniSurum }) {
     const coklu = icerik && !t;
     form({ baslik: t ? 'Dosyayı düzenle' : yeniSurum ? 'Yeni sürüm ekle' : 'Dosya linki ekle', not: yeniSurum ? (icerik.durum === 'revizyon' ? 'Müşteri yeni sürümü, revizyon paketini gönderdiğinizde görür. Eski sürüm ve notları saklanır.' : icerik.durum === 'taslak' ? 'Eski sürüm saklanır.' : 'Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır.') : null, degisti: linkDegisti,
@@ -362,6 +365,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     },
     dosyaGit(b) { const L = E.dosyaListesi(s, s.yol[0]), n = L.findIndex(x => x.id === (s.yol[0] === 'strateji' ? kok.querySelector('.yol-satir.secili [data-id]')?.dataset.id : kok.querySelector('.kuyu .sahne-alt [data-is=kirik]')?.dataset.id)); s.dosya = L[(n + +b.dataset.yon + L.length) % L.length].id; ciz(); },
     buyut(b) { const t = acik.get(b.dataset.id), L = E.dosyaListesi(s, s.yol[0]); if (t) dosyaPenceresi(!t.icerik && L.some(x => x.id === t.id) ? L : [t], t); },
+    oynat(b) { oynat(b.closest('.vid')); }, hafif(b) { hafif(b.closest('.vid')); },
     yenidenDene(b) { baslatCerceve(b.closest('.kare')); },
     odak() {
       const ay = s.ay, oku = () => s.donemler.find(x => x.ay === ay), d = oku() || {}, AD = { odak: 'müşterinin notları', yon: 'kreatif yön', teslim: 'teslim günü', klasor: 'plan klasörü' }, t = tarihler(s.marka, ay, d), yaz = alanKaydet(`donem/${s.marka.id}/${ay}`, d, oku, (k, x) => [[k, AD[k], x]]);
@@ -446,7 +450,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   document.addEventListener('dragover', e => { const g = hedefGun(e); izSil(); if (g) { e.preventDefault(); g.classList.add('uzerinde'); } });
   document.addEventListener('drop', e => { const g = hedefGun(e), id = tasinan; izSil(); tasinan = null; if (g) { e.preventDefault(); const i = bul('icerikler', id); tasi(id, g.dataset.gun, i.tarih, i.rv || 0); } });
   document.addEventListener('dragend', () => { tasinan = null; izSil(); });
-  document.addEventListener('error', gorselHatasi, true);
+  document.addEventListener('error', gorselHatasi, true); document.addEventListener('load', gorselGeldi, true); VIDEO_OLAY.forEach(o => document.addEventListener(o, videoOlayi, true));
   document.addEventListener('input', e => { if (e.target.id === 'yorum') { const id = e.target.closest('form').dataset.id; e.target.value || !s.ekip ? bellek.setItem('hub.not.' + id, e.target.value) : bellek.removeItem('hub.not.' + id); if (!s.ekip) { clearTimeout(notSaati); notSaati = setTimeout(notuKaydet, 900); dugmeleriAyarla(id, e.target.value.trim()); } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.sahte-tam')?.classList.remove('sahte-tam'); if (e.target.closest?.('input,textarea,select,dialog') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const x = document.querySelector('main .serit'); if (x && x.children.length > 1) { e.preventDefault(); IS.kaydir({ parentElement: x.parentElement, dataset: { yon: e.key === 'ArrowLeft' ? -1 : 1 } }); } else { const g = document.querySelector(`main .kuyu [data-is=dosyaGit][data-yon="${e.key === 'ArrowLeft' ? -1 : 1}"]`); if (g?.offsetParent) { e.preventDefault(); IS.dosyaGit(g); } } });
   document.addEventListener('toggle', e => { const b = e.target.dataset?.b; if (b) e.target.open ? E.kapali.delete(b) : E.kapali.add(b); }, true);

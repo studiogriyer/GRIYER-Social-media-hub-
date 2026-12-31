@@ -194,3 +194,13 @@ T('yayın günü panoda tek pencerede biter: metin, dosya, yayımlandı', async 
   await p.waitForSelector('.yayim [data-kop=metin]'); a.ok(await p.locator('.yayim-dosya a').count()); await p.click('.yayim [data-tamam]'); await p.waitForSelector('dialog', { state: 'detached' }); await p.locator(`[data-is=yayimAc][data-id="${id}"]`).waitFor({ state: 'detached' });
   a.equal((await api('GET', 'marka/kiyi')).v.icerikler.find(i => i.id === id).durum, 'yayinda'); await p.context().close();
 });
+
+T('video kutusu videonun oranındadır; açılmazsa kapak durur ve Drive oynatıcısı aynı oranda gelir', async () => {
+  const c = await tarayici.newContext({ viewport: { width: 1300, height: 900 } }), [name, value] = cerez.split('='), ORAN = ['1080/1920', '1080/1350', '1920/1080', '512/682']; await c.addCookies([{ name, value, url: KOK }]); let istek = 0;
+  await c.route(u => u.origin !== KOK, r => r.abort()); await c.route('**/v/**', r => { istek++; return r.fulfill({ status: 502, body: '' }); }); await c.route('**/video/hazirla', r => r.fulfill({ json: { kalan: 0, teslimler: [] } })); let id;
+  await c.route('**/api/marka/nova', async r => { const y = await (await r.fetch()).json(); id = y.icerikler.find(i => i.tip === 'carousel').id; y.teslimler = [...y.teslimler.filter(t => t.icerik !== id), ...ORAN.map((oran, n) => ({ id: 'v' + n, icerik: id, marka: 'nova', surum: 1, sira: n, url: `https://drive.google.com/file/d/${'deneme' + n}00000000000000/view`, cins: 'video', oran, sure: 64 }))]; return r.fulfill({ json: y }); });
+  const p = await c.newPage(); await p.goto(KOK + '/ekip#nova'); await p.waitForSelector('main h1'); await p.goto(KOK + '/ekip#nova.icerik.' + id); await p.waitForSelector('.vid');
+  const K = await p.$$eval('.serit .kare', l => l.map(k => { const r = k.getBoundingClientRect(); return r.width / r.height; })); a.equal(K.length, 4); ORAN.forEach((o, n) => { const [w, h] = o.split('/'); a.ok(Math.abs(K[n] / (w / h) - 1) < .005, o); });
+  a.equal(await p.textContent('.vid .sure'), '1:04'); await p.click('.vid .oynat'); await p.waitForSelector('.serit .yaprak:first-child .cerceve:not(.vid) iframe', { timeout: 5000, state: 'attached' }); a.ok(istek >= 2, 'bir kez yeniden denenir');
+  const r = await p.$eval('.serit .kare', k => { const b = k.getBoundingClientRect(); return b.width / b.height; }); a.ok(Math.abs(r / (1080 / 1920) - 1) < .005); await c.close();
+});

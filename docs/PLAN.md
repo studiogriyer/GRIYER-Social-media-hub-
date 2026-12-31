@@ -59,6 +59,8 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 
 **Açık:** gerçek Instagram hesabı, gerçek D1, iOS Safari, ekran okuyucu ve gerçek Drive/Figma linkleri denenmedi; bildirimdeki "Geri al"a klavyeyle ulaşmak zor.
 
+**Video:** Drive videosu hub'ın kendi oynatıcısında akar (`/v/{teslim}/{dosya}`, `src/video.js`). Oran, süre, kodek ve başlangıç bilgisi bir kez okunup `kayit` tablosunda `video` türüyle saklanır; ekip markayı açtıkça arkada tamamlanır. Kutu videonun oranındadır, kenarda boşluk kalmaz. Tarayıcı kodeği tanımazsa ya da bağlantı takılırsa Drive oynatıcısı aynı kutuda açılır.
+
 **Önizleme turu:** Figma, klasör ve belgeler büyük açılır; dosyalar arası geçiş; yanıt gelmezse yardım; telefonda kaydırma tuzağı yok; Vimeo/YouTube/Figma kapağı kendiliğinden gelir; mesaj penceresinde e-posta. **Pilotta ilk bakılacak:** Drive klasör görünümü (`embeddedfolderview`), yayımlanmamış Slides, Figma dalı. Post türünde Drive videosu durağan görünür; oynaması için tür Reels olmalı.
 
 **Son cila:** tek dil (tekli, link, onaylı), ne yapılacağını söyleyen hata mesajları, eski telefon tarayıcıları için yedekler, bildirimde Ctrl/⌘+Z ile geri alma. Gerçek iPhone ve eski Android denenmedi.
