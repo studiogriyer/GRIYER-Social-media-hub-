@@ -137,3 +137,11 @@ T('rapor: stüdyonun seçimi en çok üç iş, sayısız slayt; saklı slayt ekl
   await p.fill('#rp-n0', 'Işığı <b>çok</b> iyi'); await p.click('dialog .ana'); const S = p.locator('[data-s=secim].rp-s'); await S.waitFor(); a.equal(await S.locator('figure').count(), 3); const t = await S.innerText(); a.match(t, /Işığı <b>çok<\/b> iyi/); a.doesNotMatch(t.replace(/\d{4}/, ''), /\d{2,}|erişim|beğeni/);
   a.equal(await p.locator('.rp-s').count(), 10); await p.click('details[data-b="Eklenebilir slaytlar"] summary'); await p.click('[data-is=rpGizle][data-s=format][data-v=""]'); await p.locator('.rp-s[data-s=format]').waitFor(); await api('PUT', 'rapor/' + r.id, { secim: [], gizli: { format: true } }); await p.context().close();
 });
+T('ana sayfa: Notion düzeni; kartlar ve düğmeler doğru yere gider, müşteriye boş kapı açılmaz', async () => {
+  const p = await sayfa('/ekip#nova.simdi'); await p.waitForSelector('.ev'); a.match(await p.textContent('h1'), /Nova Seramik - Social Media HUB/); a.deepEqual(await p.$$eval('.ev-kart b:not(.kucuk b)', l => l.map(x => x.textContent)), ['Aylık İçerik Planları', 'Çekim Arşivi', 'Materyal Arşivi']);
+  await p.getByRole('link', { name: 'Çekim Arşivi' }).first().click(); await p.locator('h1', { hasText: 'Çekim Arşivi' }).waitFor(); a.deepEqual(await p.$$eval('.panel .bolum h2', l => l.map(x => x.textContent)), ['Çekim']);
+  await p.click('[data-is=dosyaEkle]'); a.equal(await p.inputValue('dialog [name=bolum]'), 'Çekim'); await p.click('dialog [data-kapat]');
+  await api('PUT', 'marka/nova', { kapak: 'https://ornek.test/kapak.jpg' }); a.equal((await api('PUT', 'marka/nova', { logo: 'javascript:alert(1)' })).v.logo, undefined); await p.context().close();
+  const y = (await api('POST', 'marka', { ad: 'Boş Marka' })).v, k = (await api('GET', 'marka/' + y.id)).v.baglantilar[0].anahtar, q = await sayfa('/m/' + k, false); await q.waitForSelector('.ev'); a.equal(await q.locator('.ev-kart').count(), 1); a.deepEqual(await q.$$eval('.ev-dugme b', l => l.map(x => x.textContent)), ['Takvim']); await q.context().close();
+  const e = await sayfa('/ekip#' + y.id + '.simdi'); await e.waitForSelector('.ev'); a.equal(await e.locator('.ev-kart').count(), 3); await e.context().close();
+});

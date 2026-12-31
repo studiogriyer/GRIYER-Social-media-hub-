@@ -43,6 +43,6 @@ test('toplu sorumlu 300 içerikte de birkaç sorgudur', async () => {
 });
 test('eski sürümün paylaşımı kapalı dosyası iş üretmez; son sürümünki üretir', () => {
   const GUN = '2027-01-10', i = { id: 'i', marka: 'm', ay: '2027-02', tarih: '2027-02-20', baslik: 'b', metin: 'm', durum: 'onayli', tip: 'post' }, t = (id, surum, ek) => ({ id, icerik: 'i', surum, url: 'https://a.b/' + id, ...ek });
-  const is = teslimler => isListesi({ icerikler: [i], teslimler, olaylar: [] }, GUN).map(x => x.ne), ekran = teslimler => ekipSimdi({ marka: { id: 'm', ad: 'M' }, ben: EKIP, ekip: true, bugun: GUN, ay: i.ay, yol: [], icerikler: [i], teslimler, olaylar: [], donemler: [], baglantilar: [], etkinlikler: [] }).s.includes('Paylaşımı kontrol et');
+  const is = teslimler => isListesi({ icerikler: [i], teslimler, olaylar: [] }, GUN).map(x => x.ne), ekran = teslimler => ekipSimdi({ marka: { id: 'm', ad: 'M' }, ben: EKIP, ekip: true, bugun: GUN, ay: i.ay, yol: [], icerikler: [i], teslimler, olaylar: [], donemler: [], baglantilar: [], etkinlikler: [], raporlar: [] }).s.includes('Paylaşımı kontrol et');
   for (const [T, v] of [[[t('a', 1, { erisim: 'kapali' }), t('b', 2)], false], [[t('a', undefined, { kirik: 'z' }), t('b', 2)], false], [[t('a', 1), t('b', 2, { erisim: 'kapali' })], true], [[t('a', undefined, { erisim: 'kapali' })], true], [[t('a', 1), t('b', 2), t('c', 2, { kirik: 'z' })], true]]) { a.deepEqual(is(T), v ? ['paylasim'] : []); a.equal(ekran(T), v); }
 });

@@ -49,3 +49,5 @@ Referans teklif PDF'i değil, **teklif-os uygulamasının arayüzü**: solda 468
 **Birlikte çalışma:** öncelik, strateji, marka ayarı ve takvimde aynı alanı iki kişi değiştirirse yazılan kaybolmaz, uyarı çıkar. Ay tablosunda boş olanlara tek seferde sorumlu yazılır. Eğilim grafiği yayımlanmamış ayların toplamlarını da gösteriyorsa ekip yayımlamadan önce görür.
 
 **Rapor ve arayüz sadeleşti:** müşteri raporu en çok altı slayt; ekip sayıdan bağımsız üç iş seçer. Instagram tek tuşla ya da müşteriye giden linkle bağlanır. İçerik ekranı yalnız galeri; Şimdi'de işler görselleriyle, türüne göre. Aynı bilgiyi yineleyen listeler, sayaçlar ve ipuçları kalktı.
+
+**Ana sayfa Notion girişine benzedi:** her markanın ilk ekranı eski hub'la aynı iskelette: kapak, logo, “Marka - Social Media HUB”, solda Aylık İçerik (İçerik Planları, Çekim Arşivi, Materyal Arşivi), sağda Strateji düğmeleri, altta HUB haritası. Bekleyen karar başlığın altında; bölümler üst sekmelerde de durur. Logo ve kapak marka ayarlarından verilir; kapak boşsa son içerikler görünür.

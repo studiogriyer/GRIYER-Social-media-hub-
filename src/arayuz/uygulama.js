@@ -6,7 +6,7 @@ import { gorselHatasi, buyuk, izle, baslatCerceve, acik } from './onizleme.js';
 import * as E from './ekranlar.js';
 import { raporEkrani, raporEylem } from './rapor.js';
 
-const EKRAN = [['simdi', 'Şimdi'], ['icerik', 'İçerik'], ['takvim', 'Takvim'], ['strateji', 'Strateji'], ['dosyalar', 'Dosyalar'], ['raporlar', 'Raporlar']];
+const EKRAN = [['simdi', 'Ana sayfa'], ['icerik', 'İçerik'], ['takvim', 'Takvim'], ['strateji', 'Strateji'], ['dosyalar', 'Dosyalar'], ['raporlar', 'Raporlar']];
 export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const s = { ben, demo: !!demo, ekip: ben.rol === 'ekip', kip: 'liste', gorunum: 'dosya', yol: [], markalar: null };
   const kok = document.getElementById('uyg'); bellekKisi([ben.rol === 'ekip' ? 'ekip' : 'link', ben.baglanti || ben.ad, ...(ben.onizleme ? ['onizleme'] : [])].join('.'));
@@ -151,7 +151,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
     const coklu = icerik && !t;
     form({ baslik: t ? 'Dosyayı düzenle' : yeniSurum ? 'Yeni sürüm ekle' : 'Dosya linki ekle', not: yeniSurum ? 'Yeni sürüm müşteriye yeniden onaya açılır; eski sürüm ve notları saklanır.' : null, degisti: linkDegisti,
       alanlar: [{ ad: 'url', etiket: 'Drive, Figma, Vimeo, YouTube veya dosya linki', tip: coklu ? 'metin' : 'url', satir: 3, deger: t?.url, zorunlu: 1, ipucu: coklu ? 'Kaydırmalı gönderi için her satıra bir link.' : null },
-        ...(icerik || t?.icerik ? [] : [{ ad: 'baslik', etiket: 'Başlık', deger: t?.baslik, zorunlu: 1 }, { ad: 'bolum', etiket: 'Bölüm', tip: 'secim', secenek: E.BOLUMLER.map(x => [x, x]), deger: t?.bolum || 'Sunum', yarim: 1 }, { ad: 'aciklama', etiket: 'Kısa açıklama', deger: t?.aciklama, yarim: 1 }]),
+        ...(icerik || t?.icerik ? [] : [{ ad: 'baslik', etiket: 'Başlık', deger: t?.baslik, zorunlu: 1 }, { ad: 'bolum', etiket: 'Bölüm', tip: 'secim', secenek: E.BOLUMLER.map(x => [x, x]), deger: t?.bolum || E.ARSIV[s.yol[0] === 'dosyalar' && s.yol[1]]?.[0] || 'Sunum', yarim: 1 }, { ad: 'aciklama', etiket: 'Kısa açıklama', deger: t?.aciklama, yarim: 1 }]),
         { ad: 'kapak', etiket: 'Kapak görseli linki', tip: 'url', deger: t?.kapak, ipucu: 'İsteğe bağlı. Listede ve dosya açılamadığında görünür.' }],
       async kaydet(v, d) {
         const erisim = d.dataset.erisim; let yeni = [];
@@ -271,8 +271,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
         const hepsi = { kitle: v.kitle, ton: v.ton, odak: satirTopla(v, 'odak').filter(o => o.ad), sutunlar: satirTopla(v, 'sutunlar').filter(o => o.ad).map(o => ({ ...o, hedef: parseInt(String(o.hedef || '').replace(/\D/g, '')) || null })), hesaplar: satirTopla(v, 'hesaplar').filter(o => o.ad) };
         s.marka = await yaz(d, Object.fromEntries(Object.entries(hepsi).filter(([k]) => degisen.has(k)))); ciz(); } }); },
     async arsivdenCikar(b) { await cagir('PUT', 'marka/' + b.dataset.id, { arsiv: false }); await yonlendir(); bildir('Marka panoya döndü'); },
+    iseGit() { kok.querySelector('.ev-alt')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     markaEkle() { IS.markaDuzenle({ dataset: { yeni: 1 } }); },
-    markaDuzenle(b) { const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {}, alanlar = [{ ad: 'ad', etiket: 'Marka adı', deger: m.ad, zorunlu: 1 }, { ad: 'hesap', etiket: 'Instagram hesabı', deger: m.hesap, ornek: 'markaadi', yarim: 1 }, { ad: 'kisi', etiket: 'Müşteride onay veren', deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: 'h_' + k, etiket: `Ayda ${k === 'post' ? 'tekli gönderi' : k === 'carousel' ? 'kaydırmalı gönderi' : t.toLocaleLowerCase('tr')}`, tip: 'number', deger: h[k], yarim: 1 })), { ad: 'revizyonHakki', etiket: 'İçerik başına revizyon hakkı', tip: 'number', deger: m.revizyonHakki ?? 2, yarim: 1 }];
+    markaDuzenle(b) { const m = b.dataset.yeni ? {} : s.marka, h = m.aylikHedef || {}, alanlar = [{ ad: 'ad', etiket: 'Marka adı', deger: m.ad, zorunlu: 1 }, { ad: 'hesap', etiket: 'Instagram hesabı', deger: m.hesap, ornek: 'markaadi', yarim: 1 }, { ad: 'kisi', etiket: 'Müşteride onay veren', deger: m.kisi, yarim: 1 }, ...Object.entries(TIP).map(([k, t]) => ({ ad: 'h_' + k, etiket: `Ayda ${k === 'post' ? 'tekli gönderi' : k === 'carousel' ? 'kaydırmalı gönderi' : t.toLocaleLowerCase('tr')}`, tip: 'number', deger: h[k], yarim: 1 })), { ad: 'revizyonHakki', etiket: 'İçerik başına revizyon hakkı', tip: 'number', deger: m.revizyonHakki ?? 2, yarim: 1 }, ...(m.id ? [{ ad: 'logo', etiket: 'Logo linki', tip: 'url', deger: m.logo, yarim: 1 }, { ad: 'kapak', etiket: 'Ana sayfa kapağı', tip: 'url', deger: m.kapak, ipucu: 'Drive’daki yatay bir görselin linki. Boşsa son içerikler görünür.' }] : [])];
       const etiket = k => alanlar.find(a => a.ad === k).etiket, yaz = alanKaydet('marka/' + m.id, m, () => s.marka, (k, x, eski) => k === 'aylikHedef' ? Object.keys(TIP).filter(t => (+x?.[t] || 0) !== (+eski?.[t] || 0)).map(t => ['h_' + t, etiket('h_' + t), String(+x?.[t] || 0)]) : [[k, etiket(k), String(x ?? '')]]);
       form({ baslik: m.id ? 'Marka ayarları' : 'Yeni marka', alanlar, async kaydet(v, d, fark) {
         const aylik = o => Object.fromEntries(Object.keys(TIP).map(k => [k, +o['h_' + k] || 0])), hedefli = Object.keys(fark).some(k => k.startsWith('h_')), veri = o => { const y = Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('h_'))); if ('hesap' in y) y.hesap = y.hesap.replace(/^@/, ''); return y; };
