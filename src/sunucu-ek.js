@@ -5,7 +5,7 @@ import { AY, HESAP, ayEkle, birlestirVeri, cekimKesin, hesapTemizle, icerikTemiz
 import { raporHazirla, yayinKopyasi } from './rapor/analiz.js';
 import { ButceBitti, fbHesaplari, gorselAl, hesapBilgisi, hesapCek, hesapSemasi, hikayeCek, icerikCek, jetonYenile, kitleCek, metaIstemcisi } from './rapor/meta.js';
 import { sifreCoz, sifreHazir, sifrele } from './rapor/sifre.js';
-import { DONUS, UYGULAMA, imzaCoz, imzala, izinAdresi, koduCevir, uygulamaAl } from './rapor/baglan.js';
+import { DONUS, UYGULAMA, imzaCoz, imzala, izinAdresi, koduCevir, gizliDene, uygulamaAl } from './rapor/baglan.js';
 
 const yok = (k, m, kod = 400) => { if (!k) throw new Hata(kod, m); };
 const kimlikli = (marka, ay) => marka + ':' + ay, bosVeri = (marka, ay) => ({ id: kimlikli(marka, ay), marka, ay, hesap: {}, icerikler: [] });
@@ -137,6 +137,7 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
   }
   if (yontem === 'POST' && p[1] === 'uygulama') {
     yok(sifreHazir(env), KURULU); const kimlik = String(govde.kimlik || '').trim(), gizli = String(govde.gizli || '').trim(), ayar = String(govde.ayar || '').trim(); yok(!ayar || /^\d{6,25}$/.test(ayar), 'Yapılandırma numarası yalnız rakamlardan oluşur.'); yok(/^\d{6,25}$/.test(kimlik), 'Uygulama kimliği yalnız rakamlardan oluşur.'); yok(/^[\w-]{16,120}$/.test(gizli), 'Gizli anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.');
+    const yanlis = ayar && await gizliDene({ kimlik, gizli, getir, surum: env.IG_SURUM || undefined }); yok(!yanlis, yanlis);
     await depo.yaz('iganahtar', { id: UYGULAMA, marka: UYGULAMA, kimlik, ayar: ayar || null, sifreli: await sifrele(env, gizli, UYGULAMA), zaman: simdi }); return { uygulama: true };
   }
   if (yontem === 'POST' && p[1] === 'davet') {

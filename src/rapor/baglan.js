@@ -26,11 +26,20 @@ export const izinAdresi = ({ kimlik, ayar }, donus, durum, surum = FB_SURUM) => 
   ? `https://www.facebook.com/${surum}/dialog/oauth?` + new URLSearchParams({ client_id: kimlik, config_id: ayar, redirect_uri: donus, response_type: 'code', override_default_response_type: 'true', prompt: 'login', state: durum })
   : 'https://www.instagram.com/oauth/authorize?' + new URLSearchParams({ client_id: kimlik, redirect_uri: donus, response_type: 'code', scope: IZIN.join(','), state: durum });
 
+const YANLIS_GIZLI = 'App secret yanlış. Meta’da App settings → Basic sayfasında Show’a basıp App secret’ı yeniden kopyalayın, hub’da Diğer → Meta uygulaması alanına girin.';
+/** Kaydederken App ID ile App secret'ı Meta'ya sorar; dönen anahtar kullanılmaz. Yalnız kesin yanlışta ileti döner, Meta yanıt vermezse null. */
+export async function gizliDene({ kimlik, gizli, getir, surum = FB_SURUM }) {
+  try {
+    const y = await getir(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik, client_secret: gizli, grant_type: 'client_credentials' }), { signal: AbortSignal.timeout(10000) }), no = (await y.json()).error?.code;
+    return no === 1 ? YANLIS_GIZLI : no === 101 ? 'App ID yanlış. Meta’da App settings → Basic sayfasındaki App ID’yi kopyalayın.' : null;
+  } catch { return null; }
+}
+
 /** Tek kullanımlık kodu 60 günlük anahtara çevirir. Hata iletisinde kod, gizli anahtar ya da adres geçmez. */
 export async function koduCevir({ kimlik, gizli, ayar, kod, donus, simdi, getir, surum = FB_SURUM }) {
   const al = async (adres, o) => {
     let y, v; try { y = await getir(adres, { ...o, signal: AbortSignal.timeout(20000) }); v = await y.json(); } catch { throw new MetaHata('Instagram yanıt vermedi. Biraz sonra tekrar deneyin.', 0); }
-    if (!y.ok || v.error || v.error_type) { const no = v.error?.code ?? v.code ?? y.status; throw new MetaHata(`Instagram bağlantıyı tamamlamadı. Meta uygulamasının kimliğini, gizli anahtarını ve dönüş adresini kontrol edip tekrar deneyin. (kod ${Number(no) || 0})`, no); } return v;
+    if (!y.ok || v.error || v.error_type) { const no = v.error?.code ?? v.code ?? y.status; if (ayar && no === 1) throw new MetaHata(YANLIS_GIZLI + ' (kod 1)', no); throw new MetaHata(`Instagram bağlantıyı tamamlamadı. Meta uygulamasının kimliğini, gizli anahtarını ve dönüş adresini kontrol edip tekrar deneyin. (kod ${Number(no) || 0})`, no); } return v;
   };
   if (ayar) {
     // Dönen anahtar işletmenin sistem kullanıcısınındır; süresi yoksa bitiş boş kalır ve yenilenmez.

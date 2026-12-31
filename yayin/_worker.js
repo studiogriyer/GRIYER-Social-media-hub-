@@ -1658,6 +1658,15 @@ async function imzaCoz(env, s, tur, simdi) {
 }
 var FB_SURUM = "v26.0";
 var izinAdresi = ({ kimlik: kimlik2, ayar }, donus, durum, surum = FB_SURUM) => ayar ? `https://www.facebook.com/${surum}/dialog/oauth?` + new URLSearchParams({ client_id: kimlik2, config_id: ayar, redirect_uri: donus, response_type: "code", override_default_response_type: "true", prompt: "login", state: durum }) : "https://www.instagram.com/oauth/authorize?" + new URLSearchParams({ client_id: kimlik2, redirect_uri: donus, response_type: "code", scope: IZIN.join(","), state: durum });
+var YANLIS_GIZLI = "App secret yanlış. Meta’da App settings → Basic sayfasında Show’a basıp App secret’ı yeniden kopyalayın, hub’da Diğer → Meta uygulaması alanına girin.";
+async function gizliDene({ kimlik: kimlik2, gizli, getir, surum = FB_SURUM }) {
+  try {
+    const y = await getir(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik2, client_secret: gizli, grant_type: "client_credentials" }), { signal: AbortSignal.timeout(1e4) }), no2 = (await y.json()).error?.code;
+    return no2 === 1 ? YANLIS_GIZLI : no2 === 101 ? "App ID yanlış. Meta’da App settings → Basic sayfasındaki App ID’yi kopyalayın." : null;
+  } catch {
+    return null;
+  }
+}
 async function koduCevir({ kimlik: kimlik2, gizli, ayar, kod, donus, simdi, getir, surum = FB_SURUM }) {
   const al2 = async (adres, o) => {
     let y, v;
@@ -1669,6 +1678,7 @@ async function koduCevir({ kimlik: kimlik2, gizli, ayar, kod, donus, simdi, geti
     }
     if (!y.ok || v.error || v.error_type) {
       const no2 = v.error?.code ?? v.code ?? y.status;
+      if (ayar && no2 === 1) throw new MetaHata(YANLIS_GIZLI + " (kod 1)", no2);
       throw new MetaHata(`Instagram bağlantıyı tamamlamadı. Meta uygulamasının kimliğini, gizli anahtarını ve dönüş adresini kontrol edip tekrar deneyin. (kod ${Number(no2) || 0})`, no2);
     }
     return v;
@@ -1872,6 +1882,8 @@ var uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, govde, si
     yok2(!ayar || /^\d{6,25}$/.test(ayar), "Yapılandırma numarası yalnız rakamlardan oluşur.");
     yok2(/^\d{6,25}$/.test(kimlik2), "Uygulama kimliği yalnız rakamlardan oluşur.");
     yok2(/^[\w-]{16,120}$/.test(gizli), "Gizli anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.");
+    const yanlis = ayar && await gizliDene({ kimlik: kimlik2, gizli, getir, surum: env.IG_SURUM || void 0 });
+    yok2(!yanlis, yanlis);
     await depo.yaz("iganahtar", { id: UYGULAMA, marka: UYGULAMA, kimlik: kimlik2, ayar: ayar || null, sifreli: await sifrele(env, gizli, UYGULAMA), zaman: simdi });
     return { uygulama: true };
   }

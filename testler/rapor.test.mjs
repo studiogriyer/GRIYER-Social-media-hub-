@@ -313,7 +313,7 @@ test('Instagram: görüntülenmenin kimden ve nereden geldiği 31 günde iki par
 test('Unified login: yapılandırma numarasıyla bağlanır, hesap kimliğiyle okur, süresiz anahtar yenilenmez; eksik izin ve hesap açıkça söylenir', async () => {
   const UZUN = 'EAAuydurma0123456789anahtar', ig = sahteInstagram({ hesap: 'markaa', simdi: () => new Date(SIMDI) }), kos = async (ek = {}) => {
     const L = [], getir = async (u, o) => {
-      const q = new URL(u); L.push(q); if (q.hostname !== 'graph.facebook.com') throw new Error('beklenmeyen adres ' + q.hostname); const y = q.pathname.replace(/^\/v[\d.]+\//, '');
+      const q = new URL(u); if (q.searchParams.get('grant_type') === 'client_credentials') return ek.gizli ? Response.json({ error: { code: ek.gizli } }, { status: 400 }) : Response.json({ access_token: 'x' }); L.push(q); if (q.hostname !== 'graph.facebook.com') throw new Error('beklenmeyen adres ' + q.hostname); const y = q.pathname.replace(/^\/v[\d.]+\//, '');
       if (y === 'oauth/access_token') return ek.takas ? Response.json({ error: { code: 1, message: 'gizli-uygulama-anahtari-1' } }, { status: 400 }) : Response.json({ access_token: UZUN, token_type: 'bearer' });
       if (y === 'me/permissions') return Response.json({ data: (ek.izin || ['instagram_basic', 'instagram_manage_insights', 'business_management']).map(permission => ({ permission, status: 'granted' })) });
       if (y === 'me/assigned_instagram_accounts') return Response.json({ data: ek.hesaplar || [{ id: '17841400000000001', username: 'markaa' }] });
@@ -328,6 +328,7 @@ test('Unified login: yapılandırma numarasıyla bağlanır, hesap kimliğiyle o
   await k.depo.yaz('iganahtar', { ...b, yenilendi: '2026-01-01T00:00:00.000Z' }); const g = await zamanli(env, { depo: k.depo, getir: k.getir, simdi: SIMDI }); a.deepEqual(g.hata, []); a.ok(!k.L.some(x => /refresh/.test(x.pathname)));
   // Meta sayfasında üretilen anahtar yapıştırılınca da aynı yoldan gider.
   const e = await k.cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'b', anahtar: UZUN }); a.equal(e.hesap, 'markaa');
-  for (const [ek, m] of [[{ takas: 1 }, /kod 1/], [{ izin: ['instagram_basic'] }, /instagram_manage_insights/], [{ hesaplar: [] }, /business_management/], [{ hesaplar: [{ id: '1', username: 'bir' }, { id: '2', username: 'iki' }] }, /@bir, @iki/]]) { const x = await kos(ek); a.equal(x.s.tamam, false); a.match(x.s.mesaj, m); a.ok(!x.s.mesaj.includes('gizli-uygulama')); a.equal(await x.depo.al('iganahtar', 'a'), null); }
+  for (const [ek, m] of [[{ takas: 1 }, /App secret yanlış.*kod 1/], [{ izin: ['instagram_basic'] }, /instagram_manage_insights/], [{ hesaplar: [] }, /business_management/], [{ hesaplar: [{ id: '1', username: 'bir' }, { id: '2', username: 'iki' }] }, /@bir, @iki/]]) { const x = await kos(ek); a.equal(x.s.tamam, false); a.match(x.s.mesaj, m); a.ok(!x.s.mesaj.includes('gizli-uygulama')); a.equal(await x.depo.al('iganahtar', 'a'), null); }
+  await a.rejects(kos({ gizli: 1 }), /App secret yanlış/); await a.rejects(kos({ gizli: 101 }), /App ID yanlış/); a.equal((await kos({ gizli: 2 })).s.tamam, true, 'Meta yanıt vermezse kayıt engellenmez');
   a.equal((await kos({ marka: { hesap: '@MarkaA' }, hesaplar: [{ id: '2', username: 'iki' }, { id: '17841400000000001', username: 'markaa' }] })).s.tamam, true);
 });

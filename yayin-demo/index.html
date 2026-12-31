@@ -6187,6 +6187,16 @@ async function imzala(env2, veri) {
   const g = b64y(enc2.encode(JSON.stringify(veri)));
   return g + "." + b64y(await crypto.subtle.sign("HMAC", await anahtar2(env2), enc2.encode(g)));
 }
+var FB_SURUM = "v26.0";
+var YANLIS_GIZLI = "App secret yanlış. Meta’da App settings → Basic sayfasında Show’a basıp App secret’ı yeniden kopyalayın, hub’da Diğer → Meta uygulaması alanına girin.";
+async function gizliDene({ kimlik: kimlik2, gizli, getir, surum = FB_SURUM }) {
+  try {
+    const y = await getir(`https://graph.facebook.com/${surum}/oauth/access_token?` + new URLSearchParams({ client_id: kimlik2, client_secret: gizli, grant_type: "client_credentials" }), { signal: AbortSignal.timeout(1e4) }), no2 = (await y.json()).error?.code;
+    return no2 === 1 ? YANLIS_GIZLI : no2 === 101 ? "App ID yanlış. Meta’da App settings → Basic sayfasındaki App ID’yi kopyalayın." : null;
+  } catch {
+    return null;
+  }
+}
 
 // src/sunucu-ek.js
 var yok2 = (k, m, kod = 400) => {
@@ -6349,6 +6359,8 @@ var uzantilar = (env2, ctx, ek = {}) => [async ({ depo: depo3, kim: kim2, yontem
     yok2(!ayar || /^\d{6,25}$/.test(ayar), "Yapılandırma numarası yalnız rakamlardan oluşur.");
     yok2(/^\d{6,25}$/.test(kimlik2), "Uygulama kimliği yalnız rakamlardan oluşur.");
     yok2(/^[\w-]{16,120}$/.test(gizli), "Gizli anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.");
+    const yanlis = ayar && await gizliDene({ kimlik: kimlik2, gizli, getir, surum: env2.IG_SURUM || void 0 });
+    yok2(!yanlis, yanlis);
     await depo3.yaz("iganahtar", { id: UYGULAMA, marka: UYGULAMA, kimlik: kimlik2, ayar: ayar || null, sifreli: await sifrele(env2, gizli, UYGULAMA), zaman: simdi2 });
     return { uygulama: true };
   }
