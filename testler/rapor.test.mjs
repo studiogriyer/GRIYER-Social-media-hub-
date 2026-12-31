@@ -2,7 +2,7 @@
 import test from 'node:test'; import a from 'node:assert/strict';
 import { bellekDepo } from '../src/depo.js'; import { istek } from '../src/cekirdek.js'; import { igYolu, uzantilar, zamanli } from '../src/sunucu-ek.js'; import { imzala } from '../src/rapor/baglan.js'; import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
 import { raporHazirla, konusmaNotlari, yuzdesi, uygula, yayinKopyasi, kisaOzet, degistiMi, degisim, medyan, eslestir } from '../src/rapor/analiz.js'; import { birlestirVeri, hesapTemizle, icerikTemizle, ayEkle, aySiniri, istanbul, igKodu } from '../src/rapor/sema.js';
-import { baytCoz, tabloCoz, sayiCoz, icerikOku, gunlukOku, eslemeBul, tarihSutunu } from '../src/rapor/csv.js'; import { gorselAl } from '../src/rapor/meta.js'; import { sifrele, sifreCoz } from '../src/rapor/sifre.js'; import { sahteInstagram } from '../src/demo/demo-ek.js'; import { ornekVeri } from '../src/demo/ornek.js';
+import { baytCoz, tabloCoz, sayiCoz, icerikOku, gunlukOku, eslemeBul, tarihSutunu } from '../src/rapor/csv.js'; import { gorselAl, hesapCek, MetaHata } from '../src/rapor/meta.js'; import { sifrele, sifreCoz } from '../src/rapor/sifre.js'; import { sahteInstagram } from '../src/demo/demo-ek.js'; import { ornekVeri } from '../src/demo/ornek.js';
 const Z = '2026-12-03T03:00:00.000Z', marka = { id: 'm', ad: 'M', hesap: 'm' }, slayt = (r, id) => r.slaytlar.find(s => s.id === id), metin = r => JSON.stringify(r.slaytlar);
 const ic = (n, g, tip, m, ek = {}) => icerikTemizle({ id: 'i' + n, tarih: `2026-11-${String(g).padStart(2, '0')}`, saat: '16:00', tip, metin: 'Gönderi ' + n, m, ...ek }, 'meta', Z), veri = (ay, h, icerikler = []) => ({ id: 'm:' + ay, marka: 'm', ay, hesap: hesapTemizle(h, 'meta', ayEkle(ay, 1) + '-03T03:00:00.000Z'), icerikler });
 const hazir = (v, ek = {}) => raporHazirla({ marka, ay: '2026-11', veri: v, simdi: Z, ...ek });
@@ -268,10 +268,10 @@ test('Worker: bağlan adresleri çerez kurar, kaçışlı sayfa döner; geçmiş
   const al = (yol, h) => worker.fetch(new Request('https://h.t' + yol, { headers: h, redirect: 'manual' }), e, {}), d = await imzala(env, { tur: 'davet', m: 'a', z: 1, son: Date.now() + 1e5, e: 'E' }), r = await al('/ig/bagla?d=' + d); a.equal(r.status, 302); a.match(r.headers.get('set-cookie'), /^hub_ig=[\w-]{36}; Path=\/ig; HttpOnly; Secure; SameSite=Lax/); const k = await al('/ig/donus?state=<b>&code=1'); a.equal(k.status, 400); a.ok(!(await k.text()).includes('<b>'));
   const { depo, cagir, G } = kur(); await cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'a', anahtar: JETON }); for (let n = 0; n < 6; n++) await zamanli(env, { depo, getir: G, simdi: new Date(Date.parse('2026-12-20T03:00:00.000Z') + n * 36e5).toISOString() }); a.deepEqual((await depo.al('iganahtar', 'a')).gecmis, []); a.equal((await depo.al('rapor', 'a:2026-11')).durum, 'taslak'); a.deepEqual((await depo.al('raporveri', 'a:2026-09')).hesap, {});
 });
-test('kısa düzen: müşteri en çok altı slayt görür, çözümleme saklı durur; seçim sayı taşımaz ve üçle sınırlıdır', async () => {
+test('kısa düzen: müşteri en çok on slayt görür, çözümleme saklı durur; seçim sayı taşımaz ve üçle sınırlıdır', async () => {
   // Sahte yanıta görsel adresi eklenir; görselin kendisi küçük bir JPEG'dir.
   const ig = sahteInstagram({ hesap: 'markaa', simdi: () => new Date(SIMDI) }), { depo, cagir } = kur(async (u, o) => { if (/cdn/.test(u)) return new Response(new Uint8Array([255, 216, 255, 1]), { headers: { 'content-type': 'image/jpeg' } }); const y = await ig(u, o); if (!/me\/media/.test(u)) return y; const v = await y.json(); for (const m of v.data) { m.media_url = m.thumbnail_url = 'https://scontent.cdninstagram.com/' + m.id + '.jpg'; } return Response.json(v); }); await cagir(ekipK, 'POST', 'rapor/bagla', { marka: 'a', anahtar: JETON }); await cagir(ekipK, 'POST', 'rapor/cek', { marka: 'a', ay: '2026-11' }); const r = await cagir(ekipK, 'POST', 'rapor/uret', { marka: 'a', ay: '2026-11' }), K = r.sonuc.slaytlar.find(x => x.id === 'kapsam').icerikler;
-  const L = uygula(r.sonuc, {}).map(x => x.id); a.ok(L.length <= 6); for (const x of ['egilim', 'format', 'sutun', 'kitle', 'secim']) a.ok(!L.includes(x), x); a.ok(uygula(r.sonuc, { gizli: { format: false } }).some(x => x.id === 'format') || !r.sonuc.slaytlar.some(x => x.id === 'format'));
+  const L = uygula(r.sonuc, {}).map(x => x.id); a.ok(L.length <= 10); for (const x of ['egilim', 'format', 'sutun', 'kitle', 'secim']) a.ok(!L.includes(x), x); a.ok(uygula(r.sonuc, { gizli: { format: false } }).some(x => x.id === 'format') || !r.sonuc.slaytlar.some(x => x.id === 'format'));
   const y = await cagir(ekipK, 'PUT', 'rapor/' + r.id, { secim: [...K.slice(0, 4).map(i => ({ id: i.id, neden: 'n'.repeat(300) })), { id: 'yok' }] }); a.equal(y.duzen.secim.length, 3); a.equal(y.duzen.secim[0].neden.length, 160); await cagir(ekipK, 'POST', `rapor/${r.id}/yayimla`, {});
   const s = (await depo.al('rapor', r.id)).yayin.slaytlar.find(x => x.id === 'secim'); a.equal(s.icerikler.length, 3); a.ok(s.icerikler.every(i => !('m' in i) && !('kp' in i))); const o = (await depo.al('rapor', r.id)).yayin.slaytlar.find(x => x.id === 'ozet'); a.ok(o.uc.length <= 3 && o.cumleler[0].oz.length < 70);
 });
@@ -281,4 +281,31 @@ test('ilk ay: geçmiş yokken özet, elde olan sayılardan üçe tamamlanır', (
   const uc = ek => raporHazirla({ marka: { id: 'x', ad: 'Örnek', raporAyar: { hedef: 'goruntulenme' } }, ay: '2026-08', veri: { ...veri, ...ek }, simdi: z }).slaytlar.find(s => s.id === 'ozet');
   const s = uc({}); a.deepEqual(s.uc.map(x => x.ad), ['goruntulenme', 'takipci', 'erisim']); a.equal(s.egri, undefined);
   const { erisim: _, ...hesap } = veri.hesap; a.deepEqual(uc({ hesap }).uc.map(x => x.soz), ['kez görüntülendi', 'takipçi', 'profil ziyareti']);
+});
+
+test('performans slaytları: oranlar doğru, eksik kırılım slayt açmaz', () => {
+  const z = '2026-12-03T03:00:00.000Z', h = { goruntulenme: 40000, erisim: 8000, profil: 800, linkTik: 60, disGor: 30000, gorGonderi: 30000, gorReel: 10000 }, I = [100, 100, 110, 200].map((g, n) => icerikTemizle({ id: 'g' + n, tarih: `2026-11-0${n + 2}`, tip: 'post', metin: 'İş ' + n, m: { goruntulenme: g } }, 'elle', z));
+  const yap = (hesap, ek = {}) => raporHazirla({ marka: { id: 'm', ad: 'M', raporAyar: { hedef: 'goruntulenme' } }, ay: '2026-11', veri: { id: 'm:2026-11', marka: 'm', ay: '2026-11', hesap: hesapTemizle(hesap, 'elle', z), icerikler: I, ...ek }, simdi: z }), r = yap(h);
+  const y = slayt(r, 'yol'); a.deepEqual(y.adimlar.map(x => [x.ad, x.oran]), [['erisim', 1], ['profil', .1], ['linkTik', .0075]]); a.equal(y.siklik, 5); a.match(y.cumleler[0].metin, /100 hesaba 10 profil/); a.match(y.cumleler[0].dayanak, /%7,5/);
+  const k = slayt(r, 'kaynak'); a.equal(k.kim.dis, .75); a.deepEqual(k.turler.map(x => x.pay), [.75, .25]); a.match(k.cumleler[0].metin, /%75’i sizi henüz/);
+  const g = slayt(r, 'gonderiler'); a.equal(g.med, 105); a.match(g.cumleler[0].metin, /“İş 3” tipik gönderinin %90 üstünde/);
+  const b = yap({ goruntulenme: 40000, erisim: 8000 }); a.ok(!slayt(b, 'yol') && !slayt(b, 'kaynak') && !slayt(b, 'reklam'));
+});
+test('reklam: birim maliyet, geçen ay kıyası, gün gün okuma; para birimleri toplanmaz, müşteri kopyasında ham kayıt yoktur', async () => {
+  const { depo, cagir } = kur(); await cagir(ekipK, 'POST', 'rapor/veri', { marka: 'a', ay: '2026-11', k: 'elle', hesap: { erisim: 5000 } });
+  const R = (ay, reklam) => cagir(ekipK, 'POST', 'rapor/reklam', { marka: 'a', ay, reklam }); await a.rejects(R('2026-11', { ad: 'x', bas: '2026-11-01' })); await a.rejects(cagir({ rol: 'onay', ad: 'M', marka: 'a' }, 'POST', 'rapor/reklam', { marka: 'a', ay: '2026-11', reklam: { bas: '2026-11-01', harcama: 5 } }));
+  await R('2026-10', { ad: 'Eski', bas: '2026-10-03', harcama: 60, m: { takip: 100 } });
+  const { reklamlar: [x] } = await R('2026-11', { ad: 'Yeni', bas: '2026-11-03', bit: '2026-11-08', harcama: 50, butce: 50, m: { takip: 125, profil: 500, goruntulenme: 25000 }, okumalar: [['04', 40], ['06', 90], ['09', 125]].map(([g, takip]) => ({ tarih: '2026-11-' + g, m: { takip } })) });
+  let r = await cagir(ekipK, 'POST', 'rapor/uret', { marka: 'a', ay: '2026-11' }), s = r.sonuc.slaytlar.find(y => y.id === 'reklam'); a.deepEqual(s.sonuclar.map(y => [y.k, y.birim, y.once]), [['takip', .4, .6], ['profil', .1, undefined], ['goruntulenme', 2, undefined]]); a.equal(s.cumleler[0].metin, '$50 harcandı; 125 yeni takipçi ve 500 profil ziyareti geldi.'); a.deepEqual(s.okuma.noktalar.map(n => n.d), [40, 90, 125]);
+  // Aynı kayıt güncellenince eski okumalar kalır, bugünkü eklenir; yeni reklam açılmaz.
+  const y2 = await R('2026-11', { id: x.id, ad: 'Yeni', bas: x.bas, harcama: 55, m: { takip: 130 } }); a.equal(y2.reklamlar.length, 1); a.equal(y2.reklamlar[0].okumalar.length, 4);
+  await R('2026-11', { ad: 'Liralı', bas: '2026-11-10', harcama: 900, para: 'TRY', m: { takip: 9 } }); await R('2026-11', { ad: 'İkinci', bas: '2026-11-12', harcama: 45, m: { takip: 70 } });
+  r = await cagir(ekipK, 'POST', 'rapor/uret', { marka: 'a', ay: '2026-11' }); s = r.sonuc.slaytlar.find(y => y.id === 'reklam'); a.equal(s.harcama, 100); a.equal(s.sonuclar[0].birim, .5); a.equal(s.satirlar.length, 2); a.ok(!s.okuma); a.ok(r.sonuc.uyarilar.some(u => /para biriml/.test(u)));
+  await cagir(ekipK, 'POST', `rapor/${r.id}/yayimla`, {}); a.ok(!JSON.stringify((await depo.al('rapor', r.id)).yayin).includes('okumalar'));
+  a.equal((await cagir(ekipK, 'POST', 'rapor/reklam', { marka: 'a', ay: '2026-11', sil: x.id })).reklamlar.length, 2);
+});
+test('Instagram: görüntülenmenin kimden ve nereden geldiği 31 günde iki parçadan toplanır; verilmezse çekim bozulmaz', async () => {
+  const al = kir => async (yol, p) => { if (p.metric === 'views' && p.breakdown) { if (!kir) throw new MetaHata('desteklenmiyor', 100); return { data: [{ name: 'views', total_value: { breakdowns: [{ results: (p.breakdown === 'follow_type' ? [['FOLLOWER', 30], ['NON_FOLLOWER', 70]] : [['POST', 40], ['CAROUSEL_CONTAINER', 20], ['REEL', 30], ['AD', 10]]).map(([k, value]) => ({ dimension_values: [k], value })) }] } }] }; } if (p.metric === 'profile_views') throw new MetaHata('yok', 100); return { data: String(p.metric).split(',').map(name => ({ name, total_value: { value: 100 } })) }; };
+  const { hesap: h, uyari } = await hesapCek(al(true), '2026-10', '2026-11-03T03:00:00Z'); a.equal(h.disGor.d, 140); a.equal(h.gorGonderi.d, 120); a.equal(h.gorReel.d, 60); a.equal(h.gorReklam.d, 20); a.ok(!h.profil); a.deepEqual(uyari, []);
+  const b = await hesapCek(al(false), '2026-10', '2026-11-03T03:00:00Z'); a.equal(b.hesap.goruntulenme.d, 200); a.ok(!b.hesap.disGor); a.deepEqual(b.uyari, []);
 });

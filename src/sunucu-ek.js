@@ -1,7 +1,7 @@
 // Rapor motorunun sunucu uçları ve günlük işi. Demo aynı kodu sahte Instagram yanıtlarıyla çalıştırır.
 import { Hata, gunu } from './cekirdek.js';
 import { d1Depo } from './depo.js';
-import { AY, HESAP, ayEkle, birlestirVeri, cekimKesin, hesapTemizle, icerikTemizle, igKodu, istanbul, kesinlesir } from './rapor/sema.js';
+import { AY, HESAP, ayEkle, birlestirVeri, cekimKesin, hesapTemizle, icerikTemizle, igKodu, istanbul, kesinlesir, reklamTemizle } from './rapor/sema.js';
 import { raporHazirla, yayinKopyasi } from './rapor/analiz.js';
 import { ButceBitti, gorselAl, hesapBilgisi, hesapCek, hesapSemasi, hikayeCek, icerikCek, jetonYenile, kitleCek, metaIstemcisi } from './rapor/meta.js';
 import { sifreCoz, sifreHazir, sifrele } from './rapor/sifre.js';
@@ -10,7 +10,7 @@ import { DONUS, UYGULAMA, imzaCoz, imzala, izinAdresi, koduCevir, uygulamaAl } f
 const yok = (k, m, kod = 400) => { if (!k) throw new Hata(kod, m); };
 const kimlikli = (marka, ay) => marka + ':' + ay, bosVeri = (marka, ay) => ({ id: kimlikli(marka, ay), marka, ay, hesap: {}, icerikler: [] });
 const veriAl = async (depo, marka, ay) => (await depo.al('raporveri', kimlikli(marka, ay))) || bosVeri(marka, ay);
-const dolu = v => !!v && (Object.keys(v.hesap).length > 0 || v.icerikler.length > 0);
+const dolu = v => !!v && (Object.keys(v.hesap).length > 0 || v.icerikler.length > 0 || v.reklamlar?.length > 0);
 /** Ay verisi hep son hâlinin üstüne birleştirilir; bu arada elle girilen değer kaybolmaz. */
 async function veriYaz(depo, marka, ay, degistir, eski) {
   for (let n = 0; n < 4; n++) {
@@ -122,7 +122,7 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
 
   if (yontem === 'GET' && p[1] === 'kaynak' && p[2]) {
     await markaDenetle(p[2]); const [b, V, u] = await Promise.all([depo.al('iganahtar', p[2]), depo.liste('raporveri', { marka: p[2] }), sifreHazir(env) && uygulamaAl(env, depo)]);
-    return { sifreHazir: sifreHazir(env), uygulama: !!u, bag: acikBag(b), aylar: V.filter(dolu).map(v => ({ ay: v.ay, hesap: v.hesap, icerik: v.icerikler.length, kaynaklar: [...new Set([...Object.values(v.hesap).map(x => x.k), ...v.icerikler.flatMap(i => Object.values(i.m).map(x => x[1]))])], cekim: v.cekim || null })).sort((a, c) => c.ay.localeCompare(a.ay)) };
+    return { sifreHazir: sifreHazir(env), uygulama: !!u, bag: acikBag(b), aylar: V.filter(dolu).map(v => ({ ay: v.ay, hesap: v.hesap, icerik: v.icerikler.length, kaynaklar: [...new Set([...Object.values(v.hesap).map(x => x.k), ...v.icerikler.flatMap(i => Object.values(i.m).map(x => x[1]))])], cekim: v.cekim || null, reklamlar: v.reklamlar || [] })).sort((a, c) => c.ay.localeCompare(a.ay)) };
   }
   if (yontem === 'POST' && p[1] === 'bagla') {
     const m = await markaDenetle(govde.marka), jeton = String(govde.anahtar || '').trim(); yok(sifreHazir(env), KURULU); yok(/^[\w-]{20,600}$/.test(jeton), 'Anahtar eksik ya da hatalı görünüyor. Tamamını kopyalayın.');
@@ -155,6 +155,17 @@ export const uzantilar = (env, ctx, ek = {}) => [async ({ depo, kim, yontem, p, 
     yok(Object.keys(G).length <= 24, 'Dosya 24 aydan uzun. Bölerek yükleyin.'); for (const [a, icerikler] of Object.entries(G)) koy(a, v => birlestirVeri(v, { icerikler }));
     yok(degisen.size, 'Kaydedilecek sayı yok. En az bir alan doldurun.'); for (const a of degisen.keys()) yok(V.get(a).icerikler.length <= 500, `${new Date(a + '-01').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })} için 500’den çok gönderi var. Dosyayı kontrol edin.`);
     for (const [a, L] of degisen) await veriYaz(depo, m.id, a, v => L.reduce((x, f) => f(x), v), OKUNAN.get(a) || null); return { aylar: [...degisen.keys()].sort(), icerik: n };
+  }
+  // Reklam: her kayıt bir okumadır. Aynı gün ikinci kez kaydedilirse o günün okuması yenilenir; okumalar gün gün grafiğini çizer.
+  if (yontem === 'POST' && p[1] === 'reklam') {
+    const m = await markaDenetle(govde.marka), ay = ayiDenetle(), g = govde.reklam || {}, id = g.id ? String(g.id) : 'r' + crypto.randomUUID().slice(0, 8);
+    if (govde.sil) { const v = await veriYaz(depo, m.id, ay, v => ({ ...v, reklamlar: (v.reklamlar || []).filter(r => r.id !== String(govde.sil)) })); return { reklamlar: v.reklamlar }; }
+    yok(reklamTemizle({ ...g, id }), 'Başlangıç gününü ve harcanan tutarı yazın.'); if (g.icerik) { const i = await depo.al('icerik', String(g.icerik)); yok(i && i.marka === m.id, 'Seçilen içerik bulunamadı.'); }
+    const v = await veriYaz(depo, m.id, ay, v => {
+      const L = v.reklamlar || [], e = L.find(r => r.id === id), bugun = gunu(simdi), r = reklamTemizle({ ...g, id, okumalar: g.okumalar || [...(e?.okumalar || []).filter(o => o.tarih !== bugun), { tarih: bugun, m: g.m }] });
+      yok(e || L.length < 20, 'Bir aya en çok 20 reklam girilir.'); return { ...v, reklamlar: e ? L.map(x => x.id === id ? r : x) : [...L, r] };
+    });
+    return { reklamlar: v.reklamlar };
   }
   if (yontem === 'POST' && p[1] === 'uret') { const m = await markaDenetle(govde.marka); return uret({ depo, marka: m, ay: ayiDenetle(), simdi, getir, butce }); }
 

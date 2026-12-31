@@ -11,7 +11,7 @@ Taslak ayın ilk günlerinde kendiliğinden hazırdır. Kalan iş birkaç dakika
 İsteğe bağlı: slaydın başındaki ↑ ↓ / Düzenle / Gizle; **Eklenebilir slaytlar** (eğilim, içerik türleri, sütunlar, yayın günü, takipçiler, geçen ayın önerileri, ne öğrendik); **Önerileri plana ekle**; **Diğer** (konuşma notları, iç not, CSV, elle giriş, rapor ayarı, yeniden hesaplama). **Sunum**: ok tuşları, `f` tam ekran, Esc. **PDF**: her slayt bir sayfa.
 
 ## Sunumun akışı
-Kapak → Ayın özeti (en çok üç sayı, tek grafik) → Bu ay yayımlananlar → Stüdyonun seçimi → Öne çıkanlar (en çok kişiye ulaşan, en çok kaydedilip paylaşılan, en çok konuşulan) → Gelecek ay. Verisi olmayan slayt çıkmaz. Daha önce yayımlanmış raporlar eski hâliyle açılır; eski taslak "Yeniden hesapla" ile yeni düzene geçer.
+Kapak → Ayın özeti (en çok üç sayı, tek grafik) → Görmekten harekete (erişim, profil ziyareti, link tıklaması) → Kim gördü (takip eden ve etmeyen, içerik türü) → Bu ay yayımlananlar → Öne çıkanlar (en çok kişiye ulaşan, en çok kaydedilip paylaşılan, en çok konuşulan) → Gönderi gönderi → Stüdyonun seçimi → Reklam (harcama, geri dönüş, birim maliyet) → Gelecek ay. Verisi olmayan slayt çıkmaz. Daha önce yayımlanmış raporlar eski hâliyle açılır; eski taslak "Yeniden hesapla" ile yeni düzene geçer.
 - **Başlık:** ana ölçü %10'dan az oynadıysa ve başka bir ölçü en az iki katı oynadıysa o öne geçer; ters yöndeki değişim aynı cümlede söylenir. Önceki değeri 30'un altındaki ölçü başlığa çıkmaz.
 - **Saklı slaytlar:** çözümleme slaytları hesaplanır ama ekip ekleyene kadar müşteriye gitmez.
 - **Geçen ayın önerileri:** yalnız yayımlanmış raporun önerilerine bakar. Önce plana eklenen içeriğin yayımlanıp yayımlanmadığı, yoksa sayılabilen hedef (tür, sütun, konu adı) okunur. Metnini değiştirdiğiniz öneri yalnız plana eklendiyse izlenir.
@@ -99,3 +99,9 @@ Yedek yol: Diğer → **Erişim anahtarıyla bağla** (Meta'daki Generate token)
 - Hesap toplamları reklamı içerebilir, gönderi sayıları içermez. Reklam verilen markada Rapor ayarı → Reklam seçeneğini açın.
 - Bağlanmadan önceki hikâyeler geri getirilemez.
 - Yalnız Instagram. LinkedIn ve diğerleri kapsam dışı.
+
+## Reklam
+
+Raporlar → **Reklam → Reklam ekle**: Instagram’daki “Reklamları yönet” ekranından harcama ve sonuçlar yazılır. Reklam sürerken **Güncelle** denirse o günün okuması eklenir; üç okumadan sonra slaytta gelişim grafiği çizilir. Birim maliyet ve geçen ay kıyası kendiliğinden hesaplanır. Farklı para birimleri toplanmaz.
+
+Reklam sonuçları otomatik alınmaz: Meta reklam verisi için Instagram girişinden ayrı bir izin (`ads_read`) ve reklam hesabı erişimi gerekir.

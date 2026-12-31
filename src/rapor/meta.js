@@ -53,6 +53,15 @@ export async function hesapCek(al, ay, simdi) {
     for (const [m, ad] of Object.entries(HESAP_M)) if (h[ad] && !TEKIL.includes(m)) { if (g[ad] != null) h[ad].d += g[ad]; else h[ad].not = 'Ayın ilk 30 günü'; }
   }
   const dis = await metrikler(al, 'me/insights', ['reach'], { ...ilk, breakdown: 'follow_type' }, uyari); koy('disErisim', kirilim(dis[0]).NON_FOLLOWER, not);
+  // Görüntülenmenin kimden ve nereden geldiği. Yan bilgidir: Instagram vermezse rapor o slaytsız hazırlanır, uyarı yazılmaz.
+  const parca = async q => { const T = {}; for (const a of ek ? [{ since: bas, until: bas + GUN30 }, { since: bas + GUN30, until: bit }] : [{ since: bas, until: ilk.until }]) { const y = await al('me/insights', { ...p, ...a, ...q }), k = q.breakdown ? kirilim(y.data?.[0]) : { hepsi: toplam(y.data?.[0] || {}) }; for (const [ad, d] of Object.entries(k)) if (typeof d === 'number') T[ad] = (T[ad] || 0) + d; } return T; };
+  const dene = async q => { try { return await parca(q); } catch (e) { if (ciddi(e)) throw e; return {}; } };
+  if (h.goruntulenme) {
+    const kim = await dene({ metric: 'views', breakdown: 'follow_type' }), tur = await dene({ metric: 'views', breakdown: 'media_product_type' }), yer = { gorReklam: /^AD/, gorReel: /REEL/, gorHikaye: /STORY/, gorGonderi: /FEED|POST|CAROUSEL/ };
+    if (kim.NON_FOLLOWER != null && kim.FOLLOWER != null) koy('disGor', kim.NON_FOLLOWER);
+    for (const [ad, d] of Object.entries(tur)) { const k = Object.keys(yer).find(y => yer[y].test(ad)); if (k) h[k] = { d: (h[k]?.d || 0) + d }; }
+  }
+  if (!h.profil) koy('profil', (await dene({ metric: 'profile_views' })).hepsi);
   return { hesap: h, uyari };
 }
 /** Yaş ve şehir yalnız "şu an" için vardır; geçmiş ayın kitlesi sonradan alınamaz. */
