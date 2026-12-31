@@ -140,3 +140,8 @@ test('metin sütunu beklenenden solda başlıyorsa başı kesilmez', () => {
   const w = 400, h = 100, yap = x0 => { const p = new Uint8ClampedArray(w * h * 4).fill(255); for (let y = 10; y < 80; y++) if (y % 10 < 5) for (let x = x0; x < 380; x++) if (x % 5 < 4) { const i = (y * w + x) * 4; p[i] = p[i + 1] = p[i + 2] = 0; } return p; };
   const foto = { x0: 10, y0: 10, x1: 80, y1: 80 }; const s = sutunBasi(yap(120), w, h, [foto]); a.ok(s > 80 && s <= 120, String(s)); a.equal(sutunBasi(yap(200), w, h, [foto]), 170);
 });
+
+test('numarasız başlıklı eski plan sayfası tanınır', () => {
+  const s = metinCoz(['İçerik Metni:', 'Her yerde müzik.', '#Nova', 'Paylaşılacak Platformlar: Instagram, Facebook'].map((text, n) => ({ text, y0: n * 60, y1: n * 60 + 20 })));
+  a.equal(s.no, null); a.equal(s.numarasiz, true); a.equal(s.metin, 'Her yerde müzik.\n\n#Nova'); a.deepEqual(s.platform, ['Instagram', 'Facebook']); a.equal(metinCoz([{ text: '03_İçerik Metni:', y0: 0, y1: 20 }]).no, 3);
+});

@@ -1087,7 +1087,7 @@ function birlestir(ana, tr) {
   });
 }
 function metinCoz(satirlar) {
-  let no2 = null, once = null, metin = "", ic = false;
+  let no2 = null, once = null, metin = "", ic = false, numarasiz = false;
   const L = satirlar.map((l) => ({ ...l, text: l.text.replace(/\s+/g, " ").trim() })).filter((l) => l.text).sort((a, b) => a.y0 - b.y0);
   const boy = L.map((l) => l.y1 - l.y0).sort((a, b) => a - b)[L.length >> 1] || 1, temiz = [];
   for (const l of L) {
@@ -1095,6 +1095,10 @@ function metinCoz(satirlar) {
     if (m) {
       no2 ??= +m[1];
       if (m[2]) ic = true;
+      continue;
+    }
+    if (/^\W*(?:[iıİI][çcg]erik|reels?) (?:metni|kapa[ğg][ıi]|g[öo]rsel(?:i|leri))\s*:?\s*$/iu.test(l.text)) {
+      numarasiz = true;
       continue;
     }
     if (/^[iıİI][çcg]eri[ğg]in (devam|g[öo]rsel)/iu.test(l.text) || /^\W*(video|reels?)\W*$/i.test(l.text)) continue;
@@ -1121,7 +1125,7 @@ function metinCoz(satirlar) {
     else P2.push(p);
   }
   const son = P2.join("\n\n");
-  return { no: no2, ic, metin: L.some((l) => l.conf !== void 0) ? quDuzelt(son) : son, not: notlar.join("\n"), platform };
+  return { no: no2, ic, ...numarasiz || platform.length ? { numarasiz: true } : {}, metin: L.some((l) => l.conf !== void 0) ? quDuzelt(son) : son, not: notlar.join("\n"), platform };
 }
 function adCoz(f) {
   let k = duz(f.ad.replace(/\.\w{2,5}\s*$/, "")).trim(), dil = "", surum = 0;
@@ -1525,6 +1529,7 @@ async function planOku(kaynak, { ilerle = () => {
         no2 = !gecti(sol.no) ? sol.no : sag.no;
         son.numaraUyari = `Planda görsel başlığı ${sol.no}, metin başlığı ${sag.no}; ${no2} kabul edildi`;
       }
+      if (no2 == null && (sag.numarasiz || sol.numarasiz) && sag.metin && K.length && K.length < 12) no2 = (L.at(-1)?.no || 0) + 1;
       if (no2 == null && sag.metin.length > 60 && K.length && K.length < 9 && L.length) no2 = L.at(-1).no + 1;
       if (no2 != null) {
         for (const k of K) {

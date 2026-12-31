@@ -85,6 +85,7 @@ export async function planOku(kaynak, { ilerle = () => {}, surer = () => true } 
       } else { bosalt(); continue; }
       // İki başlık ayrıysa daha önce geçmeyen doğrudur; hiçbiri okunamadıysa ama sayfa içeriğe benziyorsa sıradaki numara verilir.
       const gecti = no => L.some(y => y.no === no); let no = sol.no ?? sag.no; if (sol.no != null && sag.no != null && sol.no !== sag.no) { no = !gecti(sol.no) ? sol.no : sag.no; son.numaraUyari = `Planda görsel başlığı ${sol.no}, metin başlığı ${sag.no}; ${no} kabul edildi`; }
+      if (no == null && (sag.numarasiz || sol.numarasiz) && sag.metin && K.length && K.length < 12) no = (L.at(-1)?.no || 0) + 1; // eski planlarda başlık yalnız “İçerik Metni:”
       if (no == null && sag.metin.length > 60 && K.length && K.length < 9 && L.length) no = L.at(-1).no + 1;
       if (no != null) {
         for (const k of K) { const e = v => v.x > k.x0 && v.x < k.x1 && ((v.y0 < k.y0 + 20 && k.y0 - v.y1 < c.height * .06) || (v.y1 > k.y1 - 20 && v.y0 - k.y1 < c.height * .05)); son.gorseller.push({ ...await kes(c, k), video: K[0] !== k && (!!k.etiketli || etiket.some(e)) }); }

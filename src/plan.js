@@ -157,10 +157,11 @@ const tani = t => {
 /** Aynı ad etikette ya da başka yerde doğru okunduysa oradan düzeltilir (Vasguez/Vasquez). */
 const quDuzelt = m => { const q = new Set((duz(m).match(/[a-z]*qu[a-z]*/g) || [])); m = m.replace(/\p{Lu}*İ\p{Lu}*/gu, s => (s.length > 1 && new RegExp('#' + s.replace(/İ/g, 'I') + '(?![\\p{L}])', 'u').test(m) ? s.replace(/İ/g, 'I') : s)); return q.size ? m.replace(/\p{L}*gu\p{L}*/gu, s => { const k = duz(s).replace('gu', 'qu'); return [...q].some(x => x === k || x.endsWith(k) && k.length > 5) ? s.replace('gu', 'qu') : s; }) : m; };
 export function metinCoz(satirlar) {
-  let no = null, once = null, metin = '', ic = false; const L = satirlar.map(l => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text).sort((a, b) => a.y0 - b.y0);
+  let no = null, once = null, metin = '', ic = false, numarasiz = false; const L = satirlar.map(l => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text).sort((a, b) => a.y0 - b.y0);
   const boy = L.map(l => l.y1 - l.y0).sort((a, b) => a - b)[L.length >> 1] || 1, temiz = [];
   for (const l of L) {
     const m = l.text.match(BASLIK); if (m) { no ??= +m[1]; if (m[2]) ic = true; continue; }
+    if (/^\W*(?:[iıİI][çcg]erik|reels?) (?:metni|kapa[ğg][ıi]|g[öo]rsel(?:i|leri))\s*:?\s*$/iu.test(l.text)) { numarasiz = true; continue; }
     if (/^[iıİI][çcg]eri[ğg]in (devam|g[öo]rsel)/iu.test(l.text) || /^\W*(video|reels?)\W*$/i.test(l.text)) continue;
     if (l.conf !== undefined && (l.conf < 40 || (l.text.length < 5 && l.conf < 80 && !/^[•*]$/.test(l.text)))) continue;
     temiz.push(l);
@@ -177,7 +178,7 @@ export function metinCoz(satirlar) {
     const n = p.match(/^not\s*:\s*([\s\S]*)/i), e = p.match(/^etiket(?:ler)?\s*:\s*([\s\S]*)/i), f = p.match(/^payla[şs][ıi]lacak platform\w*\s*:\s*([\s\S]*)/iu);
     if (n) { if (n[1]) notlar.push(n[1]); } else if (e) { if (e[1]) notlar.push('Etiketlenecek: ' + e[1].replace(/\n/g, ' ')); } else if (f) platform.push(...['Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'YouTube', 'Pinterest'].filter(x => duz(f[1]).includes(duz(x)))); else P.push(p);
   }
-  const son = P.join('\n\n'); return { no, ic, metin: L.some(l => l.conf !== undefined) ? quDuzelt(son) : son, not: notlar.join('\n'), platform };
+  const son = P.join('\n\n'); return { no, ic, ...(numarasiz || platform.length ? { numarasiz: true } : {}), metin: L.some(l => l.conf !== undefined) ? quDuzelt(son) : son, not: notlar.join('\n'), platform };
 }
 export const baslikBul = metin => { const p = metin.split('\n').find(x => x.trim() && !/^[#@]/.test(x.trim())) || ''; const b = p.replace(/^•\s*/, '').replace(/[.…]+$/, '').trim(); return b.length > 90 ? b.slice(0, 87).replace(/\s+\S*$/, '') + '…' : b; };
 
