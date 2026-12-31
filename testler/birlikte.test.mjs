@@ -2,17 +2,19 @@
 import test from 'node:test'; import a from 'node:assert/strict';
 import { istek, isListesi } from '../src/cekirdek.js'; import { bellekDepo, d1Depo } from '../src/depo.js'; import { ekipSimdi } from '../src/arayuz/ekranlar.js';
 import worker from '../src/worker.js'; import { d1, varliklar } from '../araclar/yerel.mjs';
-const EKIP = { rol: 'ekip', ad: 'Ece' }, MUS = { rol: 'onay', ad: 'Defne', marka: 'm' }, AY = '2027-02', D = 'donem/m/' + AY, c409 = { kod: 409 };
+const EKIP = { rol: 'ekip', ad: 'Ece' }, EKIP2 = { rol: 'ekip', ad: 'Can' }, K = 'https://drive.google.com/drive/folders/', MUS = { rol: 'onay', ad: 'Defne', marka: 'm' }, AY = '2027-02', D = 'donem/m/' + AY, c409 = { kod: 409 };
 for (const [ad, yeni] of [['bellek', () => bellekDepo()], ['D1', () => d1Depo(d1())]]) {
-  test(`${ad}: ayın önceliğinde aynı alan sorulur, farklı alan birleşir, eski istemci yazabilir`, async () => {
+  test(`${ad}: ayın odağında aynı alan sorulur, farklı alan birleşir, eski istemci yazabilir`, async () => {
     const depo = yeni(); await depo.yaz('marka', { id: 'm', ad: 'M' }); const oku = () => depo.al('donem', 'm:' + AY);
     // İkisi de boş görürken yazıyor: ilk kayıt da korunur.
-    await istek(depo, EKIP, 'PUT', D, { brief: 'fuar', rv: 0, gorulen: { brief: null } }); await a.rejects(istek(depo, MUS, 'PUT', D, { brief: 'lansman', rv: 0, gorulen: { brief: null } }), c409); a.equal((await oku()).brief, 'fuar');
-    await istek(depo, EKIP, 'PUT', D, { odak: 'ışık' }); const y = await istek(depo, MUS, 'PUT', D, { brief: 'lansman', rv: 1, gorulen: { brief: 'fuar' } }); a.equal(y.odak, 'ışık'); a.equal(y.brief, 'lansman'); a.equal(y.briefKim, 'Defne');
-    await a.rejects(istek(depo, MUS, 'PUT', D, { brief: 'x', rv: 1 }), c409); await istek(depo, MUS, 'PUT', D, { brief: 'eski istemci' }); a.equal((await oku()).brief, 'eski istemci'); a.equal((await oku()).odak, 'ışık');
+    await istek(depo, EKIP, 'PUT', D, { odak: 'fuar', rv: 0, gorulen: { odak: null } }); await a.rejects(istek(depo, EKIP2, 'PUT', D, { odak: 'lansman', rv: 0, gorulen: { odak: null } }), c409); a.equal((await oku()).odak, 'fuar');
+    await istek(depo, EKIP, 'PUT', D, { klasor: K + 'a' }); const y = await istek(depo, EKIP2, 'PUT', D, { odak: 'lansman', rv: 1, gorulen: { odak: 'fuar' } }); a.equal(y.klasor, K + 'a'); a.equal(y.odak, 'lansman');
+    await a.rejects(istek(depo, EKIP2, 'PUT', D, { odak: 'x', rv: 1 }), c409); await istek(depo, EKIP2, 'PUT', D, { odak: 'eski istemci' }); a.equal((await oku()).odak, 'eski istemci'); a.equal((await oku()).klasor, K + 'a');
     // Aynı anda gelen iki farklı alan, kayıt hiç yokken de birleşir.
-    await Promise.all([istek(depo, EKIP, 'PUT', 'donem/m/2027-03', { odak: 'o' }), istek(depo, MUS, 'PUT', 'donem/m/2027-03', { brief: 'b' })]); const e = await depo.al('donem', 'm:2027-03'); a.equal(e.odak + e.brief, 'ob');
-    await depo.yaz('donem', { id: 'm:2027-04', marka: 'm', ay: '2027-04', brief: 'rv yok' }); a.equal((await istek(depo, MUS, 'PUT', 'donem/m/2027-04', { brief: 'tamam', rv: 0, gorulen: { brief: 'rv yok' } })).brief, 'tamam');
+    await Promise.all([istek(depo, EKIP, 'PUT', 'donem/m/2027-03', { odak: 'o' }), istek(depo, EKIP2, 'PUT', 'donem/m/2027-03', { klasor: K + 'b' })]); const e = await depo.al('donem', 'm:2027-03'); a.equal(e.odak + e.klasor, 'o' + K + 'b');
+    await depo.yaz('donem', { id: 'm:2027-04', marka: 'm', ay: '2027-04', odak: 'rv yok', brief: 'eski not' }); a.equal((await istek(depo, EKIP, 'PUT', 'donem/m/2027-04', { odak: 'tamam', rv: 0, gorulen: { odak: 'rv yok' } })).odak, 'tamam');
+    // Müşteri dönem kaydına yazamaz; eskiden kalan not da ona gitmez.
+    await a.rejects(istek(depo, MUS, 'PUT', D, { odak: 'x' }), { kod: 403 }); a.ok(!JSON.stringify(await istek(depo, MUS, 'GET', 'marka/m')).includes('eski not'));
   });
   test(`${ad}: strateji alanları birleşir, silinen marka geri gelmez, müşteriye iç alan gitmez`, async () => {
     const depo = yeni(); await depo.yaz('marka', { id: 'm', ad: 'M', ton: 'sıcak', odak: [{ ad: 'A' }] });

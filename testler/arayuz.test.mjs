@@ -85,13 +85,10 @@ T('ayın odağı kaydedilirken başkasının eklediği plan klasörü silinmez',
 
 /* ---- iki kişi aynı anda: ayın önceliği, strateji, marka ayarı, takvim ---- */
 const marka = async () => (await api('GET', 'marka/nova')).v, kapandi = p => p.waitForSelector('dialog', { state: 'detached' }), kaydet = p => p.click('dialog .ana');
-T('ayın önceliği: iki kişi aynı anda yazarsa ikincinin yazısı kaybolmaz, birincininki sessizce silinmez', async () => {
-  const p = await sayfa('/m/' + (await marka()).baglantilar.find(k => k.rol === 'onay').anahtar + '#simdi', false); await p.click('[data-is=brief]'); const ay = await p.getAttribute('[data-is=brief]', 'data-ay');
-  const brief = async () => (await marka()).donemler.find(d => d.ay === ay); await api('PUT', 'donem/nova/' + ay, { brief: 'Ece: fuar var', odak: 'Ekibin odağı' });
-  await p.fill('#f-brief', 'Defne: lansman var'); await kaydet(p); await p.locator('.form-hata').getByText('başkası').waitFor();
-  a.equal((await brief()).brief, 'Ece: fuar var'); a.equal(await p.inputValue('#f-brief'), 'Defne: lansman var'); a.match(await p.textContent('[data-ek=brief]'), /Ece: fuar var/);
-  // Yeniden uyarısız kaydetmek bilinçli seçimdir; ekibin alanı durur.
-  await kaydet(p); await kapandi(p); a.equal((await brief()).brief, 'Defne: lansman var'); a.equal((await brief()).odak, 'Ekibin odağı'); await p.context().close();
+T('ayın odağı: iki kişi aynı anda yazarsa ikincinin yazısı kaybolmaz, birincininki sessizce silinmez', async () => {
+  const p = await sayfa('/ekip#nova.icerik.2031-05'); await p.click('[data-is=odak]'); const oku = async () => (await marka()).donemler.find(d => d.ay === '2031-05'); await api('PUT', 'donem/nova/2031-05', { odak: 'Ece: fuar var' });
+  await p.fill('#f-odak', 'Eslem: lansman var'); await kaydet(p); await p.locator('.form-hata').getByText('başkası').waitFor(); a.equal((await oku()).odak, 'Ece: fuar var'); a.equal(await p.inputValue('#f-odak'), 'Eslem: lansman var');
+  await kaydet(p); await kapandi(p); a.equal((await oku()).odak, 'Eslem: lansman var'); await p.context().close();
 });
 T('strateji: farklı alanlar birleşir; aynı alan sorulur, listeye eklenen satır ve yazı kaybolmaz', async () => {
   const p = await sayfa('/ekip#nova.strateji'), ac = () => p.click('[data-is=strateji]'), once = (await marka()).marka; await ac();
@@ -142,6 +139,6 @@ T('ana sayfa: Notion düzeni; kartlar ve düğmeler doğru yere gider, müşteri
   await p.getByRole('link', { name: 'Çekim Arşivi' }).first().click(); await p.locator('h1', { hasText: 'Çekim Arşivi' }).waitFor(); a.deepEqual(await p.$$eval('.panel .bolum h2', l => l.map(x => x.textContent)), ['Çekim']);
   await p.click('[data-is=dosyaEkle]'); a.equal(await p.inputValue('dialog [name=bolum]'), 'Çekim'); await p.click('dialog [data-kapat]');
   await api('PUT', 'marka/nova', { kapak: 'https://ornek.test/kapak.jpg' }); a.equal((await api('PUT', 'marka/nova', { logo: 'javascript:alert(1)' })).v.logo, undefined); await p.context().close();
-  const y = (await api('POST', 'marka', { ad: 'Boş Marka' })).v, k = (await api('GET', 'marka/' + y.id)).v.baglantilar[0].anahtar, q = await sayfa('/m/' + k, false); await q.waitForSelector('.ev'); a.equal(await q.locator('.ev-kart').count(), 1); a.deepEqual(await q.$$eval('.ev-dugme b', l => l.map(x => x.textContent)), ['Takvim']); await q.context().close();
+  const y = (await api('POST', 'marka', { ad: 'Boş Marka' })).v, k = (await api('GET', 'marka/' + y.id)).v.baglantilar[0].anahtar, q = await sayfa('/m/' + k, false); await q.waitForSelector('.ev'); a.equal(await q.locator('.ev-kart').count(), 1); a.equal(await q.locator('.ev :is(textarea, input)').count(), 0); a.deepEqual(await q.$$eval('.ev-dugme b', l => l.map(x => x.textContent)), ['Takvim']); await q.context().close();
   const e = await sayfa('/ekip#' + y.id + '.simdi'); await e.waitForSelector('.ev'); a.equal(await e.locator('.ev-kart').count(), 3); await e.context().close();
 });

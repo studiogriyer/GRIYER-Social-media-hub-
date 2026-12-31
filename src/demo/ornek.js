@@ -50,7 +50,7 @@ export function ornekVeri(bugun) {
   dosya('d1', 'Sunum', 'Yıllık içerik planı sunumu', 'https://www.figma.com/design/ornekAnahtar/Plan?node-id=1-2', 12, '24 sayfa', -6); dosya('d2', 'Marka varlıkları', 'Logo ve renk paketi', 'https://drive.google.com/drive/folders/ornekKlasor', 17, 'SVG, PNG ve PDF', -40); dosya('d3', 'Çekim', 'Showroom çekimi, seçilenler', 'https://drive.google.com/drive/folders/ornekKlasor2', 9, '86 fotoğraf', -12); dosya('d4', 'Strateji', 'Rakip ve ton analizi', 'https://docs.google.com/presentation/d/ornekSunum/edit', 19, 'Google Slides', -30);
   const etk = (id, g, ad, ek = {}) => koy('etkinlik', { id, marka: 'nova', tarih: g == null ? null : gun(g), ad, ...ek });
   etk('e1', 6, 'Yılbaşı'); etk('e2', 18, 'Tasarım fuarı', { bitis: gun(21), yer: 'İstanbul' }); etk('e3', 25, 'Koleksiyon lansmanı', { yer: 'Showroom' }); etk('e4', null, 'Mimar buluşması', { belirsiz: 'Son çeyrek', yer: 'Ankara' }); etk('e5', null, 'Fabrika ziyareti', { belirsiz: 'Mart, gün belli değil' });
-  koy('donem', { id: 'nova:' + ay, marka: 'nova', ay, odak: 'Lansmandan önce malzemeyi tanıtıyoruz: renk, doku ve üretim. Ürün adı ayın son haftasına kadar geçmiyor.', brief: 'Fuar davetiyesi ay sonunda çıkacak. Otel projesi müşteri izni gelene kadar paylaşılmasın.', briefKim: 'Defne', briefZaman: an(-22) });
+  koy('donem', { id: 'nova:' + ay, marka: 'nova', ay, odak: 'Lansmandan önce malzemeyi tanıtıyoruz: renk, doku ve üretim. Ürün adı ayın son haftasına kadar geçmiyor.'});
   koy('donem', { id: 'nova:' + ayKay(ay, 1), marka: 'nova', ay: ayKay(ay, 1), odak: 'Toprak koleksiyonu lansmanı.' });
   ornekRapor(K, bugun);
   return K;

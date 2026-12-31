@@ -104,7 +104,6 @@ export function markaOzeti(b, bugun) {
   return {
     isler: isListesi(b, bugun),
     sorumlular: [...new Set(b.icerikler.map(i => i.sorumlu).filter(Boolean))],
-    briefler: (b.donemler || []).filter(x => x.brief && x.briefRol === 'musteri' && Date.parse(bugun) - Date.parse(x.briefZaman) < 7 * 864e5).map(x => ({ ay: x.ay, kim: x.briefKim, metin: x.brief.slice(0, 240) })),
     taslak: say('taslak'), onayda: say('onayda'), revizyon: say('revizyon'), onayli: say('onayli'), yayinda: say('yayinda'),
     siradaki: acik[0]?.tarih || null,
     siradakiler: acik.slice(0, 6).map(i => ({ ...kisa(i), tip: i.tip, durum: i.durum, kapak: kapak(i) })),
@@ -129,7 +128,7 @@ function musteriPaketi(b) {
     olaylar: b.olaylar.filter(o => !o.ic && (!o.icerik || idler.has(o.icerik))).map(musteriOlayi),
     etkinlikler: b.etkinlikler,
     raporlar: b.raporlar.filter(r => r.durum === 'yayinda' && r.yayin).map(r => r.yayin),
-    donemler: b.donemler,
+    donemler: b.donemler.map(({ brief, briefKim, briefRol, briefZaman, ...d }) => d),
     baglantilar: []
   };
 }
@@ -216,15 +215,14 @@ export async function istek(depo, kim, yontem, yol, govde = {}, ek = {}) {
     return { olay: await olayYaz(o), icerik: sun(yeni) };
   }
 
-  // Ayın briefi: müşteri yazar; odak ve plan klasörü ekiptedir.
+  // Ayın odağı ve plan klasörü: toplantıda konuşulanı ekip yazar.
   if (yontem === 'PUT' && p[0] === 'donem' && p[1]) {
     const [marka, ay] = [p[1], p[2]]; await markaDenetle(marka); yok(/^\d{4}-(0[1-9]|1[0-2])$/.test(ay || ''), AY_YOK);
-    yok(kim.rol !== 'izle', IZLEYEN, 403);
-    const id = marka + ':' + ay, y = {}, ek = {};
-    if ('brief' in govde) { y.brief = String(govde.brief || '').slice(0, 6000); ek.briefKim = kim.ad; ek.briefRol = ekip ? 'ekip' : 'musteri'; ek.briefZaman = simdi; }
-    if (ekip && 'odak' in govde) y.odak = String(govde.odak || '').slice(0, 1000);
-    if (ekip && 'klasor' in govde) { const u = govde.klasor ? guvenliUrl(govde.klasor) : null; yok(!govde.klasor || u, LINK_YOK); y.klasor = u ? u.href : null; }
-    return alanYaz('donem', id, { id, marka, ay }, y, ek);
+    yok(ekip, TAZELE, 403);
+    const id = marka + ':' + ay, y = {};
+    if ('odak' in govde) y.odak = String(govde.odak || '').slice(0, 1000);
+    if ('klasor' in govde) { const u = govde.klasor ? guvenliUrl(govde.klasor) : null; yok(!govde.klasor || u, LINK_YOK); y.klasor = u ? u.href : null; }
+    return alanYaz('donem', id, { id, marka, ay }, y);
   }
 
   // Müşteri "önizleme açılmıyor" der; ekip ekranında işaretlenir.

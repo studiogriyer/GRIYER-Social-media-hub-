@@ -45,9 +45,9 @@ test('onay sürüme bağlıdır; değişen içerik yeniden onaya döner', async 
 });
 test('izleyen karar veremez; yenilenen link kapanır; arşivli marka kapanır', async () => {
   const k = (await ekip('POST', 'baglanti', { marka: A.id, ad: 'İzleyen', rol: 'izle' })).v, iz = mus(k.anahtar);
-  a.equal((await iz('GET', 'marka/' + A.id)).kod, 200); a.equal((await iz('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2 })).kod, 403); a.equal((await iz('PUT', `donem/${A.id}/2027-02`, { brief: 'x' })).kod, 403);
+  a.equal((await iz('GET', 'marka/' + A.id)).kod, 200); a.equal((await iz('POST', `icerik/${i1.id}/olay`, { tur: 'onay', surum: 2 })).kod, 403); a.equal((await iz('PUT', `donem/${A.id}/2027-02`, { odak: 'x' })).kod, 403);
   await ekip('POST', `baglanti/${k.id}/yenile`); a.equal((await iz('GET', 'ben')).kod, 401);
-  a.equal((await ma('PUT', `donem/${A.id}/2027-02`, { brief: 'lansman', odak: 'ele geçirme' })).v.odak, undefined);
+  a.equal((await ma('PUT', `donem/${A.id}/2027-02`, { odak: 'ele geçirme' })).kod, 403);
   await ekip('PUT', 'marka/' + B.id, { arsiv: true }); a.equal((await mb('GET', 'ben')).kod, 401);
 });
 test('geçersiz girdiler', async () => {
@@ -74,7 +74,7 @@ test('yanıt bekleyen not panoya düşer, ekip yanıtlayınca kalkar', async () 
   const oz = async () => (await ekip('GET', 'markalar')).v.markalar.find(m => m.id === A.id).ozet;
   await ma('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Bu ürün mü?' }); a.equal(notlu(await oz())[0].metin, 'Bu ürün mü?');
   await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'iç', ic: true }); a.equal(notlu(await oz()).length, 1);
-  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Evet' }); a.equal(notlu(await oz()).length, 0); a.equal((await oz()).briefler.length, 1);
+  await ekip('POST', `icerik/${i1.id}/olay`, { tur: 'yorum', metin: 'Evet' }); a.equal(notlu(await oz()).length, 0);
 });
 test('ekip müşteri linkini açınca giriş sayılmaz, müşteri adına karar verilemez', async () => {
   const k = (await ekip('POST', 'baglanti', { marka: A.id, ad: 'Can' })).v, on = (y, yol, g) => cagir(y, yol, g, { cookie: cerez, 'x-hub-anahtar': k.anahtar });
