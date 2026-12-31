@@ -11,8 +11,9 @@ test.after(async () => { await tarayici?.close(); sunucu?.kill(); });
 
 const api = async (y, yol, g, h = { cookie: cerez }) => { const r = await fetch(`${KOK}/api/${yol}`, { method: y, headers: { 'x-hub': '1', ...h }, body: y === 'GET' ? undefined : JSON.stringify(g || {}) }); return { v: await r.json(), h: r.headers }; };
 const icerik = async (id, m = 'nova') => (await api('GET', 'marka/' + m)).v.icerikler.find(i => i.id === id);
+// Testler tek tek de koşar: giriş bir önceki teste bırakılmaz.
+test.before(async () => { if (sunucu) cerez = (await api('POST', 'giris', { ad: 'Eslem', sifre: SIFRE }, {})).h.get('set-cookie').split(';')[0]; });
 async function sayfa(yol, ekip = true) {
-  cerez ||= (await api('POST', 'giris', { ad: 'Eslem', sifre: SIFRE }, {})).h.get('set-cookie').split(';')[0];
   const c = await tarayici.newContext({ viewport: { width: 1300, height: 900 } }); if (ekip) { const [name, value] = cerez.split('='); await c.addCookies([{ name, value, url: KOK }]); }
   // Dışarıya istek çıkmaz: yalnız yerel sunucu; erişim yoklaması da sahte yanıt alır.
   await c.route(u => u.origin !== KOK, r => r.abort()); await c.route('**/denetle', r => r.fulfill({ json: { id: 'yok', marka: 'nova' } }));
