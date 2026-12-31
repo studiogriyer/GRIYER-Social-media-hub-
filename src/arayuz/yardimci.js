@@ -49,7 +49,7 @@ if (globalThis.window) {
 // Kapanan bildirim boşaltılır; görünmeyen “Geri al” klavyeyle basılamaz.
 const sustur = e => { clearTimeout(zam); e.className = ''; zam = setTimeout(() => e.replaceChildren(), 260); };
 export function bildir(metin, hata = false, geri) {
-  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al' + (tusla ? MAC ? ' (⌘Z)' : ' (Ctrl+Z)' : ''); b.setAttribute('aria-keyshortcuts', MAC ? 'Meta+Z' : 'Control+Z'); b.onclick = () => { sustur(e); geri(); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
+  const e = document.getElementById('bildirim'); e.textContent = metin; if (geri) { const b = document.createElement('button'); b.textContent = 'Geri al' + (tusla ? MAC ? ' (⌘Z)' : ' (Ctrl+Z)' : ''); b.setAttribute('aria-keyshortcuts', MAC ? 'Meta+Z' : 'Control+Z'); b.onclick = () => { sustur(e); Promise.resolve().then(geri).catch(x => bildir(`Geri alınamadı: ${x.message}`, true)); }; e.append(' ', b); } e.className = 'acik' + (hata ? ' hata' : '');
   const sure = geri ? 10000 : hata ? 6000 : 3200, bitir = () => { if (e.contains(document.activeElement)) zam = setTimeout(bitir, sure); else sustur(e); }; clearTimeout(zam); zam = setTimeout(bitir, sure);
 }
 export async function kopyala(metin) {

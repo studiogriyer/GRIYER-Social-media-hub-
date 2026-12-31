@@ -3,9 +3,11 @@ import { baslat } from './uygulama.js';
 import { html } from './yardimci.js';
 
 const anahtar = (location.pathname.match(/^\/m\/([\w-]+)/) || [])[1];
+// Sayfadan çıkarken yazılan son not, sayfa kapansa da gider.
+let ayriliyor = false; addEventListener('pagehide', () => { ayriliyor = true; }); addEventListener('pageshow', () => { ayriliyor = false; });
 async function cagir(yontem, yol, govde) {
   let y; const h = { 'x-hub': '1' }; if (anahtar) h['x-hub-anahtar'] = anahtar; if (govde) h['content-type'] = 'application/json';
-  try { y = await fetch('/api/' + yol, { method: yontem, headers: h, body: yontem === 'GET' ? undefined : JSON.stringify(govde || {}) }); }
+  try { y = await fetch('/api/' + yol, { method: yontem, headers: h, ...(yontem === 'GET' ? {} : { body: JSON.stringify(govde || {}), keepalive: ayriliyor }) }); }
   catch { throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.'); }
   const v = await y.json().catch(() => ({ hata: 'Yanıt alınamadı. Biraz sonra tekrar deneyin.' }));
   if (!y.ok) { const e = new Error(y.status === 401 && !anahtar && !['ben', 'giris'].includes(yol) ? 'Oturumunuz doldu. Yeni sekmede /ekip adresinden giriş yapın, sonra burada tekrar deneyin; yazdıklarınız duruyor.' : v.hata || 'Bir sorun oldu. Tekrar deneyin.'); e.kod = y.status; e.sifreyle = v.sifreyle; e.access = v.access; throw e; }
