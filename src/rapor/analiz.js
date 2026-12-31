@@ -346,7 +346,7 @@ export function raporHazirla({ marka, ay, veri, gecmis = [], icerikler = [], tes
   if (hik.length >= 3 && ogren.length < 4) ogren.push(c('ogren.hikaye', `Tipik bir hikâye ${sayi(medyan(hik.map(i => al(i, 'erisim'))))} hesaba ulaştı.`, `${hik.length} hikâye. Günlük kayıttan; son saatler eksik olabilir`));
 
   /* ---- kapsam: hub'daki plan ve yayın ---- */
-  const H = marka.aylikHedef || {}, yay = hub.filter(i => i.durum === 'yayinda'), igden = !yay.length && M.length > 0, say = t => igden ? (veri.icerikler || []).filter(i => i.tip === t).length : Math.max(yay.filter(i => i.tip === t).length, t === 'story' ? (veri.icerikler || []).filter(i => i.tip === t).length : 0);
+  const H = marka.aylikSayi ? {} : marka.aylikHedef || {}, yay = hub.filter(i => i.durum === 'yayinda'), igden = !yay.length && M.length > 0, say = t => igden ? (veri.icerikler || []).filter(i => i.tip === t).length : Math.max(yay.filter(i => i.tip === t).length, t === 'story' ? (veri.icerikler || []).filter(i => i.tip === t).length : 0);
   const hedefVar = Object.values(H).some(Boolean), K = Object.keys(BICIM).map(t => ({ tip: t, ad: BICIM[t], hedef: hedefVar ? H[t] || 0 : hub.filter(i => i.tip === t).length, yayin: say(t) })).filter(r => (r.hedef || r.yayin) && !(igden && r.tip === 'story' && !r.yayin));
   const sifir = !!veri.cekim?.bitti && !(veri.icerikler || []).length && !yay.length;
   // Ayın ızgarası: görseli olan en çok 15 gönderi, yayın sırasıyla. Öne çıkanlar mutlaka içindedir.

@@ -3,6 +3,8 @@ import { istek, Hata } from './cekirdek.js';
 import { guvenliUrl } from './baglanti.js';
 import { d1Depo } from './depo.js';
 import { igYolu, uzantilar, zamanli } from './sunucu-ek.js';
+import { sonTarihler, icsYaz } from './ics.js';
+import { gunu } from './cekirdek.js';
 import { planApi, gorselVer } from './plan-sunucu.js';
 
 const json = (v, durum = 200, ek = {}) => new Response(JSON.stringify(v), { status: durum, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...ek } });
@@ -115,6 +117,17 @@ async function api(r, env, url, ctx) {
   }
 }
 
+/** Takvim aboneliği: takvim uygulamaları çerez taşımaz, linkin anahtarı kimliktir. Onay linkinin anahtarından ayrıdır; takvimi gören onay veremez. */
+async function takvimVer(env, anahtar) {
+  const yok = () => new Response('Takvim bulunamadı', { status: 404, headers: { 'cache-control': 'no-store' } }); if (!env.DB) return yok();
+  const depo = d1Depo(env.DB), T = ['icerik', 'donem', 'bulusma', 'etkinlik'], simdi = new Date(), bugun = gunu(simdi);
+  const s = await env.DB.prepare("SELECT tur, veri FROM kayit WHERE (tur='baglanti' AND json_extract(veri,'$.takvim')=?1) OR (tur='ayar' AND id='takvim' AND json_extract(veri,'$.anahtar')=?1)").bind(anahtar).first(); if (!s) return yok();
+  const ekip = s.tur === 'ayar', k = JSON.parse(s.veri), M = (ekip ? await depo.liste('marka') : [await depo.al('marka', k.marka)]).filter(m => m && !m.arsiv); if (!M.length && !ekip) return yok();
+  const V = await Promise.all(T.map(t => depo.liste(t, ekip ? {} : { marka: k.marka }))), al = (n, m) => V[n].filter(x => x.marka === m.id);
+  const L = M.flatMap(m => sonTarihler({ marka: m, icerikler: al(0, m), donemler: al(1, m), bulusmalar: al(2, m), etkinlikler: al(3, m) }, bugun, ekip));
+  return new Response(icsYaz(ekip ? 'GRIYER sosyal medya' : `GRIYER, ${M[0].ad}`, L, simdi), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'private, max-age=900', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+}
+
 /** Instagram izin akışının sayfası. Uygulama yüklenmez; müşteri de linkle açabilir. */
 const kacis = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function instagram(r, env, url) {
@@ -128,6 +141,7 @@ export default {
     const url = new URL(r.url);
     if (url.pathname.startsWith('/api/')) return api(r, env, url, ctx);
     if (r.method === 'GET' && (url.pathname === '/ig/bagla' || url.pathname === '/ig/donus')) return instagram(r, env, url);
+    const tk = r.method === 'GET' && url.pathname.match(/^\/takvim\/([\w-]{32})\.ics$/); if (tk) return takvimVer(env, tk[1]);
     const g = url.pathname.match(/^\/g\/([\w-]{32})\.jpg$/); if (g) return gorselVer(env, g[1]);
     let y = await env.ASSETS.fetch(r);
     // Uygulama yolları (/ekip, /m/...) tek sayfaya düşer.

@@ -14,13 +14,11 @@ export function ornekVeri(bugun) {
   const K = [], ay = bugun.slice(0, 7), koy = (tur, v) => { K.push({ tur, id: v.id, marka: v.marka || null, veri: v }); return v; };
   const gun = n => { const d = new Date(bugun + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, an = (n, s = '10:20') => gun(n) + 'T' + s + ':00.000Z';
   const marka = (id, ad, ek) => koy('marka', { id, ad, revizyonHakki: 2, olusturma: an(-200), ...ek });
-  marka('nova', 'Nova Seramik', { hesap: 'novaseramik', kisi: 'Defne', aylikHedef: { post: 4, carousel: 4, reel: 3, story: 4 },
-    kitle: 'Mimarlar, iç mimarlar ve yenileme yapan ev sahipleri. Önce mimara konuşuruz: malzemenin nereden geldiği, nasıl yaşlandığı, detayın nasıl çözüldüğü.', ton: 'Sakin ve bilgili. Üstünlük sıfatı kullanmayız; malzemeyi, ölçüyü ve süreci anlatırız.\nBir gönderi, bir fikir.',
-    odak: [{ ad: 'Toprak koleksiyonu lansmanı', donem: 'Ocak–Şubat', not: 'Yeni altı renk, atölyeden showroom’a.' }, { ad: 'Mimarla birlikte', donem: 'Bütün yıl', not: 'Ayda bir proje, mimarın kendi sesiyle.' }, { ad: 'Fuar hazırlığı', donem: 'Mart', not: 'Stant sürecini adım adım göstermek.' }],
-    sutunlar: [{ ad: 'Malzeme', hedef: 35, not: 'Doku, renk, üretim' }, { ad: 'Proje', hedef: 35, not: 'Tamamlanan mekânlar' }, { ad: 'Süreç', hedef: 20, not: 'Atölye ve ekip' }, { ad: 'Duyuru', hedef: 10, not: 'Fuar, lansman, özel gün' }],
-    hesaplar: [{ ad: '@novaseramik', platform: 'Instagram', not: 'Ana hesap, Türkçe ve İngilizce' }, { ad: 'Nova Seramik', platform: 'LinkedIn', not: 'Kurumsal ve proje içerikleri' }] });
-  marka('kiyi', 'Kıyı Mimarlık', { hesap: 'kiyimimarlik', kisi: 'Baran', aylikHedef: { post: 6, carousel: 2, reel: 2, story: 0 } });
-  marka('lumen', 'Lumen Aydınlatma', { hesap: 'lumenaydinlatma', kisi: 'Ece', aylikHedef: { post: 4, carousel: 2, reel: 4, story: 4 } });
+  marka('nova', 'Nova Seramik', { hesap: 'novaseramik', kisi: 'Defne', aylikSayi: 8,
+    teslimGunu: +gun(12).slice(8), teslimAy: 'onceki', donusGun: 3, yayinGun: [1, 3], yayinSaat: '16:30', muhatap: 'Ece, merhaba@example.com',
+    sutunlar: [{ ad: 'Malzeme', hedef: 35, not: 'Doku, renk, üretim' }, { ad: 'Proje', hedef: 35, not: 'Tamamlanan mekânlar' }, { ad: 'Süreç', hedef: 20, not: 'Atölye ve ekip' }, { ad: 'Duyuru', hedef: 10, not: 'Fuar, lansman, özel gün' }] });
+  marka('kiyi', 'Kıyı Mimarlık', { teslimGunu: +gun(6).slice(8), hesap: 'kiyimimarlik', kisi: 'Baran', aylikSayi: 8 });
+  marka('lumen', 'Lumen Aydınlatma', { teslimGunu: +gun(-3).slice(8), teslimAy: 'ayni', hesap: 'lumenaydinlatma', kisi: 'Ece', aylikSayi: 6 });
   for (const [m, ad, rol, g, n] of [['nova', 'Defne', 'onay', -1, 14], ['nova', 'Yönetim', 'izle', -9, 3], ['kiyi', 'Baran', 'onay', -4, 6], ['lumen', 'Ece', 'onay', null, 0]]) koy('baglanti', { id: m + '-' + rol, marka: m, ad, rol, anahtar: 'demo-' + m + '-' + rol, sonGiris: g == null ? null : an(g), gun: n });
   let no = 0;
   const isaret = (tur, metin) => ({ tur, surum: 1, guncel: an(-3), zaman: an(-1), kim: 'Defne', rol: 'musteri', notlar: metin ? [{ id: 'not1', kim: 'Can', sahip: 'nova-can', metin, zaman: an(-1, '09:40') }] : [] });
@@ -43,7 +41,7 @@ export function ornekVeri(bugun) {
   koy('olay', { id: 'k1-r', marka: 'kiyi', icerik: 'k1', tur: 'revizyon', surum: 1, metin: 'Cepheyi gün batımında gösterelim.', kim: 'Baran', rol: 'musteri', zaman: an(-2) });
   ic('kiyi', 'k2', 5, 'reel', 'Maketten yapıya', 'revizyon', null, 'İki yıl, tek plan.', [16], { gonderim: an(-5), karar: an(-2), kararSurum: 1, sorumlu: 'Mert' });
   koy('olay', { id: 'k2-r', marka: 'kiyi', icerik: 'k2', tur: 'revizyon', surum: 1, metin: 'İlk üç saniyede bina görünsün.', kim: 'Baran', rol: 'musteri', zaman: an(-2) });
-  koy('donem', { id: 'kiyi:' + gun(1).slice(0, 7), marka: 'kiyi', ay: gun(1).slice(0, 7), revizyon: 1 });
+  koy('donem', { id: 'kiyi:' + gun(1).slice(0, 7), marka: 'kiyi', ay: gun(1).slice(0, 7), revizyon: 1, turlar: [{ gonderim: an(-5), karar: an(-2), rev: true }] });
   ic('kiyi', 'k3', -2, 'post', 'Ofisten bir köşe', 'onayli', null, 'Çalışma masasından.', [11], { sorumlu: 'Mert' });
   ic('lumen', 'l1', 8, 'reel', 'Işığın sıcaklığı', 'taslak', null, '2700K ile 4000K arasında bir oda.', [15]);
   ic('lumen', 'l2', 3, 'post', 'Yeni yıl vitrini', 'taslak', null, '', [], { sorumlu: 'Eslem' });
@@ -51,8 +49,11 @@ export function ornekVeri(bugun) {
   dosya('d1', 'Sunum', 'Yıllık içerik planı sunumu', 'https://www.figma.com/design/ornekAnahtar/Plan?node-id=1-2', 12, '24 sayfa', -6); dosya('d2', 'Marka varlıkları', 'Logo ve renk paketi', 'https://drive.google.com/drive/folders/ornekKlasor', 17, 'SVG, PNG ve PDF', -40); dosya('d3', 'Çekim', 'Showroom çekimi, seçilenler', 'https://drive.google.com/drive/folders/ornekKlasor2', 9, '86 fotoğraf', -12); dosya('d4', 'Strateji', 'Rakip ve ton analizi', 'https://docs.google.com/presentation/d/ornekSunum/edit', 19, 'Google Slides', -30);
   const etk = (id, g, ad, ek = {}) => koy('etkinlik', { id, marka: 'nova', tarih: g == null ? null : gun(g), ad, ...ek });
   etk('e1', 6, 'Yılbaşı'); etk('e2', 18, 'Tasarım fuarı', { bitis: gun(21), yer: 'İstanbul' }); etk('e3', 25, 'Koleksiyon lansmanı', { yer: 'Showroom' }); etk('e4', null, 'Mimar buluşması', { belirsiz: 'Son çeyrek', yer: 'Ankara' }); etk('e5', null, 'Fabrika ziyareti', { belirsiz: 'Mart, gün belli değil' });
-  koy('donem', { id: 'nova:' + ay, marka: 'nova', ay, odak: 'Lansmandan önce malzemeyi tanıtıyoruz: renk, doku ve üretim. Ürün adı ayın son haftasına kadar geçmiyor.'});
-  koy('donem', { id: 'nova:' + ayKay(ay, 1), marka: 'nova', ay: ayKay(ay, 1), odak: 'Toprak koleksiyonu lansmanı.' });
+  for (const [n, gec, don, rev] of [[1, 2, 2, true], [2, 0, 3, true], [3, 4, 1, false]]) { const a = ayKay(gun(4).slice(0, 7), -n), t = `${ayKay(a, -1)}-${String(Math.min(28, +gun(12).slice(8) + gec)).padStart(2, '0')}`, g = m => new Date(Date.parse(t) + m * 864e5).toISOString().slice(0, 10) + 'T10:20:00.000Z'; koy('donem', { id: 'nova:' + a, marka: 'nova', ay: a, revizyon: rev ? 1 : 0, turlar: rev ? [{ gonderim: g(0), karar: g(don), rev: true }, { gonderim: g(don + 3), karar: g(don + 4), rev: false }] : [{ gonderim: g(0), karar: g(don), rev: false }] }); }
+  const bul = (id, g, tur, ad, karar, ek = {}) => koy('bulusma', { id, marka: 'nova', tur, ad, tarih: gun(g), karar, ...ek });
+  bul('b1', -78, 'workshop', 'Marka yönü atölyesi', 'Önce mimara konuşuyoruz, ev sahibi ikinci sırada\nÜrün değil, malzemenin hikâyesi öne çıkıyor'); bul('b2', -64, 'sunum', 'İlk altı ayın yönü', 'Ayda bir proje filmi\nHer pakette en az bir atölye içeriği\nAlıntı kartı kullanmıyoruz', { url: 'https://www.figma.com/design/ornekAnahtar/Yon?node-id=3-4' }); bul('b3', 9, 'toplanti', 'İki aylık hizalama', '', { saat: '11:00' });
+  const pay = gun(4).slice(0, 7); koy('donem', { id: 'nova:' + pay, marka: 'nova', ay: pay, teslim: gun(-4), sonuc: null, yon: 'Lansmana kadar yalnız malzeme: doku, renk, el. Ürün adı yok.', odak: 'Lansmandan önce malzemeyi tanıtıyoruz: renk, doku ve üretim. Ürün adı ayın son haftasına kadar geçmiyor.', turlar: [{ gonderim: an(-3) }] });
+  koy('donem', { id: 'nova:' + ayKay(pay, 1), marka: 'nova', ay: ayKay(pay, 1), odak: 'Toprak koleksiyonu lansmanı ayın ikinci haftası.\nTasarım fuarı için geri sayım.', yon: 'Geçen ayın en iyi işi atölye videosuydu; bir tane daha. Lansmanda ürün adı ilk karede.' });
   ornekRapor(K, bugun);
   return K;
 }

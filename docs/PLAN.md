@@ -23,6 +23,16 @@
 - **Ekip ana ekranı tek iş listesidir** (`isListesi`): içerik başına bir satır. Sıra: yayın günü geçen ya da bugün olan, müşterinin istediği (revizyon, not), 7 gün içinde yayımlanacak ama hazır olmayan, müşteride 3 gündür bekleyen ya da yayınına 2 gün kalan. Süzgeç sorumlusuz işleri saklamaz, sayısını gösterir.
 - **Plan kaynağı Figma değil, Drive klasörü + plan PDF'i:** Figma dosyasında taslak kareler karışıktır; PDF ise ekibin son sözüdür. PDF ekibin tarayıcısında okunur (pdf.js, gerekirse tesseract); Worker yalnız Drive'dan geçirir. Kesilen görseller `gorsel` tablosunda, tahmin edilemeyen `/g/<kimlik>.jpg` adresindedir. Klasörleri tarayıcı gezer, Worker her istekte tek klasör listeler (ücretsiz planda istek başına 50 alt istek). Ay, dosya adından önce PDF kapağından okunur; dosya adlarında yanlış yıl görülüyor. Sınır zorlanırsa sıradaki adım R2.
 
+## Ay döngüsü
+- **Tek ayar, bütün tarihler:** marka ayarındaki teslim gününden notların istenmesi (14 gün önce), hatırlatma (3 iş günü), notların kapanması (+1), iç bitiş (3 gün önce) ve müşteri dönüşü (3 iş günü) hesaplanır (`src/dongu.js`). Ay kayarsa yalnız o ayın teslim günü değişir. Teslim günü yazılmamış markada tarih uydurulmaz.
+- **Müşterinin süresi gerçek gönderimden başlar.** Hafta sonu ve sabit resmî tatiller sayılmaz; dinî bayramlar elle ertelenir.
+- **Takip iz bırakır:** not isteme ve hatırlatma hazır mesajdır; kimin ne zaman yazdığı kaydedilir, aynı iş iki gün susar. Teslim, dönüş ve tur ölçüleri gönderimlerden kendiliğinden çıkar.
+- **Kayan yayın kendi paketinde kalır.** “Yayınları diz” günleri önizlemeyle dağıtır, geri alınır.
+- **Ayın iki notu:** müşterinin gündemi (müşteri görür), kreatif yön (görmez). Aylık toplantıda (`#toplanti`) yazılır, ay ekranının üstünde okunur; sonraki toplantıda “oldu, kısmen, olmadı” diye sorulur.
+- **Strateji form değildir:** workshop, sunum ve toplantıların yolu; her birinden çıkan kararlar en üstte. Strateji sütunları, haftalık mesaj ve HUB haritası kalktı; eski veri silinmedi.
+- **Gönderimden önce tek imza:** ortak kontrol listesi stüdyonundur, düzenlenir. Yapılmamış revizyon ikinci kez sorulmadan gitmez.
+- **Müşteriye izinli alanlar gider:** ayın kaydından yalnız adı yazılan alanlar çıkar; yeni eklenen iç bilgi kendiliğinden sızmaz.
+
 ## Sıradaki fikirler
 - İngilizce müşteri arayüzü (marka ayarında `dil` alanı hazır)
 - E-posta bildirimi (Cloudflare Email / Resend)
