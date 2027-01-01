@@ -12,11 +12,13 @@ function yerTut(k, kaynak) {
   Object.assign(i.style, { width: `${kaynak.naturalWidth * o}px`, height: `${kaynak.naturalHeight * o}px`, background: `url("${CSS.escape ? kaynak.currentSrc.replace(/["\\]/g, '\\$&') : ''}") center/cover` });
   const bitir = () => { i.style.width = i.style.height = i.style.background = ''; }; i.addEventListener('load', bitir, { once: true }); i.addEventListener('error', bitir, { once: true });
 }
+// Kenardan kaydırarak geri dönüşte telefon kendi hareketini oynatır; bizimki üstüne binmez.
+let kendi = 0; globalThis.addEventListener?.('popstate', e => { if (e.hasUAVisualTransition) kendi = performance.now(); });
 let suren = null;
 /** yon: ileri | geri | yan | kip. ortak: içeriğe giriş ya da çıkışta büyüyüp küçülen görselin içerik numarası. */
 export function gecis(ciz, { yon = 'yan', gir, cik } = {}) {
   const kaynak = gir && kucukGorsel(gir), resim = kaynak?.querySelector('img');
-  if (!document.startViewTransition || sakin()) { ciz(); yerTut(buyukGorsel(), resim); return Promise.resolve(); }
+  if (!document.startViewTransition || sakin() || (kendi && performance.now() - kendi < 1500)) { kendi = 0; ciz(); yerTut(buyukGorsel(), resim); return Promise.resolve(); }
   suren?.skipTransition(); const adli = new Set(), ad = (e, n) => { if (e) { e.style.viewTransitionName = n; adli.add(e); } }, sil = () => { adli.forEach(e => { e.style.viewTransitionName = ''; }); adli.clear(); };
   const kipler = () => yon === 'kip' && document.querySelectorAll('.parcali').forEach((x, n) => ad(x.querySelector('[aria-pressed=true]'), 'kip-' + n)); kipler();
   const ilk = gir ? kaynak : cik ? buyukGorsel() : null; if (gorunur(ilk)) ad(ilk, 'gorsel'); kok.dataset.gecis = yon;
@@ -43,6 +45,22 @@ export function acilis(k) {
 /** Sonradan inen görsel belirir; önbellekten gelen beklemeden durur. */
 let cizim = 0; export const cizildi = () => { cizim = performance.now(); };
 globalThis.document?.addEventListener('load', e => { const i = e.target; if (i.tagName !== 'IMG' || sakin() || suren || performance.now() - cizim < 120 || i.style.background) return; i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }, true);
+
+/** Rapor: slayt yandan yerine oturur, grafikler değerine kadar dolar. */
+const grafik = k => {
+  k.querySelectorAll('.blok, .rp-cubuk .dolu, .rp-egri').forEach((e, n) => { const egri = e.matches('.rp-egri'); e.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: egri ? 1100 : 750, delay: 120 + Math.min(n * 55, 500), easing: EGRI, fill: 'backwards' }); });
+};
+export function slaytGir(x, yon) {
+  if (sakin() || !x) return; x.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  x.animate([{ opacity: 0, translate: `${yon < 0 ? -2.5 : 2.5}vw 0` }, { opacity: 1, translate: '0 0' }], { duration: 480, easing: EGRI }); grafik(x);
+}
+const gorulen = new Set();
+/** Sayfadaki raporda grafikler ilk göründüğünde bir kez dolar. */
+export function slaytlariIzle(L, anahtar) {
+  if (!globalThis.IntersectionObserver || sakin()) return;
+  const g = new IntersectionObserver(G => G.forEach(x => { if (!x.isIntersecting) return; g.unobserve(x.target); gorulen.add(x.target.dataset.gir); grafik(x.target); }), { threshold: .2 });
+  L.forEach((x, n) => { const k = `${anahtar}:${n}`; if (gorulen.has(k) || !x.querySelector('.blok, .rp-cubuk, .rp-egri')) return; x.dataset.gir = k; g.observe(x); });
+}
 
 /** Kapanış hareketi bitince pencere kaldırılır. */
 export const bitince = async e => { await Promise.allSettled((e.getAnimations?.({ subtree: false }) || []).map(a => a.finished)); };

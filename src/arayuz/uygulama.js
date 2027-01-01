@@ -141,6 +141,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const dugmeleriAyarla = (id, metin) => { const i = bul('icerikler', id), o = document.querySelector('.karar-bar [data-is=onayla]'), r = document.querySelector('.karar-bar [data-is=revizyon]'); if (!i || !o || !r) return;
     const notlu = !!(metin || notlari(i).some(n => !n.benim) || E.acikIsaret(s, i, E.surumler(s, i).son).length), karar = [o, r].some(x => x.getAttribute('aria-pressed') === 'true'); o.setAttribute('aria-disabled', notlu); o.classList.toggle('ana', !notlu && !karar); r.classList.toggle('ana', notlu && !karar); };
   // Sıradaki, henüz bakılmamış içerik; kalmadıysa paketin özeti.
+  /** Karar verildiği düğmede görünür, sonra sıradaki içerik gelir. */
+  const oldu = (b, t) => { if (!b.isConnected) return; b.textContent = t; b.classList.add('oldu'); navigator.vibrate?.(8); };
   const sonraki = id => { kilitle(); const i = bul('icerikler', id), L = E.paketIci(s, i.ay), n = L.findIndex(x => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find(x => E.bakilmayan(s, i.ay).includes(x)); degistir('karar', y ? y.id : i.ay); };
   const icerikAlanlari = (i = {}) => [
     { ad: 'baslik', etiket: 'Başlık', deger: i.baslik, zorunlu: 1 },
@@ -252,13 +254,13 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       if (!await notuKaydet()) return; const i = bul('icerikler', id);
       // Onay “bu hâliyle yayına girsin” demektir; notu olan içerik değişiklik isteğidir.
       if (notlari(i).length || E.acikIsaret(s, i, E.surumler(s, i).son).length) return bildir('Not varken onaylanmaz. “Değişiklik iste”ye basın ya da notu kaldırın.');
-      b.disabled = true; try { await kararVer(id, 'onay', ''); sonraki(id); } finally { b.disabled = false; }
+      b.disabled = true; try { await kararVer(id, 'onay', ''); oldu(b, '✓ Onaylandı'); sonraki(id); } finally { b.disabled = false; }
     },
     async revizyon(b) {
       if (Date.now() < kilit) return; const id = b.dataset.id, y = document.getElementById('yorum');
       if (!await notuKaydet()) return; const i = bul('icerikler', id);
       if (!y?.value.trim() && !notlari(i).length && !E.acikIsaret(s, i, E.surumler(s, i).son).length) { y?.closest('details')?.setAttribute('open', ''); y?.focus(); y?.scrollIntoView({ block: 'center' }); return bildir('Önce neyin değişmesini istediğinizi yazın'); }
-      b.disabled = true; try { await kararVer(id, 'revizyon', ''); sonraki(id); } finally { b.disabled = false; }
+      b.disabled = true; try { await kararVer(id, 'revizyon', ''); oldu(b, '✓ Not alındı'); sonraki(id); } finally { b.disabled = false; }
     },
     async isaretSil(b) { const y = await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'isaretSil', not: b.dataset.not }); s.olaylar = s.olaylar.filter(o => o.id !== b.dataset.not); notAl(b.dataset.id, y.icerik); ciz(); },
     async notSil(b) { notAl(b.dataset.id, (await cagir('POST', `icerik/${b.dataset.id}/olay`, { tur: 'notSil', not: b.dataset.not })).icerik); ciz(); },

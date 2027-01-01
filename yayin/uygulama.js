@@ -203,7 +203,8 @@ function yerTut(k, kaynak) {
 }
 function gecis(ciz, { yon = "yan", gir, cik } = {}) {
   const kaynak = gir && kucukGorsel(gir), resim = kaynak?.querySelector("img");
-  if (!document.startViewTransition || sakin()) {
+  if (!document.startViewTransition || sakin() || kendi && performance.now() - kendi < 1500) {
+    kendi = 0;
     ciz();
     yerTut(buyukGorsel(), resim);
     return Promise.resolve();
@@ -251,6 +252,27 @@ function acilis(k) {
   B.forEach((e, n) => e.animate([{ opacity: 0, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 560, delay: Math.min(n * 45, 360), easing: EGRI, fill: "backwards" }));
   k.querySelectorAll(".adim-yol").forEach((e, n) => gorunur(e) && e.animate([{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px 0 -4px 0)" }], { duration: 650, delay: 160 + n * 70, easing: EGRI, fill: "backwards" }));
 }
+function slaytGir(x, yon) {
+  if (sakin() || !x) return;
+  x.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  x.animate([{ opacity: 0, translate: `${yon < 0 ? -2.5 : 2.5}vw 0` }, { opacity: 1, translate: "0 0" }], { duration: 480, easing: EGRI });
+  grafik(x);
+}
+function slaytlariIzle(L, anahtar2) {
+  if (!globalThis.IntersectionObserver || sakin()) return;
+  const g = new IntersectionObserver((G) => G.forEach((x) => {
+    if (!x.isIntersecting) return;
+    g.unobserve(x.target);
+    gorulen.add(x.target.dataset.gir);
+    grafik(x.target);
+  }), { threshold: 0.2 });
+  L.forEach((x, n) => {
+    const k = `${anahtar2}:${n}`;
+    if (gorulen.has(k) || !x.querySelector(".blok, .rp-cubuk, .rp-egri")) return;
+    x.dataset.gir = k;
+    g.observe(x);
+  });
+}
 function cekKapat(d, kapat) {
   let y0 = null, dy = 0, t0 = 0;
   const bas = d.querySelector("header");
@@ -282,7 +304,7 @@ function cekKapat(d, kapat) {
   bas.addEventListener("pointerup", birak);
   bas.addEventListener("pointercancel", birak);
 }
-var az, kok, EGRI, sakin, gorunur, kucukGorsel, buyukGorsel, suren, cizim, cizildi, bitince;
+var az, kok, EGRI, sakin, gorunur, kucukGorsel, buyukGorsel, kendi, suren, cizim, cizildi, grafik, gorulen, bitince;
 var init_hareket = __esm({
   "src/arayuz/hareket.js"() {
     az = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -299,6 +321,10 @@ var init_hareket = __esm({
       const s = y.parentElement;
       return Math.abs(y.offsetLeft - s.offsetLeft - s.scrollLeft) < 8;
     })?.querySelector(".vid, .cerceve, .resim");
+    kendi = 0;
+    globalThis.addEventListener?.("popstate", (e) => {
+      if (e.hasUAVisualTransition) kendi = performance.now();
+    });
     suren = null;
     if (kok) {
       const atla = () => suren?.skipTransition();
@@ -327,6 +353,13 @@ var init_hareket = __esm({
       if (i.tagName !== "IMG" || sakin() || suren || performance.now() - cizim < 120 || i.style.background) return;
       i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
     }, true);
+    grafik = (k) => {
+      k.querySelectorAll(".blok, .rp-cubuk .dolu, .rp-egri").forEach((e, n) => {
+        const egri2 = e.matches(".rp-egri");
+        e.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: egri2 ? 1100 : 750, delay: 120 + Math.min(n * 55, 500), easing: EGRI, fill: "backwards" });
+      });
+    };
+    gorulen = /* @__PURE__ */ new Set();
     bitince = async (e) => {
       await Promise.allSettled((e.getAnimations?.({ subtree: false }) || []).map((a) => a.finished));
     };
@@ -1849,10 +1882,10 @@ function gorselGeldi(e) {
   if (i.tagName !== "IMG" || !i.classList.contains("fon")) return;
   const k = i.closest(".vid");
   if (!k) return;
-  const r = i.naturalWidth / i.naturalHeight, kare = i.dataset.kare, kendi = i.classList.contains("olcu") || kare === i.getAttribute("src");
-  if (kendi && !k.dataset.oran) yaz(k, i.naturalWidth, i.naturalHeight);
+  const r = i.naturalWidth / i.naturalHeight, kare = i.dataset.kare, kendi2 = i.classList.contains("olcu") || kare === i.getAttribute("src");
+  if (kendi2 && !k.dataset.oran) yaz(k, i.naturalWidth, i.naturalHeight);
   if (i.classList.contains("olcu")) return kapakUydur(k);
-  if (!kendi) {
+  if (!kendi2) {
     i.dataset.r = r;
     kapakUydur(k);
   }
@@ -2259,6 +2292,7 @@ function detay(s, i, sira) {
         ${v.son > 1 ? html`<span class="parcali">${Array.from({ length: v.son }, (_, k) => html`<button data-is="surum" data-v="${k + 1}" aria-pressed="${String(k + 1 === secili)}">v${k + 1}</button>`)}</span>` : ""}
         ${v.son ? html`<span class="parcali gorunumler"><button data-is="gorunum" data-v="dosya" aria-pressed="${String(s.gorunum !== "telefon")}">Dosya</button><button data-is="gorunum" data-v="telefon" aria-pressed="${String(s.gorunum === "telefon")}">Akışta</button></span>` : ""}
         <span class="bosluk"></span>${n >= 0 && sira.length > 1 ? html`<span class="soluk">İçerik ${n + 1} / ${sira.length}</span><a class="dugme simge" aria-label="Önceki içerik" href="${git(s, "karar", sira[(n - 1 + sira.length) % sira.length].id)}">←</a><a class="dugme simge" aria-label="Sonraki içerik" href="${git(s, "karar", sira[(n + 1) % sira.length].id)}">→</a>` : ""}</div>
+      ${n >= 0 && sira.length > 1 ? html`<div class="sira-cizgi" aria-hidden="true">${((B) => sira.map((x, k) => html`<i class="${k === n ? "simdi" : B.includes(x) ? "" : "bitti"}"></i>`))(bakilmayan(s, i.ay))}</div>` : ""}
       <p class="detay-ad"><b>${i.baslik}</b><span>${[i.tarih && kisaTarih(i.tarih), TIP[i.tip]].filter(Boolean).join(" · ")}</span></p>
       ${M && !v.son ? html`<div class="kare kart"><p>Bu içeriğin görseli henüz eklenmedi.</p><button class="dugme ana" data-is="teslimEkle" data-id="${i.id}">+ Dosya linki</button></div>` : s.gorunum === "telefon" ? telefonda(i, liste, s.marka) : sahne(liste, i.tip, isaret, s.ben.rol !== "izle" && !eski && (kararli || s.ekip && ["onayli", "revizyon"].includes(i.durum)))}
       ${M && v.son ? html`<div class="ekip-dosya"><button class="dugme" data-is="teslimEkle" data-id="${i.id}">+ Dosya linki</button>${i.durum !== "revizyon" ? html`<button class="dugme" data-is="teslimEkle" data-id="${i.id}" data-yeni="1">+ Yeni sürüm (v${v.son + 1})</button>` : ""}
@@ -2497,6 +2531,7 @@ function ekipSimdi(s) {
 }
 
 // src/arayuz/rapor.js
+init_hareket();
 init_yardimci();
 init_baglanti();
 
@@ -3034,6 +3069,7 @@ function raporEkrani(s, id) {
     const y = () => sigdir(document.querySelectorAll(".rp-liste .rp-s"));
     y();
     document.fonts?.ready.then(y);
+    slaytlariIzle([...document.querySelectorAll(".rp-liste .rp-s")], location.hash);
   }, 0);
   const gizliDugme = html`<button hidden data-is="rpYukle" data-id="${r?.id || ""}"></button>`;
   const sol = s.ekip ? ekipPaneli(s, r, ay) : musteriPaneli(s, r, v);
@@ -3152,7 +3188,11 @@ function sun(s, r) {
     removeEventListener("resize", yenile);
     (once?.isConnected ? once : document.querySelector("[data-is=rpSun]"))?.focus({ preventScroll: true });
   };
-  const yenile = () => goster(n), git22 = (y) => goster(n + y);
+  const yenile = () => goster(n), git22 = (y) => {
+    const o = n;
+    goster(n + y);
+    if (n !== o && !dikey()) slaytGir(L[n], y);
+  };
   d.addEventListener("keydown", (e) => {
     const y = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, " ": 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
     if (e.key === " " && e.target.closest("button,a")) return;
@@ -3212,6 +3252,8 @@ function sun(s, r) {
   });
   addEventListener("resize", yenile);
   goster(0);
+  if (dikey()) slaytlariIzle(L, "sunum" + Date.now());
+  else slaytGir(L[0], 1);
   sahne2.focus();
   if (!dikey()) tam();
 }
@@ -4131,6 +4173,12 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
     o.classList.toggle("ana", !notlu && !karar2);
     r.classList.toggle("ana", notlu && !karar2);
   };
+  const oldu = (b, t) => {
+    if (!b.isConnected) return;
+    b.textContent = t;
+    b.classList.add("oldu");
+    navigator.vibrate?.(8);
+  };
   const sonraki = (id) => {
     kilitle();
     const i = bul("icerikler", id), L = paketIci(s, i.ay), n = L.findIndex((x) => x.id === id), y = [...L.slice(n + 1), ...L.slice(0, n)].find((x) => bakilmayan(s, i.ay).includes(x));
@@ -4151,11 +4199,11 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
   ];
   const icerikVeri = (v) => ({ ...v, platform: (v.platform || "").split(",").map((x) => x.trim()).filter(Boolean) });
   const alanKaydet = (yol, kayit, son, goster) => {
-    const rv = kayit.rv || 0, gorulen = {}, esit = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+    const rv = kayit.rv || 0, gorulen2 = {}, esit = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
     return async (d, v) => {
-      for (const k of Object.keys(v)) if (!(k in gorulen)) gorulen[k] = kayit[k] ?? null;
+      for (const k of Object.keys(v)) if (!(k in gorulen2)) gorulen2[k] = kayit[k] ?? null;
       try {
-        return await cagir2("PUT", yol, { ...v, rv, gorulen: Object.fromEntries(Object.keys(v).map((k) => [k, gorulen[k]])) });
+        return await cagir2("PUT", yol, { ...v, rv, gorulen: Object.fromEntries(Object.keys(v).map((k) => [k, gorulen2[k]])) });
       } catch (e) {
         if (e.kod !== 409) throw e;
         try {
@@ -4163,9 +4211,9 @@ function baslat({ cagir: cagir2, ben, demo, cikis, kokAdres }) {
         } catch {
           throw e;
         }
-        const y = son() || {}, G = Object.keys(v).filter((k) => !esit(y[k], gorulen[k])).flatMap((k) => {
-          const g = goster(k, y[k], gorulen[k]);
-          gorulen[k] = y[k] ?? null;
+        const y = son() || {}, G = Object.keys(v).filter((k) => !esit(y[k], gorulen2[k])).flatMap((k) => {
+          const g = goster(k, y[k], gorulen2[k]);
+          gorulen2[k] = y[k] ?? null;
           return g;
         });
         if (!G.length) throw e;
@@ -4430,6 +4478,7 @@ ${nere(x)}`
       b.disabled = true;
       try {
         await kararVer(id, "onay", "");
+        oldu(b, "✓ Onaylandı");
         sonraki(id);
       } finally {
         b.disabled = false;
@@ -4449,6 +4498,7 @@ ${nere(x)}`
       b.disabled = true;
       try {
         await kararVer(id, "revizyon", "");
+        oldu(b, "✓ Not alındı");
         sonraki(id);
       } finally {
         b.disabled = false;
@@ -5074,14 +5124,14 @@ ${nere(x)}`
   document.addEventListener("change", (e) => {
     const h = e.target.dataset.hucre, r = h && e.target.closest(".ay-satir");
     if (!r) return;
-    const x = e.target, id = r.dataset.id, n = r.querySelector("[role=status]"), deger = x.value, marka = s.marka.id, ilk = bul("icerikler", id), gorulen = x.dataset.gorulen;
+    const x = e.target, id = r.dataset.id, n = r.querySelector("[role=status]"), deger = x.value, marka = s.marka.id, ilk = bul("icerikler", id), gorulen2 = x.dataset.gorulen;
     n.className = "";
     n.textContent = "Kaydediliyor…";
     sira[id] = (sira[id] || Promise.resolve()).then(async (once) => {
       const burada = () => s.marka?.id === marka, son = () => [burada() && bul("icerikler", id), once, ilk].filter(Boolean).sort((a, c) => (c.rv || 0) - (a.rv || 0))[0];
       const degisti = () => {
         const v = duz2(son()[h]);
-        if (v === duz2(gorulen) || v === duz2(deger) || v === benim[id + h]) return false;
+        if (v === duz2(gorulen2) || v === duz2(deger) || v === benim[id + h]) return false;
         tut2("cakis", id, h, v);
         return true;
       };
@@ -5105,7 +5155,7 @@ ${nere(x)}`
         if (h === "sorumlu" && burada()) document.querySelector("[data-is=sorumluAta]")?.toggleAttribute("hidden", !sorumlusuz(s).length), document.getElementById("ekip-adlari")?.replaceChildren(...ekipAdlari(s).map((v) => Object.assign(document.createElement("option"), { value: v })));
       } catch (z) {
         tut2("hucre", id, h, deger);
-        tut2("gorulen", id, h, gorulen);
+        tut2("gorulen", id, h, gorulen2);
         n.title = z.message;
         if (z.kod === 409 && burada()) {
           await yukle(marka).catch(() => {

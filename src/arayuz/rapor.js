@@ -1,4 +1,5 @@
 // Aylık rapor ekranı: solda liste, veri kaynağı ve düzenleme; sağda slaytlar. Aynı slaytlar tam ekranda sunulur ve PDF'e basılır.
+import { slaytGir, slaytlariIzle } from './hareket.js';
 import { html, ham, bildir, geriYeri, pencere, kopyala, tarih, kisaTarih, ayAdi, ayKay, AYLAR, TIP } from './yardimci.js';
 import { bolum, geri, kapali } from './ekranlar.js';
 import { baglantiCoz } from '../baglanti.js';
@@ -143,7 +144,7 @@ export function raporEkrani(s, id) {
   const { r, ay } = secim(s, id), v = r && goruntu(s, r), G = r && s.rpG?.[r.id];
   // Ekran çizildikten sonra kaynak bilgisi ve saklı görseller bir kez istenir; eylemler ortama yalnız tıklamayla ulaşır.
   const eksik = (s.ekip && s.rp?.marka !== s.marka.id) || (r && !G && gidler(v)); if (eksik && !s.rpBekle) setTimeout(() => document.querySelector('[data-is=rpYukle]')?.click(), 0);
-  setTimeout(() => { const y = () => sigdir(document.querySelectorAll('.rp-liste .rp-s')); y(); document.fonts?.ready.then(y); }, 0);
+  setTimeout(() => { const y = () => sigdir(document.querySelectorAll('.rp-liste .rp-s')); y(); document.fonts?.ready.then(y); slaytlariIzle([...document.querySelectorAll('.rp-liste .rp-s')], location.hash); }, 0);
   const gizliDugme = html`<button hidden data-is="rpYukle" data-id="${r?.id || ''}"></button>`;
   const sol = s.ekip ? ekipPaneli(s, r, ay) : musteriPaneli(s, r, v);
   const sag = v ? html`<div class="rp-liste">${v.slaytlar.map((x, n) => html`<div class="rp-levha" id="rp-${x.id}">${s.ekip ? html`<div class="levha-ad"><b>${n + 1} · ${SLAYT[x.id]}</b>${slaytEylem(r, x, n, v.slaytlar.length)}</div>` : ''}${slayt(x, v, G, n + 1)}</div>`)}</div>${html`<div class="sayfa rp-tablolar">${tablolar(v, 1)}</div>`}`
@@ -224,7 +225,7 @@ function sun(s, r) {
   const sahne = d.firstElementChild, film = sahne.firstElementChild, L = [...film.children], dikey = () => matchMedia('(max-width:720px)').matches; let n = 0, bas = null;
   const goster = y => { n = Math.max(0, Math.min(L.length - 1, y)); L.forEach((x, k) => { x.classList.toggle('acik', k === n); if (k === n) sigdir([x]); x.inert = !dikey() && k !== n; }); d.querySelector('.rp-sayac').textContent = `${n + 1} / ${L.length}`; if (dikey()) L[n].scrollIntoView({ block: 'start' }); };
   const kapat = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); d.close(); d.remove(); removeEventListener('resize', yenile); (once?.isConnected ? once : document.querySelector('[data-is=rpSun]'))?.focus({ preventScroll: true }); };
-  const yenile = () => goster(n), git2 = y => goster(n + y);
+  const yenile = () => goster(n), git2 = y => { const o = n; goster(n + y); if (n !== o && !dikey()) slaytGir(L[n], y); };
   d.addEventListener('keydown', e => { const y = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (e.key === ' ' && e.target.closest('button,a')) return; if (y) { e.preventDefault(); git2(y); } else if (e.key === 'Home') goster(0); else if (e.key === 'End') goster(L.length - 1); else if (e.key === 'f') tam(); });
   for (const ad of ['cancel', 'gerigel']) d.addEventListener(ad, e => { e.preventDefault(); kapat(); });
   d.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b?.dataset.y) git2(+b.dataset.y); else if (b) kapat(); else if (!dikey() && !e.target.closest('a')) git2(e.clientX < innerWidth / 3 ? -1 : 1); });
@@ -235,7 +236,7 @@ function sun(s, r) {
   let sayac; const nav = d.querySelector('nav'), uyan = () => { nav.classList.remove('uyku'); clearTimeout(sayac); sayac = setTimeout(() => nav.classList.add('uyku'), 2200); }; for (const ad of ['pointermove', 'pointerdown', 'focusin']) d.addEventListener(ad, uyan); uyan();
   let tamdi = false; const tam = () => sahne.requestFullscreen?.().then(() => { tamdi = true; }).catch(() => {});
   sahne.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && tamdi && d.open) kapat(); });
-  addEventListener('resize', yenile); goster(0); sahne.focus(); if (!dikey()) tam();
+  addEventListener('resize', yenile); goster(0); if (dikey()) slaytlariIzle(L, 'sunum' + Date.now()); else slaytGir(L[0], 1); sahne.focus(); if (!dikey()) tam();
 }
 /* Yazdırma: her slayt bir sayfa. Tarayıcının kendi yazdır komutu da aynı çıktıyı verir. */
 let baskiHazirla = null;

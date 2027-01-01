@@ -303,3 +303,16 @@ select,.alan select{appearance:none;-webkit-appearance:none;padding-right:32px;b
 #bildirim{transition:translate .42s var(--egri),opacity .24s}
 .kart-k{display:flex;flex-direction:column}.kart-k .bilgi{margin-top:auto;padding-top:10px;border-top:1px solid var(--cizgi-ic)}.kart-k .bilgi>div{display:flex;justify-content:space-between}.hafta small span{white-space:nowrap}.hafta a>small span{display:block}
 @media(max-width:720px){.alan.yarim{min-width:0}.ay-sag{margin-left:0;justify-items:start;grid-auto-flow:column;align-items:center;justify-content:space-between;width:100%}.ay-sec{margin-left:-10px}.menu>div button{min-height:46px;font-size:15px}.tek-ust .araclar+.araclar>*{flex:1 1 0}.sayfa-sag>.ay-sec{flex:1 0 100%}.menu summary{width:100%}.gundem-soz b{font-size:15px}.sayfa-sag{flex-wrap:wrap}}
+
+/* karar sırası: bakılanlar dolu, bulunduğunuz yer lime */
+.sira-cizgi{display:flex;gap:4px;margin:0 0 12px}.sira-cizgi i{flex:1;height:4px;border-radius:2px;background:var(--cizgi2)}.sira-cizgi .bitti{background:var(--kara)}.sira-cizgi .simdi{background:var(--lime);box-shadow:0 0 0 1px rgba(11,12,7,.18)}
+.dugme.oldu,.dugme.oldu:disabled{opacity:1;animation:none;-webkit-text-fill-color:currentColor}.dugme.oldu::after{display:none}
+@media(max-width:720px){.tek-ust .araclar+.araclar{display:grid;grid-template-columns:1fr 1fr}}
+
+/* dokunmatik ekranda her düğme parmağa göre; görünüm aynı kalır, alan büyür */
+@media(pointer:coarse){.dugme,select,.parcali button,.moduller a{min-height:44px}.simge{min-width:44px;min-height:44px}.geri,.yazi,.gundem-ay,.levha-ad>a,.takvim .etk,.rp-aylar a,.satir .deger a{position:relative}.geri::after,.yazi::after,.gundem-ay::after,.levha-ad>a::after,.rp-aylar a::after,.satir .deger a::after{content:"";position:absolute;inset:-9px -4px}.gun-no{min-width:36px;min-height:36px}}
+@media(max-width:420px){.kuyu>.levha-ad>.araclar{flex-wrap:wrap;max-width:100%}}
+@media(pointer:coarse){.ev-nasil summary,.takvim .etk{min-height:40px}}
+
+/* açılır başlık: ok açılınca döner */
+:is(.ev-nasil,.form-devam,.kontrol)>summary{display:flex;align-items:center;gap:8px;width:fit-content;list-style:none}:is(.ev-nasil,.form-devam,.kontrol)>summary::-webkit-details-marker{display:none}:is(.ev-nasil,.form-devam,.kontrol)>summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate .36s var(--egri),margin .36s var(--egri)}:is(.ev-nasil,.form-devam,.kontrol)[open]>summary::after{rotate:225deg;margin-top:4px}
