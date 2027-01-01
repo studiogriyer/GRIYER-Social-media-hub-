@@ -1,4 +1,5 @@
 // Küçük arayüz araçları: güvenli şablon, tarih, form, bildirim.
+import { bitince, cekKapat } from './hareket.js';
 class Ham { constructor(s) { this.s = s; } }
 export const ham = s => new Ham(s);
 export const kac = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,13 +63,14 @@ export function pencere(icerik, { sinif = '', acildi } = {}) {
   const d = document.createElement('dialog'); d.className = sinif; d.innerHTML = cevir(icerik); document.body.append(d);
   let kirli = false; d.addEventListener('input', e => { if (e.target.type !== 'checkbox') kirli = true; });
   const kapat = () => { d.close(); }, birak = () => { d.dispatchEvent(new Event('birakildi')); kapat(); };
-  d.addEventListener('close', () => d.remove());
+  d.addEventListener('close', async () => { d.inert = true; await bitince(d); d.remove(); });
   // Yazı varsa ilk kapatma denemesi uyarır, ikincisi kapatır.
   let uyarildi = false; const dur = () => { const h = d.querySelector('.form-hata'); if (!kirli || !h || uyarildi) return false; uyarildi = true; h.textContent = 'Yazdıklarınız kaydedilmedi. Yine de kapatmak için bir kez daha basın.'; return true; };
   d.addEventListener('cancel', e => { if (e.target !== d) return; if (dur()) e.preventDefault(); else d.dispatchEvent(new Event('birakildi')); });
   // Tarayıcının geri tuşu önce pencereyi kapatır, sayfadan çıkarmaz.
   d.addEventListener('gerigel', e => { e.preventDefault(); if (!dur()) kapat(); });
   d.addEventListener('click', e => { if (e.target.closest('[data-kapat]') ? !dur() : e.target === d && !kirli) birak(); });
+  cekKapat(d, () => (dur() ? false : birak()));
   d.showModal(); geriYeri(); acildi?.(d, kapat); // Telefonda klavye kendiliğinden açılmaz: asıl düğme görünür kalır.
   ((!matchMedia('(pointer:coarse)').matches && d.querySelector('input:not([type=checkbox]),textarea,select')) || d.querySelector('.ana'))?.focus({ preventScroll: true }); return { d, kapat };
 }

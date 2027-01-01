@@ -2,6 +2,7 @@
 import { topluCoz, baglantiCoz } from '../baglanti.js';
 import { eksikler, gunu, gunuKacti, revizyonHazir, notlari } from '../cekirdek.js';
 import { gunEkle, isGunuMu, tarihler } from '../dongu.js';
+import { gecis, acilis, cizildi } from './hareket.js';
 import { html, ham, bellek, bellekKisi, geriKarsila, bildir, kopyala, pencere, form, ayAdi, ayKay, tarih, GUNLER, haftaGunu, kisaTarih, TIP, AYLAR, DURUM, durumEt } from './yardimci.js';
 import { kucuk, gorselHatasi, gorselGeldi, buyuk, izle, baslatCerceve, acik, oynat, hafif, videoOlayi, VIDEO_OLAY, videoSakla, videoSurdur } from './onizleme.js';
 import * as E from './ekranlar.js';
@@ -28,6 +29,9 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   function varsayilanAy() { const b = s.bugun.slice(0, 7), a = E.bekleyenler(s)[0]?.ay; return a || (s.icerikler.some(i => i.ay === b) ? b : s.icerikler.map(i => i.ay).filter(x => x >= b).sort()[0] || (s.ekip && +s.bugun.slice(8) > 20 ? ayKay(b, 1) : b)); }
 
   const yerler = new Map(); let geriMi = false;
+  // Açılır menü: dışarı dokununca, seçim yapınca ve Esc ile kapanır.
+  document.addEventListener('click', e => kok.querySelectorAll('.menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('.menu>div button')) m.open = false; }));
+  document.addEventListener('keydown', e => { const m = e.key === 'Escape' && kok.querySelector('.menu[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } });
   document.addEventListener('click', e => { if (e.target.closest?.('a[href^="#"]')) yerler.set(location.hash, { y: scrollY, p: kok.querySelector('.panel')?.scrollTop || 0, k: kok.querySelector('.kuyu')?.scrollTop || 0, acik: [...kok.querySelectorAll('main .devami')].map(d => d.open) }); if (e.target.closest?.('.geri, .detay-bar>a:first-child')) geriMi = true; }, true);
   addEventListener('popstate', () => { if (!tiklandi) geriMi = true; }); let tiklandi = false; document.addEventListener('click', () => { tiklandi = true; setTimeout(() => { tiklandi = false; }, 50); }, true);
   async function yonlendir() {
@@ -45,7 +49,7 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
       const icte = y => ['icerik', 'karar'].includes(y?.[0]) && y[1] && !/^\d{4}-\d\d$/.test(y[1]); if (icte(s.yol)) { if (!icte(onceYol)) s.geldi = onceYol && (onceYol.length ? onceYol : ['simdi']); } else s.geldi = null; if (s.geldi?.[0] === 'takvim' && s.ay) s.geldi = ['takvim', s.ay];
       s.surum = null; s.gorunum = 'dosya';
       const ic = (s.yol[0] === 'icerik') && s.yol[1] && bul('icerikler', s.yol[1]); if (ic) s.ay = ic.ay; else if (/^\d{4}-\d\d$/.test(s.yol[1] || '') && ['icerik', 'takvim'].includes(s.yol[0])) s.ay = s.yol[1];
-      ciz(true);
+      await ciz(true);
       // Bağlantı koptuğu için cihazda kalmış not, sunucuda not yoksa yeniden gönderilir.
       const y = document.getElementById('yorum'); if (!s.ekip && y?.value.trim() && !y.dataset.ilk) notSaati = setTimeout(notuKaydet, 900);
     } catch (e) { hataCiz(e); } finally { kok.classList.remove('bekliyor'); }
@@ -54,7 +58,17 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
 
   // Kilitlenen düğme odağı bırakır; son işlem klavyeyle yapıldıysa odak yine de yeni başlığa taşınır.
   let tusla = false; document.addEventListener('keydown', () => { tusla = true; }, true); document.addEventListener('pointerdown', () => { tusla = false; }, true);
-  function ciz(yeni) {
+  /** Geçişin yönü: derine ileri, geriye geri, aynı düzeyde yan. İçeriğe girerken ve çıkarken görsel ekranlar arasında taşınır. */
+  let onceki = null;
+  function ciz(yeni, kip) {
+    if (!yeni) return kip ? gecis(() => cizHemen(), { yon: 'kip' }) : cizHemen();
+    const p = s.yol, ic = ['icerik', 'karar'].includes(p[0]) && p[1] && !/^\d{4}-\d\d$/.test(p[1]) ? p[1] : null, n = { m: s.marka?.id || '', e: p[0] || '', ic, ay: s.ay || '', t: s.toplantida }, o = onceki, geri = geriMi; onceki = n;
+    if (!o) { cizHemen(true); acilis(kok); return; }
+    const yer = id => { const i = bul('icerikler', id); return i ? `${i.ay} ${i.tarih || '9'} ${String(s.icerikler.indexOf(i)).padStart(4, '0')}` : ''; }, ayniMarka = o.m === n.m;
+    const yon = geri || (o.m && !n.m) ? 'geri' : !o.m && n.m ? 'ileri' : !ayniMarka ? 'yan' : n.ic && o.ic ? (yer(n.ic) < yer(o.ic) ? 'geri' : 'ileri') : n.ic ? 'ileri' : o.ic ? 'geri' : n.e === o.e && n.ay !== o.ay ? (n.ay < o.ay ? 'geri' : 'ileri') : 'yan';
+    return gecis(() => cizHemen(true), { yon, gir: ayniMarka && n.ic && !o.ic ? n.ic : null, cik: ayniMarka && o.ic && !n.ic ? o.ic : null });
+  }
+  function cizHemen(yeni) { cizildi();
     const e = s.yol[0] || 'simdi', id = s.yol[1], pano = s.ekip && !s.marka, bek = pano || ben.rol === 'izle' ? 0 : E.siradaPaket(s);
     const ekran = pano ? (e === 'toplanti' ? E.toplanti(s) : E.pano(s)) : e === 'karar' ? E.karar(s, id) : e === 'icerik' ? (id ? (bul('icerikler', id) ? E.detay(s, bul('icerikler', id)) : E.icerik(s)) : E.icerik(s))
       : e === 'takvim' ? E.takvim(s) : e === 'strateji' ? E.strateji(s) : e === 'dosyalar' ? E.dosyalar(s) : e === 'raporlar' ? raporEkrani(s, id) : s.ekip ? E.ekipSimdi(s) : E.simdi(s);
@@ -219,8 +233,8 @@ export function baslat({ cagir, ben, demo, cikis, kokAdres }) {
   const IS = {
     tekrar: () => yonlendir(), cikis: () => cikis(),
     async yedek() { const y = await cagir('GET', 'yedek'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(y, null, 1)], { type: 'application/json' })); a.download = `griyer-hub-yedek-${y.zaman.slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
-    isler(b) { bellek.setItem('hub.isler', b.dataset.v); ciz(); },
-    ay(b) { git(s.yol[0], ayKay(s.ay, +b.dataset.n)); }, kip(b) { s.kip = b.dataset.v; ciz(); }, surum(b) { s.surum = +b.dataset.v; ciz(); }, gorunum(b) { s.gorunum = b.dataset.v; ciz(); },
+    isler(b) { bellek.setItem('hub.isler', b.dataset.v); ciz(false, true); },
+    ay(b) { git(s.yol[0], ayKay(s.ay, +b.dataset.n)); }, kip(b) { s.kip = b.dataset.v; ciz(false, true); }, surum(b) { s.surum = +b.dataset.v; ciz(false, true); }, gorunum(b) { s.gorunum = b.dataset.v; ciz(false, true); },
     kaydir(b) { const x = b.parentElement.querySelector('.serit'); x.scrollBy({ left: +b.dataset.yon * x.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     tamekran(b) { const x = b.closest('.klasor, .detay-sol, .dosya-pencere')?.querySelector('.sahne'); if (!x) return; if (x.requestFullscreen) x.requestFullscreen().catch(() => bildir('Tam ekran bu tarayıcıda açılamadı', true)); else x.classList.toggle('sahte-tam'); },
     isaretle(b) { const x = b.closest('.detay-sol').querySelector('.sahne'), a = x.classList.toggle('isaret-kip'); b.setAttribute('aria-pressed', a); b.textContent = a ? 'Vazgeç' : 'Görselde işaretle'; if (a) bildir('Görselde değişmesini istediğiniz yeri seçin'); },

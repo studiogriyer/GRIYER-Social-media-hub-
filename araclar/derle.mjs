@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, copyFileSync, mkdirSync, rmSync } from 'no
 const ortak = { bundle: true, format: 'esm', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'warning' };
 await build({ ...ortak, entryPoints: ['src/worker.js'], outfile: 'yayin/_worker.js' });
 await build({ ...ortak, entryPoints: ['src/arayuz/canli.js'], outfile: 'yayin/uygulama.js' });
-for (const d of ['stil.css', 'index.html', 'simge.svg']) copyFileSync('src/' + d, 'yayin/' + d);
+for (const d of ['stil.css', 'index.html', 'simge.svg', 'simge-180.png']) copyFileSync('src/' + d, 'yayin/' + d);
 writeFileSync('yayin/stil.css', readFileSync('src/stil.css', 'utf8') + '\n' + readFileSync('src/arayuz/rapor.css', 'utf8'));
 // Plan okuma araçları (PDF ve metin tanıma): npm'den kopyalanır, repoya girmez, yalnız “Drive’dan planı al” açılınca yüklenir.
 rmSync('yayin/arac', { recursive: true, force: true }); mkdirSync('yayin/arac/cekirdek', { recursive: true }); mkdirSync('yayin/arac/dil');

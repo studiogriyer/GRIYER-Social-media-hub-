@@ -140,7 +140,7 @@ T('ana sayfa: Notion düzeni; kartlar ve düğmeler doğru yere gider, müşteri
 });
 T('paket: müşteri hepsine karar verir, bir kez gönderir; ana sayfa yalnız ayı söyler, ekip revizyonu tek paket yollar', async () => {
   const m = (await api('POST', 'marka', { ad: 'Paket Marka', kisi: 'Defne' })).v, ay = '2031-03', { icerikler: L } = (await api('POST', `marka/${m.id}/toplu`, { satirlar: ['Birinci iş', 'İkinci iş', 'Üçüncü iş'].map((baslik, n) => ({ ay, tarih: `${ay}-0${n + 1}`, baslik, metin: 'm', linkler: ['https://a.b/1.png'] })) })).v; await api('POST', `marka/${m.id}/gonder`, { idler: L.map(i => i.id) });
-  const k = (await api('GET', 'marka/' + m.id)).v.baglantilar[0].anahtar, p = await sayfa('/m/' + k, false), g = p.locator('.gundem'); await g.waitFor(); a.match(await g.innerText(), /Mart 2031\s*Onayınızda\s*.*gününe kadar · 3 içerik.*\s*İncele/); for (const i of L) a.ok(!(await g.innerText()).includes(i.baslik)); a.equal(await p.locator('.ev [data-is=onayla]').count(), 0);
+  const k = (await api('GET', 'marka/' + m.id)).v.baglantilar[0].anahtar, p = await sayfa('/m/' + k, false), g = p.locator('.gundem'); await g.waitFor(); a.match(await g.innerText(), /Mart 2031\s*Onayınızda\s*.*gününe kadar\s*3 içerik.*\s*İncele/); for (const i of L) a.ok(!(await g.innerText()).includes(i.baslik)); a.equal(await p.locator('.ev [data-is=onayla]').count(), 0);
   await g.getByText('İncele').click(); await p.locator('h1', { hasText: 'Birinci iş' }).waitFor(); await p.click('[data-is=onayla]'); await p.locator('h1', { hasText: 'İkinci iş' }).waitFor(); await p.waitForTimeout(950);
   await p.fill('#yorum', 'Logo büyüsün'); await p.click('[data-is=revizyon]'); await p.locator('h1', { hasText: 'Üçüncü iş' }).waitFor();
   // Yarım bırakılan paket kaldığı yerden sürer; ekibe henüz hiçbir şey geçmez.
@@ -203,4 +203,14 @@ T('video kutusu videonun oranındadır; açılmazsa kapak durur ve Drive oynatı
   const K = await p.$$eval('.serit .kare', l => l.map(k => { const r = k.getBoundingClientRect(); return r.width / r.height; })); a.equal(K.length, 4); ORAN.forEach((o, n) => { const [w, h] = o.split('/'); a.ok(Math.abs(K[n] / (w / h) - 1) < .005, o); });
   a.equal(await p.textContent('.vid .sure'), '1:04'); await p.click('.vid .oynat'); await p.waitForSelector('.serit .yaprak:first-child .cerceve:not(.vid) iframe', { timeout: 5000, state: 'attached' }); a.ok(istek >= 2, 'bir kez yeniden denenir');
   const r = await p.$eval('.serit .kare', k => { const b = k.getBoundingClientRect(); return b.width / b.height; }); a.ok(Math.abs(r / (1080 / 1920) - 1) < .005); await c.close();
+});
+T('hareket: geçiş sürerken dokunuş kaybolmaz, menü ve pencere kapanır, hareket istemeyende geçiş yoktur', async () => {
+  const m = (await api('POST', 'marka', { ad: 'Hareket Marka', kisi: 'Defne' })).v, ay = new Date().toISOString().slice(0, 7); await api('POST', `marka/${m.id}/toplu`, { satirlar: [{ ay, tarih: `${ay}-01`, baslik: 'Bir iş', metin: 'm', linkler: ['https://a.b/1.png'] }] });
+  const p = await sayfa(`/ekip#${m.id}.icerik`), sekme = ad => p.locator('.moduller a', { hasText: ad }); await p.waitForSelector('.levha'); await p.waitForTimeout(900);
+  const k = await sekme('Strateji').boundingBox();
+  for (const ms of [0, 30, 120, 250]) { await p.evaluate(x => { location.hash = `#${x}.takvim`; }, m.id); await p.waitForTimeout(ms); await p.mouse.click(k.x + 20, k.y + 12); await p.waitForFunction(() => /strateji$/.test(location.hash)); await p.waitForTimeout(60); }
+  a.match(await p.textContent('.moduller [aria-current]'), /Strateji/);
+  await sekme('İçerik').click(); await p.click('.menu summary'); await p.keyboard.press('Escape'); a.equal(await p.locator('.menu[open]').count(), 0);
+  await p.click('.menu summary'); await p.locator('.menu [data-is=toplu]').click(); await p.waitForSelector('dialog[open]'); a.equal(await p.locator('.menu[open]').count(), 0); await p.click('dialog [data-kapat]'); await p.waitForFunction(() => !document.querySelector('dialog'));
+  await p.emulateMedia({ reducedMotion: 'reduce' }); await p.evaluate(() => { window.gecti = 0; const f = document.startViewTransition; if (f) document.startViewTransition = x => { window.gecti++; return f.call(document, x); }; }); await sekme('Takvim').click(); await p.waitForSelector('.takvim'); a.equal(await p.evaluate(() => window.gecti), 0); await p.context().close();
 });
